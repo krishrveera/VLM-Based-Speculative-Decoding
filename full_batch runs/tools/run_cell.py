@@ -1,5 +1,6 @@
 """Run one gated, resumable fixed-cohort cell on an authorized single CUDA GPU."""
 import argparse
+import csv
 import hashlib
 import importlib.metadata
 import json
@@ -22,6 +23,16 @@ SUPPORTED = {"greedy", "pld", "vispec", "eagle", "eagle2", "eagle3", "medusa", "
 LEARNED = {"vispec", "eagle", "eagle2", "eagle3", "medusa", "msd"}
 
 
+def selected_gpu_record(torch_uuid, nvidia_rows):
+    """Torch 2.7 can omit GPU-; preserve the canonical UUID reported by NVML."""
+    normalized = str(torch_uuid).strip().removeprefix("GPU-").lower()
+    matches = [row for row in csv.reader(nvidia_rows, skipinitialspace=True)
+               if row and row[0].strip().removeprefix("GPU-").lower() == normalized]
+    if len(matches) != 1 or len(matches[0]) != 4:
+        raise RuntimeError(f"Could not uniquely match CUDA UUID {torch_uuid} to nvidia-smi GPU inventory")
+    return [value.strip() for value in matches[0]]
+
+
 def environment():
     import torch
     info = {"platform": platform.platform(), "python": platform.python_version(),
@@ -35,9 +46,9 @@ def environment():
                             "slurm_cpus_per_task": os.environ.get("SLURM_CPUS_PER_TASK")}
     if torch.cuda.is_available():
         prop = torch.cuda.get_device_properties(0)
-        info["selected_gpu_uuid"] = str(prop.uuid)
-        driver = subprocess.check_output(["nvidia-smi", "-i", str(prop.uuid),
-                                          "--query-gpu=driver_version", "--format=csv,noheader"], text=True).strip()
+        selected = selected_gpu_record(prop.uuid, info["gpu"])
+        info["selected_gpu_uuid"] = selected[0]
+        driver = selected[3]
         info["hardware"] = {"name": prop.name, "memory_bytes": prop.total_memory,
                             "compute_capability": [prop.major, prop.minor], "driver": driver}
     return info

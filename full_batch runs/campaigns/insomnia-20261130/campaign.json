@@ -31,6 +31,18 @@
   ],
   "completed_full_cells": 0,
   "completed_gpu_pilot_cells": 0,
-  "state": "setup_complete_pilot_preparation",
+  "local_artifact_directory": "D:/SpecVLM-experiments/specvlm-20261130T072137Z",
+  "pilot_attempts": [
+    {
+      "job_id": "14193678",
+      "source_sha": "587cd8d9f1815958297ea1affda805f4148456db",
+      "node": "ins090",
+      "state": "gpu_preflight_failed",
+      "allocated_tests_passed": 154,
+      "inference_started": false,
+      "reason": "Torch CUDA UUID omits GPU- prefix; fixed by matching the canonical nvidia-smi device inventory"
+    }
+  ],
+  "state": "setup_complete_pilot_retry_preparation",
   "historical_results": "Preserved in mmspec_repro; not mixed with this hardware/engine."
 }

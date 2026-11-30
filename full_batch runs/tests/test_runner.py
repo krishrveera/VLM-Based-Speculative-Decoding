@@ -6,7 +6,19 @@ import pytest
 
 from artifacts import RunStore, atomic_json, digest
 from run_cell import (compare_outputs, messages, require_complete, run_cohort,
-                      smoke_samples, unexplained_greedy_differences)
+                      selected_gpu_record, smoke_samples, unexplained_greedy_differences)
+
+
+def test_torch_bare_uuid_matches_only_its_canonical_nvidia_device():
+    uuid = "cd21fd2b-9ed8-2a78-cf5a-0e9e77af2d43"
+    rows = ["GPU-other, NVIDIA RTX A6000, 49140 MiB, 570.86.15",
+            f"GPU-{uuid}, NVIDIA RTX A6000, 49140 MiB, 570.86.15"]
+    expected = [f"GPU-{uuid}", "NVIDIA RTX A6000", "49140 MiB", "570.86.15"]
+    assert selected_gpu_record(uuid, rows) == selected_gpu_record("GPU-" + uuid, rows) == expected
+    with pytest.raises(RuntimeError, match="uniquely match"):
+        selected_gpu_record("missing", rows)
+    with pytest.raises(RuntimeError, match="uniquely match"):
+        selected_gpu_record(uuid, rows + [rows[1]])
 
 
 def test_sam_greedy_exception_requires_verified_repetition_prefix():
