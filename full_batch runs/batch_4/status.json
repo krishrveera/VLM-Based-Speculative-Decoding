@@ -1,0 +1,139 @@
+{
+  "schema_version": 1,
+  "requested_batch_size": 4,
+  "hardware_config_id": null,
+  "cells": [
+    {
+      "method": "greedy",
+      "split": "testmini",
+      "status": "unattempted",
+      "reason": "Awaiting implementation validation and authorized GPU environment"
+    },
+    {
+      "method": "vispec",
+      "split": "testmini",
+      "status": "unattempted",
+      "reason": "Awaiting implementation validation and authorized GPU environment"
+    },
+    {
+      "method": "eagle",
+      "split": "testmini",
+      "status": "unattempted",
+      "reason": "Awaiting implementation validation and authorized GPU environment"
+    },
+    {
+      "method": "eagle2",
+      "split": "testmini",
+      "status": "unattempted",
+      "reason": "Awaiting implementation validation and authorized GPU environment"
+    },
+    {
+      "method": "eagle3",
+      "split": "testmini",
+      "status": "unattempted",
+      "reason": "Awaiting implementation validation and authorized GPU environment"
+    },
+    {
+      "method": "medusa",
+      "split": "testmini",
+      "status": "unattempted",
+      "reason": "Awaiting implementation validation and authorized GPU environment"
+    },
+    {
+      "method": "msd",
+      "split": "testmini",
+      "status": "unattempted",
+      "reason": "Awaiting implementation validation and authorized GPU environment"
+    },
+    {
+      "method": "lookahead",
+      "split": "testmini",
+      "status": "unattempted",
+      "reason": "Awaiting implementation validation and authorized GPU environment"
+    },
+    {
+      "method": "recycling",
+      "split": "testmini",
+      "status": "unattempted",
+      "reason": "Awaiting implementation validation and authorized GPU environment"
+    },
+    {
+      "method": "pld",
+      "split": "testmini",
+      "status": "unattempted",
+      "reason": "Awaiting implementation validation and authorized GPU environment"
+    },
+    {
+      "method": "sam",
+      "split": "testmini",
+      "status": "unattempted",
+      "reason": "Awaiting implementation validation and authorized GPU environment"
+    },
+    {
+      "method": "greedy",
+      "split": "test",
+      "status": "unattempted",
+      "reason": "Awaiting implementation validation and authorized GPU environment"
+    },
+    {
+      "method": "vispec",
+      "split": "test",
+      "status": "unattempted",
+      "reason": "Awaiting implementation validation and authorized GPU environment"
+    },
+    {
+      "method": "eagle",
+      "split": "test",
+      "status": "unattempted",
+      "reason": "Awaiting implementation validation and authorized GPU environment"
+    },
+    {
+      "method": "eagle2",
+      "split": "test",
+      "status": "unattempted",
+      "reason": "Awaiting implementation validation and authorized GPU environment"
+    },
+    {
+      "method": "eagle3",
+      "split": "test",
+      "status": "unattempted",
+      "reason": "Awaiting implementation validation and authorized GPU environment"
+    },
+    {
+      "method": "medusa",
+      "split": "test",
+      "status": "unattempted",
+      "reason": "Awaiting implementation validation and authorized GPU environment"
+    },
+    {
+      "method": "msd",
+      "split": "test",
+      "status": "unattempted",
+      "reason": "Awaiting implementation validation and authorized GPU environment"
+    },
+    {
+      "method": "lookahead",
+      "split": "test",
+      "status": "unattempted",
+      "reason": "Awaiting implementation validation and authorized GPU environment"
+    },
+    {
+      "method": "recycling",
+      "split": "test",
+      "status": "unattempted",
+      "reason": "Awaiting implementation validation and authorized GPU environment"
+    },
+    {
+      "method": "pld",
+      "split": "test",
+      "status": "unattempted",
+      "reason": "Awaiting implementation validation and authorized GPU environment"
+    },
+    {
+      "method": "sam",
+      "split": "test",
+      "status": "unattempted",
+      "reason": "Awaiting implementation validation and authorized GPU environment"
+    }
+  ]
+}
