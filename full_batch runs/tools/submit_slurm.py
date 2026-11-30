@@ -4,14 +4,68 @@ Run on the Insomnia login node after live resource inspection. No automatic
 submission of unported methods and no inference on the login node.
 """
 import argparse
+import hashlib
 import json
 import re
 import subprocess
+import tarfile
 import time
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 
 from artifacts import atomic_json, gpu_lock
 from run_cell import SUPPORTED
+
+
+def verify_source(campaign, source, info):
+    """Bind the submitted snapshot to the recorded git archive and commit."""
+    if not re.fullmatch(r"[0-9a-f]{40}", info.get("project_sha", "")):
+        raise ValueError("Source manifest needs a verified project SHA")
+    recorded = info.get("source_directory")
+    if not isinstance(recorded, str) or not recorded:
+        raise ValueError("Source manifest needs source_directory")
+    recorded = Path(recorded)
+    recorded = recorded if recorded.is_absolute() else campaign / recorded
+    if recorded.resolve() != source.resolve():
+        raise ValueError("--source differs from manifest source_directory")
+    archive_name = info.get("source_archive")
+    archive_sha = info.get("archive_sha256")
+    if not isinstance(archive_name, str) or not archive_name:
+        raise ValueError("Source manifest needs source_archive")
+    if not isinstance(archive_sha, str) or not re.fullmatch(r"[0-9a-f]{64}", archive_sha):
+        raise ValueError("Source manifest needs archive_sha256")
+    archive = Path(archive_name)
+    archive = archive if archive.is_absolute() else campaign / archive
+    actual_sha = hashlib.sha256()
+    with archive.open("rb") as stream:
+        for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+            actual_sha.update(chunk)
+    if actual_sha.hexdigest() != archive_sha:
+        raise ValueError("Source archive SHA256 differs from manifest")
+    benchmark_root = source / "full_batch runs"
+    archived_files = set()
+    with tarfile.open(archive, "r:gz") as bundle:
+        if bundle.pax_headers.get("comment") != info["project_sha"]:
+            raise ValueError("Git archive project SHA differs from manifest")
+        for member in bundle:
+            relative = PurePosixPath(member.name)
+            if not relative.parts or relative.parts[0] != "full_batch runs" or member.isdir():
+                continue
+            if relative.is_absolute() or ".." in relative.parts or not member.isfile():
+                raise ValueError("Benchmark archive must contain only regular files")
+            path = source.joinpath(*relative.parts)
+            if path.is_symlink() or not path.resolve().is_relative_to(benchmark_root.resolve()):
+                raise ValueError("Benchmark file escapes its source snapshot")
+            payload = bundle.extractfile(member)
+            if not path.is_file() or payload is None or path.read_bytes() != payload.read():
+                raise ValueError(f"Staged source differs from archive: {relative}")
+            archived_files.add(relative.as_posix())
+    required = {"full_batch runs/tools/run_cell.py", "full_batch runs/slurm/cell.sbatch"}
+    if not required.issubset(archived_files):
+        raise ValueError("Source archive is missing benchmark entry points")
+    for path in benchmark_root.rglob("*"):
+        if path.is_file() and "__pycache__" not in path.parts and path.suffix in {".py", ".sbatch", ".json", ".txt"}:
+            if path.relative_to(source).as_posix() not in archived_files:
+                raise ValueError(f"Unarchived benchmark source file: {path}")
 
 
 def submit(args):
@@ -21,8 +75,7 @@ def submit(args):
     if not manifest.exists():
         raise ValueError("Stage a committed source snapshot with manifests/source.json first")
     source_info = json.loads(manifest.read_text())
-    if not re.fullmatch(r"[0-9a-f]{40}", source_info.get("project_sha", "")):
-        raise ValueError("Source manifest needs a verified project SHA")
+    verify_source(campaign, source, source_info)
     if args.method not in SUPPORTED:
         raise ValueError(f"{args.method}: no batched adapter; refusing misleading job")
     if not re.fullmatch(r"gpu:[A-Za-z0-9_-]+:1", args.gres):
