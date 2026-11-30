@@ -1,0 +1,119 @@
+{
+  "commit": "290486861eabd746075ca776adb66175636c1fc0",
+  "methods": {
+    "vispec": {
+      "file": "method/vispec/spec_model_ours.py",
+      "evidence": [
+        {
+          "line": 817,
+          "text": "candidates = draft_tokens[0, retrieve_indices]"
+        }
+      ],
+      "status": "blocked",
+      "blocker": "Request-local proposal state, KV cursors, verification and stopping must be ported; upstream evaluator alone cannot batch."
+    },
+    "eagle": {
+      "file": "method/eagle/spec_model.py",
+      "evidence": [
+        {
+          "line": 684,
+          "text": "candidates = draft_tokens[0, retrieve_indices]"
+        }
+      ],
+      "status": "blocked",
+      "blocker": "Request-local proposal state, KV cursors, verification and stopping must be ported; upstream evaluator alone cannot batch."
+    },
+    "eagle2": {
+      "file": "method/eagle2/spec_model.py",
+      "evidence": [
+        {
+          "line": 676,
+          "text": "candidates = draft_tokens[0, retrieve_indices]"
+        }
+      ],
+      "status": "blocked",
+      "blocker": "Request-local proposal state, KV cursors, verification and stopping must be ported; upstream evaluator alone cannot batch."
+    },
+    "eagle3": {
+      "file": "method/eagle3/spec_model.py",
+      "evidence": [
+        {
+          "line": 582,
+          "text": "candidates = draft_tokens[0, retrieve_indices]"
+        }
+      ],
+      "status": "blocked",
+      "blocker": "Request-local proposal state, KV cursors, verification and stopping must be ported; upstream evaluator alone cannot batch."
+    },
+    "medusa": {
+      "file": "method/medusa/spec_model_medusa.py",
+      "evidence": [
+        {
+          "line": 600,
+          "text": "candidates = draft_tokens[0, retrieve_indices]"
+        }
+      ],
+      "status": "blocked",
+      "blocker": "Request-local proposal state, KV cursors, verification and stopping must be ported; upstream evaluator alone cannot batch."
+    },
+    "msd": {
+      "file": "method/msd/ea_model.py",
+      "evidence": [
+        {
+          "line": 588,
+          "text": "candidates = draft_tokens[0, retrieve_indices]"
+        },
+        {
+          "line": 658,
+          "text": "candidates = draft_tokens[0, retrieve_indices]"
+        }
+      ],
+      "status": "blocked",
+      "blocker": "Request-local proposal state, KV cursors, verification and stopping must be ported; upstream evaluator alone cannot batch."
+    },
+    "lookahead": {
+      "file": "method/lookahead/spec_model_lookahead.py",
+      "evidence": [
+        {
+          "line": 303,
+          "text": "d_ids, d_masks, _ = self.lookahead_cache.hier_get(input_ids[0].tolist(), decoding_length=decoding_length, branch_length=branch_length)"
+        }
+      ],
+      "status": "blocked",
+      "blocker": "Request-local proposal state, KV cursors, verification and stopping must be ported; upstream evaluator alone cannot batch."
+    },
+    "recycling": {
+      "file": "method/recycling/spec_model_recycling.py",
+      "evidence": [
+        {
+          "line": 223,
+          "text": "assert input_ids.shape[0] == 1, \"Only support batch size 1 for now!!\""
+        }
+      ],
+      "status": "blocked",
+      "blocker": "Request-local proposal state, KV cursors, verification and stopping must be ported; upstream evaluator alone cannot batch."
+    },
+    "pld": {
+      "file": "method/pld/spec_model_pld.py",
+      "evidence": [
+        {
+          "line": 188,
+          "text": "assert input_ids.shape[0] == 1, \"Only support batch size 1 for now!!\""
+        }
+      ],
+      "status": "port_implemented_gpu_validation_pending",
+      "blocker": "Request-local proposal state, KV cursors, verification and stopping must be ported; upstream evaluator alone cannot batch."
+    },
+    "sam": {
+      "file": "method/sam/spec_model_sam.py",
+      "evidence": [
+        {
+          "line": 218,
+          "text": "assert input_ids.shape[0] == 1, \"Only support batch size 1 for now!!\""
+        }
+      ],
+      "status": "blocked",
+      "blocker": "Request-local proposal state, KV cursors, verification and stopping must be ported; upstream evaluator alone cannot batch."
+    }
+  }
+}
