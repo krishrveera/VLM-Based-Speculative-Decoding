@@ -38,6 +38,10 @@ def run(args):
                     command = [sys.executable, str(ROOT / "tools" / "run_cell.py"),
                                "--dataset-root", str(args.dataset_root), "--revision", args.revision,
                                "--method", method, "--batch-size", str(size), "--stage", stage]
+                    if args.checkpoint_manifest:
+                        command += ["--checkpoint-manifest", str(args.checkpoint_manifest)]
+                    if args.upstream_root:
+                        command += ["--upstream-root", str(args.upstream_root)]
                     attempt = {"batch_size": size, "method": method, "stage": stage,
                                "status": "running", "started_at": time.time(), "log": str(log.relative_to(OUTPUT_ROOT))}
                     journal.append(attempt)
@@ -84,6 +88,8 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--dataset-root", required=True, type=Path)
     parser.add_argument("--revision", required=True)
+    parser.add_argument("--checkpoint-manifest", type=Path)
+    parser.add_argument("--upstream-root", type=Path)
     parser.add_argument("--max-hours", required=True, type=float,
                         help="Authorized wall-clock cap; does not provision or stop cloud instances")
     sys.exit(run(parser.parse_args()))

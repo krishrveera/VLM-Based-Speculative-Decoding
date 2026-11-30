@@ -15,9 +15,13 @@ stage=${7:?smoke, testmini, or full}
 campaign=${8:?campaign directory}
 
 test -n "${SLURM_JOB_ID:-}" || { echo 'Must run inside Slurm'; exit 2; }
+module load anaconda/2023.09
+unset PYTHONPATH
 export PYTHONUNBUFFERED=1
 export HF_HOME="${HF_HOME:-$campaign/assets/hf}"
 export TOKENIZERS_PARALLELISM=false
+export OMP_NUM_THREADS="${SLURM_CPUS_PER_TASK:-4}"
+export MKL_NUM_THREADS="$OMP_NUM_THREADS"
 export VLM_SWEEP_OUTPUT_ROOT="$campaign/results"
 mkdir -p "$campaign/manifests"
 cd "$source_root"
@@ -33,7 +37,9 @@ cd "$source_root"
 # VLM_SWEEP_OUTPUT_ROOT separates artifacts from the immutable source snapshot.
 srun "$python_bin" -u "$source_root/full_batch runs/tools/run_cell.py" \
   --dataset-root "$dataset_root" --revision "$revision" --method "$method" \
-  --batch-size "$batch_size" --stage "$stage" &
+  --batch-size "$batch_size" --stage "$stage" \
+  --checkpoint-manifest "$campaign/manifests/checkpoints.json" \
+  --upstream-root "$campaign/assets/MMSpec" &
 step_pid=$!
 trap 'kill -TERM "$step_pid" 2>/dev/null || true; wait "$step_pid" || true; exit 143' TERM INT
 wait "$step_pid"

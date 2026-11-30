@@ -22,7 +22,10 @@ def stage(campaign, methods):
             continue
         if name in manifest and manifest[name]["repo_id"] != repo:
             raise ValueError("Checkpoint mapping changed")
-        revision = manifest[name]["revision"] if name in manifest else api.model_info(repo).sha
+        same_repo = {entry["revision"] for entry in manifest.values() if entry["repo_id"] == repo}
+        if len(same_repo) > 1:
+            raise ValueError(f"Conflicting pinned revisions for shared checkpoint repository {repo}")
+        revision = next(iter(same_repo)) if same_repo else api.model_info(repo).sha
         manifest[name] = {"repo_id": repo, "revision": revision, "status": "downloading"}
         atomic_json(output, manifest)
         path = snapshot_download(repo, revision=revision, max_workers=4)

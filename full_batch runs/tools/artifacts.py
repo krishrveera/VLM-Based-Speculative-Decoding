@@ -76,9 +76,15 @@ class RunStore:
         if not math.isfinite(elapsed) or elapsed <= 0:
             raise ValueError("Invalid workload duration")
         for row in rows:
+            if type(row.get("expected_turns")) is not int or row["expected_turns"] < 1:
+                raise ValueError("Invalid expected turn count")
             if not row["turns"] or len(row["turns"]) != row["expected_turns"]:
                 raise ValueError("Incomplete multi-turn question")
-            for turn in row["turns"]:
+            for turn_index, turn in enumerate(row["turns"]):
+                if type(turn.get("turn_index")) is not int or turn["turn_index"] != turn_index:
+                    raise ValueError("Turn indices must appear exactly once in sequential order")
+                if turn.get("request_id") != row["question_id"]:
+                    raise ValueError("Turn request ID does not match its question ID")
                 if turn["new_tokens"] != len(turn["token_ids"]) or turn["new_tokens"] < 1:
                     raise ValueError("Token count mismatch")
                 if turn["finish_reason"] is None:

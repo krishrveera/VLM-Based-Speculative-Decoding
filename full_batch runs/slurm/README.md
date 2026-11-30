@@ -2,7 +2,7 @@
 
 Use Ubuntu WSL on the operator's machine, user `skovvuri`, with Columbia VPN and an authenticated SSH control socket for `srk2211@insomnia.rcs.columbia.edu`. Password and Duo entry happen directly in SSH. Do not store credentials in the repo, logs, or chat. Verify first-use host keys against a trusted Columbia record.
 
-The socket path must come from the operator's successful authentication. Keep the connection alive during the attended campaign; SSH `ControlPersist=10m` means it can expire after ten minutes idle. Slurm jobs survive a lost SSH connection.
+The socket path must come from the operator's successful authentication. `ControlPersist=4h` permits four hours idle; `ControlPersist=yes` removes the idle timeout. Neither saves authentication across a dead SSH connection, WSL shutdown, reboot, or VPN failure. Keep the live master active during the attended campaign and close it after collection. Slurm jobs survive a lost SSH connection.
 
 ## Inspect before allocating
 
@@ -10,9 +10,9 @@ Run `inspect_cluster.sh` through the authenticated connection. Confirm the accou
 
 ## Stage a committed snapshot
 
-Create a new campaign under `/insomnia001/depts/edu/users/srk2211/`. Archive the intended committed project SHA, transfer it through the control socket, and extract under `source/`. Preserve `source.tgz`. Create `manifests/source.json` with `project_sha`, `upstream_sha`, source archive SHA256, and staging time. Create `logs/`, `results/`, and `assets/` on shared storage. Check asset revisions and capacity before downloads; run heavy setup and inference in allocations.
+Create a new campaign under `/insomnia001/depts/edu/users/srk2211/`. Archive the intended committed project SHA, transfer it through the control socket, and extract under `source/`. Preserve `source.tgz`. Create `manifests/source.json` with `project_sha`, `upstream_sha`, `source_directory`, `source_archive`, `archive_sha256`, and staging time. Submission validates the archive digest, embedded commit, and extracted benchmark files. Create `logs/`, `results/`, and `assets/` on shared storage. Check asset revisions and capacity before downloads; run heavy setup and inference in allocations.
 
-The pinned upstream source and its `dataset/MMSpec/{testmini,test}` are separate assets. Reuse them only when the upstream revision and data hashes match. The runner fingerprints metadata and every image file. Resolve the target's exact Hugging Face commit once, record it, and pass it as `--revision` to every job. Method checkpoint mappings remain in the historical reproduction; no trained-method adapter is currently implemented in this new path.
+The pinned upstream source and its `dataset/MMSpec/{testmini,test}` are separate assets. Reuse them only when the upstream revision and data hashes match. The runner fingerprints metadata and every image file. Resolve the target's exact Hugging Face commit once, record it, and pass it as `--revision` to every job. Learned adapters use `checkpoint_map.json` and the campaign's pinned `manifests/checkpoints.json`; their compatibility and correctness gates must pass independently.
 
 Use a validated Linux environment with the pinned requirements. A candidate container must pass imports and the tiny-model tests inside a GPU allocation before use. `cell.sbatch` currently supports a native/venv Python executable; it does not assume a TokenFlow image or a model-serving daemon. Record `pip freeze`, CUDA, and the container digest if a container wrapper is added later.
 
@@ -44,7 +44,7 @@ scontrol show job JOB_ID
 
 Poll approximately every five minutes during an attended run. After reconnecting, inspect the ledger and `sacct` before submitting anything. An ambiguous submission intent blocks resubmission until reconciled. Retrying a terminal failed/preempted cell uses the same immutable snapshot and output directory. Atomic completed cohorts are reused; an unfinished cohort reruns in full. Only cancel exact job IDs from this campaign.
 
-After the pilot, use its measured runtime to choose full-cell wall times and estimate GPU-hours. No Slurm jobs have been submitted yet; live authentication and cluster inspection remain pending.
+After the pilot, use its measured runtime to choose full-cell wall times and estimate GPU-hours. Submission and successful environment setup are intermediate milestones, never benchmark completion.
 
 ## Collect
 

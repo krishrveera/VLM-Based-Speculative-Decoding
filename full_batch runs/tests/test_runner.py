@@ -1,8 +1,168 @@
 from types import SimpleNamespace
+import copy
 
 import torch
+import pytest
 
-from run_cell import compare_outputs, messages, run_cohort, smoke_samples
+from artifacts import RunStore, atomic_json, digest
+from run_cell import (compare_outputs, messages, require_complete, run_cohort,
+                      smoke_samples, unexplained_greedy_differences)
+
+
+def test_sam_greedy_exception_requires_verified_repetition_prefix():
+    sample = {"question_id": "q", "turns": [
+        {"token_ids": [1, 2, 1, 2], "finish_reason": "upstream_sam_repetition_guard",
+         "repetition_trim": {"before_trim_token_ids": [1, 2, 1, 2, 1, 2], "trim_tail_tokens": 2}},
+        {"token_ids": [7], "finish_reason": "eos"}]}
+    reference = {"question_id": "q", "turns": [
+        {"token_ids": [1, 2, 1, 2, 1, 2, 1, 2], "finish_reason": "length"},
+        {"token_ids": [8], "finish_reason": "eos"}]}
+    serial, greedy = [{"questions": [sample]}], [{"questions": [reference]}]
+    differences = compare_outputs(serial, greedy)
+    assert len(differences) == 2
+    assert not unexplained_greedy_differences("sam", serial, greedy, differences)
+    assert unexplained_greedy_differences("vispec", serial, greedy, differences) == differences
+    reference["turns"][0]["token_ids"][0] = 99
+    assert unexplained_greedy_differences("sam", serial, greedy, differences) == differences
+
+
+def _greedy_comparison(actual, reference, *, later_turn=False):
+    actual_turns, reference_turns = [actual], [reference]
+    if later_turn:
+        actual_turns.append({"token_ids": [70], "finish_reason": "eos"})
+        reference_turns.append({"token_ids": [80], "finish_reason": "eos"})
+    serial = [{"questions": [{"question_id": "q", "turns": actual_turns}]}]
+    greedy = [{"questions": [{"question_id": "q", "turns": reference_turns}]}]
+    return serial, greedy, compare_outputs(serial, greedy)
+
+
+def test_pld_guard_allows_only_verified_prefix_and_its_later_history():
+    actual = {"token_ids": [1] * 64, "finish_reason": "upstream_pld_repetition_guard"}
+    reference = {"token_ids": [1] * 80 + [2], "finish_reason": "length"}
+    serial, greedy, differences = _greedy_comparison(actual, reference, later_turn=True)
+    serial[0]["questions"].append({"question_id": "unrelated", "turns": [
+        {"token_ids": [4], "finish_reason": "eos"}]})
+    greedy[0]["questions"].append({"question_id": "unrelated", "turns": [
+        {"token_ids": [5], "finish_reason": "eos"}]})
+    differences = compare_outputs(serial, greedy)
+    unexplained = unexplained_greedy_differences("pld", serial, greedy, differences)
+    assert [(item["question_id"], item["turn"]) for item in unexplained] == [("unrelated", 0)]
+
+
+@pytest.mark.parametrize("fault", ["wrong_stop", "different_prefix", "not_repeated", "too_short", "sam_spoof"])
+def test_pld_never_waives_unverified_divergence(fault):
+    actual = {"token_ids": [1] * 64, "finish_reason": "upstream_pld_repetition_guard"}
+    reference = {"token_ids": [1] * 80 + [2], "finish_reason": "length"}
+    if fault == "wrong_stop":
+        actual["finish_reason"] = "length"
+    elif fault == "different_prefix":
+        reference["token_ids"][0] = 99
+    elif fault == "not_repeated":
+        actual["token_ids"] = list(range(64))
+        reference["token_ids"] = list(range(65))
+    elif fault == "too_short":
+        actual["token_ids"] = [1] * 63
+    else:
+        actual = {"token_ids": [1, 2] * 2, "finish_reason": "upstream_sam_repetition_guard",
+                  "repetition_trim": {"before_trim_token_ids": [1, 2] * 3, "trim_tail_tokens": 2}}
+        reference["token_ids"] = [1, 2] * 4
+    serial, greedy, differences = _greedy_comparison(actual, reference, later_turn=True)
+    assert unexplained_greedy_differences("pld", serial, greedy, differences) == differences
+
+
+def _recycling_escape():
+    prefix = [3, 1, 2, 3, 1]
+    event = {"phase": "post_acceptance", "round_index": 1, "output_offset": 2,
+             "generated_prefix_before_escape": prefix, "output_token_index": len(prefix),
+             "original_token": 2, "replacement_token": 9, "substituted_token_ids": [9],
+             "suppressed_token_ids": [2]}
+    return ({"token_ids": prefix + [9, 10], "finish_reason": "length", "cycle_escapes": [event]},
+            {"token_ids": prefix + [2, 3, 1], "finish_reason": "length"})
+
+
+def test_recycling_escape_at_token_five_explains_turn_zero_and_changed_history():
+    actual, reference = _recycling_escape()
+    serial, greedy, differences = _greedy_comparison(actual, reference, later_turn=True)
+    assert [d["turn"] for d in differences] == [0, 1]
+    assert not unexplained_greedy_differences("recycling", serial, greedy, differences)
+    assert unexplained_greedy_differences("medusa", serial, greedy, differences) == differences
+
+
+@pytest.mark.parametrize("fault", ["prefix", "index", "original", "replacement", "not_cyclic",
+                                  "no_actual_change", "substitution_record", "no_suppression", "missing_event"])
+def test_recycling_escape_requires_a_real_witnessed_change(fault):
+    actual, reference = copy.deepcopy(_recycling_escape())
+    event = actual["cycle_escapes"][0]
+    if fault == "prefix":
+        event["generated_prefix_before_escape"][0] = 88
+    elif fault == "index":
+        event["output_token_index"] -= 1
+    elif fault == "original":
+        event["original_token"] = 7
+    elif fault == "replacement":
+        event["replacement_token"] = 8
+    elif fault == "not_cyclic":
+        prefix = [1, 2, 3, 4, 5]
+        event.update(generated_prefix_before_escape=prefix, original_token=6, suppressed_token_ids=[6])
+        actual["token_ids"] = prefix + [9, 10]
+        reference["token_ids"] = prefix + [6, 7, 8]
+    elif fault == "no_actual_change":
+        event.update(replacement_token=2, substituted_token_ids=[2])
+        actual["token_ids"][5] = 2
+    elif fault == "substitution_record":
+        event["substituted_token_ids"] = [77]
+    elif fault == "no_suppression":
+        event["suppressed_token_ids"] = []
+    else:
+        actual["cycle_escapes"] = []
+    serial, greedy, differences = _greedy_comparison(actual, reference, later_turn=True)
+    assert unexplained_greedy_differences("recycling", serial, greedy, differences) == differences
+
+
+@pytest.mark.parametrize("fault", [None, "missing_evidence", "wrong_history", "wrong_stop", "too_short", "not_repeated"])
+def test_recycling_terminal_guard_is_verified(fault):
+    tokens = [1, 2] * 25
+    actual = {"token_ids": tokens, "finish_reason": "upstream_recycling_repetition_guard",
+              "repetition_guard": {"generated_token_ids": list(tokens), "ngram_min": 1, "ngram_max": 64,
+                                   "min_repeats": 5, "min_generated_tokens": 50}}
+    reference = {"token_ids": tokens + [1, 2, 3], "finish_reason": "length"}
+    if fault == "missing_evidence":
+        actual["repetition_guard"] = None
+    elif fault == "wrong_history":
+        actual["repetition_guard"]["generated_token_ids"][0] = 88
+    elif fault == "wrong_stop":
+        actual["finish_reason"] = "length"
+    elif fault == "too_short":
+        actual["token_ids"] = [1] * 49
+        actual["repetition_guard"]["generated_token_ids"] = [1] * 49
+        reference["token_ids"] = [1] * 55
+    elif fault == "not_repeated":
+        actual["token_ids"] = list(range(50))
+        actual["repetition_guard"]["generated_token_ids"] = list(range(50))
+        reference["token_ids"] = list(range(60))
+    serial, greedy, differences = _greedy_comparison(actual, reference, later_turn=True)
+    unexplained = unexplained_greedy_differences("recycling", serial, greedy, differences)
+    assert unexplained == (differences if fault else [])
+
+
+def test_gate_rejects_stale_dataset_and_incomplete_evidence(tmp_path):
+    identity = {"stage": "smoke", "dataset_sha256": "current"}
+    plan = [["a"]]
+    store = RunStore(tmp_path, identity, plan)
+    store.status("completed")
+    with pytest.raises(ValueError, match="identity"):
+        require_complete(tmp_path, {**identity, "dataset_sha256": "changed"}, plan)
+    with pytest.raises(ValueError, match="missing completed"):
+        require_complete(tmp_path, identity, plan)
+    record = {"identity_hash": digest(identity), "elapsed_s": 1,
+              "questions": [{"question_id": "a", "expected_turns": 1, "turns": [
+                  {"request_id": "a", "turn_index": 0,
+                   "new_tokens": 1, "token_ids": [1], "finish_reason": "length"}]}]}
+    store.save(0, record)
+    with pytest.raises(ValueError, match="correctness"):
+        require_complete(tmp_path, identity, plan)
+    atomic_json(tmp_path / "validation.json", {"passed": True})
+    require_complete(tmp_path, identity, plan)
 
 
 def test_smoke_uses_requested_number_and_includes_multiturn():

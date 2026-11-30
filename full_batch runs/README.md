@@ -6,9 +6,9 @@ Requested sizes: 2, 4, 8, 16, 32, 64. `batch_1/` holds fresh references for the 
 
 ## Current state
 
-Implementation in progress. No GPU sweep has run. Greedy and PLD have a genuine shared-forward implementation with CPU tests on a tiny random Qwen2.5-VL; the nine other speculative methods still need batching ports. These tests are not 7B inference results.
+Implementation in progress. No GPU sweep has completed. Greedy and all ten speculative methods have shared-target-forward implementations. CPU tests exercise tiny random Qwen2.5-VL weights and the pinned upstream drafters; they are not 7B inference results. Production checkpoint compatibility and GPU validation remain required.
 
-The authorized target is Columbia Insomnia through Ubuntu WSL. SSH authentication and live Slurm resource inspection are pending. The local RTX 4060 has 8 GB VRAM and the installed PyTorch is CPU-only. See [Insomnia instructions](slurm/README.md) and [implementation limits](IMPLEMENTATION.md).
+The authorized target is Columbia Insomnia through Ubuntu WSL. Authentication and live resource inspection succeeded; environment setup is running in a Slurm GPU allocation. The local RTX 4060 has 8 GB VRAM and the installed PyTorch is CPU-only. See [Insomnia instructions](slurm/README.md) and [implementation limits](IMPLEMENTATION.md).
 
 The pinned MMSpec `--batch-size` iterator yields individual samples. It does not establish GPU batching. Methods are never considered supported merely because an evaluator accepts that argument.
 
@@ -58,3 +58,5 @@ python "full_batch runs/tools/run_cell.py" \
 ```
 
 Then use `testmini` and `full` only after the preceding gates pass. No method is automatically considered correct because a process exited successfully. `tools/analyze.py --root "$VLM_SWEEP_OUTPUT_ROOT"` rebuilds summaries from raw cohort checkpoints and matches only compatible same-batch baselines.
+
+Learned methods also require `--checkpoint-manifest /path/to/campaign/manifests/checkpoints.json` and `--upstream-root /path/to/campaign/assets/MMSpec`. Their released drafter weights and configuration must load strictly, with only explicitly verified checkpoint-format exceptions. Each request runs the unchanged upstream proposal algorithm separately; all active requests then share one target tree-verification forward. Draft execution is sequential within the batch and its cost is included in workload time.

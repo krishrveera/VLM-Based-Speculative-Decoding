@@ -53,7 +53,7 @@ def test_submission_ledger_and_duplicate_protection(tmp_path, staged_source, mon
     with pytest.raises(ValueError, match="Prior job"):
         submit(args)
     assert len(calls) == 1
-    args.method = "eagle3"
+    args.method = "unported_method"
     with pytest.raises(ValueError, match="no batched adapter"):
         submit(args)
 

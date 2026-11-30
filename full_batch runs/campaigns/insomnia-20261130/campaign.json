@@ -1,0 +1,36 @@
+{
+  "campaign_directory": "/insomnia001/depts/edu/users/srk2211/specvlm-20261130T072137Z",
+  "cluster": "insomnia.rcs.columbia.edu",
+  "account": "edu",
+  "partition": "burst",
+  "qos": "burst",
+  "upstream_sha": "290486861eabd746075ca776adb66175636c1fc0",
+  "target_revision": "cc594898137f460bfe9f0759e9844b3ce807cfb5",
+  "dataset_counts": {
+    "testmini": {"questions": 60, "turns": 69},
+    "test": {"questions": 600, "turns": 723}
+  },
+  "setup": {
+    "source_sha": "48778e2d7053a8312430d4c322816608e19412d6",
+    "job_id": "14193099",
+    "state": "COMPLETED",
+    "exit_code": "0:0",
+    "elapsed": "00:32:41",
+    "slurm_reported_end": "2026-11-30T18:24:57",
+    "node": "ins083",
+    "gpu": "NVIDIA RTX A6000",
+    "allocated_tres": "billing=2,cpu=2,gres/gpu:a6000=1,gres/gpu=1,mem=8G,node=1",
+    "torch": "2.7.0+cu126",
+    "transformers": "4.51.3",
+    "tests_in_staged_setup_snapshot": 17,
+    "inference_benchmark": false
+  },
+  "prior_setup_attempts": [
+    {"attempt": 1, "state": "submission_rejected", "reason": "CRLF in Slurm script; fixed by .gitattributes"},
+    {"attempt": 2, "job_id": "14193072", "state": "CANCELLED", "elapsed": "00:00:00", "reason": "Pending allocation replaced with smaller setup CPU-memory request"}
+  ],
+  "completed_full_cells": 0,
+  "completed_gpu_pilot_cells": 0,
+  "state": "setup_complete_pilot_preparation",
+  "historical_results": "Preserved in mmspec_repro; not mixed with this hardware/engine."
+}

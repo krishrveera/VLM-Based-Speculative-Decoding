@@ -18,7 +18,8 @@ from artifacts import RunStore, atomic_json, digest, gpu_lock, summarize
 ROOT = Path(__file__).resolve().parents[1]
 OUTPUT_ROOT = Path(os.environ.get("VLM_SWEEP_OUTPUT_ROOT", ROOT)).resolve()
 SYSTEM = "A chat between a curious human and an artificial intelligence assistant. The assistant gives helpful, detailed, and polite answers to the human's questions."
-SUPPORTED = {"greedy", "pld"}
+SUPPORTED = {"greedy", "pld", "vispec", "eagle", "eagle2", "eagle3", "medusa", "msd", "sam", "lookahead", "recycling"}
+LEARNED = {"vispec", "eagle", "eagle2", "eagle3", "medusa", "msd"}
 
 
 def environment():
@@ -29,6 +30,9 @@ def environment():
             "gpu": subprocess.check_output([
                 "nvidia-smi", "--query-gpu=uuid,name,memory.total,driver_version", "--format=csv,noheader"],
                 text=True).strip().splitlines()}
+    info["cpu_threads"] = {"torch_intraop": torch.get_num_threads(),
+                            "torch_interop": torch.get_num_interop_threads(),
+                            "slurm_cpus_per_task": os.environ.get("SLURM_CPUS_PER_TASK")}
     if torch.cuda.is_available():
         prop = torch.cuda.get_device_properties(0)
         info["selected_gpu_uuid"] = str(prop.uuid)
@@ -51,10 +55,11 @@ def load_samples(folder):
         image_path = (folder / "images" / raw["image"]).resolve()
         if not image_path.is_relative_to((folder / "images").resolve()):
             raise ValueError("Dataset image outside images directory")
-        hashes.append(hashlib.sha256(image_path.read_bytes()).hexdigest())
+        image_hash = hashlib.sha256(image_path.read_bytes()).hexdigest()
+        hashes.append(image_hash)
         with Image.open(image_path) as image:
             image = image.convert("RGB")
-            samples.append({**raw, "image": image,
+            samples.append({**raw, "image": image, "image_sha256": image_hash,
                             "turns": raw.get("turns") or [raw["prompt"]]})
     if len({s["id"] for s in samples}) != len(samples):
         raise ValueError("Duplicate dataset question ID")
@@ -102,19 +107,25 @@ def run_cohort(engine, processor, samples, config, method, diagnostic=False):
     started = time.perf_counter()
     histories = {s["id"]: [] for s in samples}
     rows = {s["id"]: {"question_id": s["id"], "topic": s.get("topic"),
+                       "image_sha256": s.get("image_sha256"),
                        "expected_turns": len(s["turns"]), "turns": []} for s in samples}
     active_hist, traces = Counter(), []
+    draft_seconds, verification_seconds = [], []
     for turn in range(max(len(s["turns"]) for s in samples)):
         active = [s for s in samples if turn < len(s["turns"])]
         turn_start = time.perf_counter()
         prompts = [processor.apply_chat_template(messages(s, histories[s["id"]], turn),
                                                    add_generation_prompt=True) for s in active]
+        engine.last_operation = {"phase": "processor", "active_sequence_count": len(active),
+                                 "request_ids": [s["id"] for s in active], "turn_index": turn}
         inputs = processor(images=[s["image"] for s in active], text=prompts,
                            padding=True, return_tensors="pt").to(next(engine.model.parameters()).device)
         engine.synchronize()
         prepare_s = time.perf_counter() - turn_start
         generated = engine.generate(inputs, [s["id"] for s in active], config["max_new_tokens"],
                                     method=method, diagnostic=diagnostic)
+        draft_seconds.append(generated.get("draft_time_s"))
+        verification_seconds.append(generated.get("verification_time_s"))
         active_hist.update(generated["active_requests_per_decode_forward"])
         for entry in generated["trace"]:
             traces.append({"turn_index": turn, **entry})
@@ -131,7 +142,8 @@ def run_cohort(engine, processor, samples, config, method, diagnostic=False):
             "active_requests_per_decode_forward": dict(active_hist), "trace": traces,
             "peak_gpu_allocated_bytes": torch.cuda.max_memory_allocated() if torch.cuda.is_available() else 0,
             "peak_gpu_reserved_bytes": torch.cuda.max_memory_reserved() if torch.cuda.is_available() else 0,
-            "draft_time_s": None, "verification_time_s": None}
+            "draft_time_s": sum(draft_seconds) if all(v is not None for v in draft_seconds) else None,
+            "verification_time_s": sum(verification_seconds) if all(v is not None for v in verification_seconds) else None}
 
 
 def compare_outputs(batched, serial):
@@ -154,10 +166,82 @@ def compare_outputs(batched, serial):
     return differences
 
 
-def require_complete(path):
+def require_complete(path, identity, cohorts):
     status_path = path / "status.json"
     if not status_path.exists() or json.loads(status_path.read_text())["status"] != "completed":
         raise ValueError(f"Required validation has not completed: {path}")
+    if not (path / "plan.json").exists():
+        raise ValueError(f"Required validation has no saved workload plan: {path}")
+    store = RunStore(path, identity, cohorts)
+    if len(store.completed()) != len(cohorts):
+        raise ValueError(f"Required validation is missing completed cohorts: {path}")
+    if identity["stage"] == "smoke":
+        validation = path / "validation.json"
+        if not validation.exists() or not json.loads(validation.read_text()).get("passed"):
+            raise ValueError(f"Required smoke correctness checks have not passed: {path}")
+
+
+def unexplained_greedy_differences(method, serial, greedy_serial, differences):
+    """Require concrete evidence for inherited stops/escapes before allowing divergence."""
+    if method not in {"sam", "pld", "recycling"}:
+        return differences
+    method_rows = {q["question_id"]: q for r in serial for q in r["questions"]}
+    greedy_rows = {q["question_id"]: q for r in greedy_serial for q in r["questions"]}
+    allowed = set()
+    for question, row in method_rows.items():
+        changed_history = False
+        for index, (actual, reference) in enumerate(zip(row["turns"], greedy_rows[question]["turns"])):
+            if changed_history:
+                allowed.add((question, index))
+                continue
+            emitted, reference_ids = actual["token_ids"], reference["token_ids"]
+            inherited_guard = False
+            if method == "pld":
+                from core import repetitive_tail
+                inherited_guard = (actual["finish_reason"] == "upstream_pld_repetition_guard"
+                                   and emitted == reference_ids[:len(emitted)] and repetitive_tail(emitted))
+            elif method == "recycling":
+                for event in actual.get("cycle_escapes", []):
+                    prefix, event_index = event["generated_prefix_before_escape"], event["output_token_index"]
+                    cyclic = any(len(prefix) + 1 >= 2 * n
+                                 and (prefix[-50:] + [event["original_token"]])[-n:]
+                                 == (prefix[-50:] + [event["original_token"]])[-2 * n:-n]
+                                 for n in range(2, 21))
+                    if (event_index == len(prefix) and event_index < len(reference_ids) and event_index < len(emitted)
+                            and emitted[:event_index] == prefix == reference_ids[:event_index]
+                            and reference_ids[event_index] == event["original_token"]
+                            and emitted[event_index] == event["replacement_token"]
+                            and event["replacement_token"] != event["original_token"]
+                            and event.get("substituted_token_ids") == [event["replacement_token"]]
+                            and event["original_token"] in event.get("suppressed_token_ids", []) and cyclic):
+                        inherited_guard = True
+                        break
+                if not inherited_guard:
+                    guard = actual.get("repetition_guard") or {}
+                    repeats = any(emitted[-5 * n:] == emitted[-n:] * 5
+                                  for n in range(1, min(64, len(emitted) // 5) + 1))
+                    inherited_guard = (actual["finish_reason"] == "upstream_recycling_repetition_guard"
+                                       and len(emitted) >= 50 and repeats
+                                       and guard.get("generated_token_ids") == emitted
+                                       and emitted == reference_ids[:len(emitted)])
+            if inherited_guard:
+                allowed.add((question, index))
+                changed_history = True
+                continue
+            trim = actual.get("repetition_trim") if method == "sam" else None
+            if not trim or not trim.get("trim_tail_tokens"):
+                continue
+            before = trim["before_trim_token_ids"]
+            width = trim["trim_tail_tokens"]
+            repeated_width = next((n for n in range(2, min(32, len(before) // 3) + 1)
+                                   if before[-3 * n:] == before[-n:] * 3), 0)
+            if (before == reference["token_ids"][:len(before)]
+                    and width == repeated_width and repeated_width > 0
+                    and actual["token_ids"] == before[:-width]
+                    and actual["finish_reason"] == "upstream_sam_repetition_guard"):
+                allowed.add((question, index))
+                changed_history = True
+    return [d for d in differences if (d["question_id"], d["turn"]) not in allowed]
 
 
 def execute(args):
@@ -172,6 +256,20 @@ def execute(args):
         raise ValueError("Unsupported requested size")
     if not re.fullmatch(r"[0-9a-f]{40}", args.revision):
         raise ValueError("--revision must be a resolved 40-character HF checkpoint commit")
+    drafter = None
+    if args.method in {"sam", "lookahead", "recycling"} and not args.upstream_root:
+        raise ValueError(f"{args.method} requires --upstream-root for the pinned proposal implementation")
+    if args.method in LEARNED:
+        if not args.checkpoint_manifest or not args.upstream_root:
+            raise ValueError("Learned methods require --checkpoint-manifest and --upstream-root")
+        mapping = json.loads((ROOT / "checkpoint_map.json").read_text())
+        manifest = json.loads(args.checkpoint_manifest.read_text())
+        drafter = manifest[args.method]
+        if (drafter.get("status") != "ready" or drafter.get("repo_id") != mapping[args.method]
+                or not re.fullmatch(r"[0-9a-f]{40}", drafter.get("revision", ""))):
+            raise ValueError("Drafter must be staged at a pinned, repository-mapped revision")
+        if Path(drafter["snapshot_path"]).name != drafter["revision"]:
+            raise ValueError("Drafter snapshot path does not identify its pinned revision")
     env = environment()
     if env["transformers"] != "4.51.3" or not env["torch"].startswith("2.7.0"):
         raise RuntimeError("GPU measurements require torch 2.7.0 and transformers 4.51.3")
@@ -181,19 +279,28 @@ def execute(args):
         raise RuntimeError("The fixed experiment requires native BF16 support")
     split = "test" if args.stage == "full" or (args.stage == "smoke" and args.batch_size > 60) else "testmini"
     samples, dataset_hash = load_samples(args.dataset_root / split)
+    dataset_cache = {split: (samples, dataset_hash)}
     if len(samples) != config["splits"][split]:
         raise ValueError(f"Expected {config['splits'][split]} samples in {split}")
     if args.stage == "smoke":
         samples = smoke_samples(samples, args.batch_size)
-    source = {p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in Path(__file__).parent.glob("*.py")}
-    comparable_env = {k: env[k] for k in ["python", "torch", "transformers", "cuda", "hardware"]}
+    # Submission/reporting edits do not change the decoding implementation.
+    execution_modules = ["run_cell.py", "engine.py", "core.py", "artifacts.py",
+                         "tree_engine.py", "drafter_adapter.py", "medusa_adapter.py", "sam_adapter.py",
+                         "eagle3_adapter.py", "msd_adapter.py", "lookahead_adapter.py", "recycling_adapter.py",
+                         "target_forward.py"]
+    source = {name: hashlib.sha256((Path(__file__).parent / name).read_bytes()).hexdigest()
+              for name in execution_modules if (Path(__file__).parent / name).exists()}
+    comparable_env = {k: env[k] for k in ["python", "torch", "transformers", "cuda", "hardware", "cpu_threads"]}
     common = {"config": config, "environment": comparable_env, "model_revision": args.revision,
-              "engine": "hf_qwen_ragged_cache_v1", "source": source, "attention": "sdpa"}
+              "engine": "hf_qwen_ragged_cache_v2", "source": source, "attention": "sdpa",
+              "prefill_logits_policy": "last_token_except_recycling"}
     config_id = digest(common)[:16]
     batch_root = OUTPUT_ROOT / f"batch_{args.batch_size}" / config_id
     directory = batch_root / args.stage / args.method
     identity = {**common, "method": args.method, "batch_size": args.batch_size,
-                "stage": args.stage, "dataset_sha256": dataset_hash}
+                "stage": args.stage, "dataset_sha256": dataset_hash,
+                "drafter_checkpoint": ({k: drafter[k] for k in ["repo_id", "revision"]} if drafter else None)}
     groups = [samples[i:i + args.batch_size] for i in range(0, len(samples), args.batch_size)]
     store = RunStore(directory, identity, [[s["id"] for s in group] for group in groups])
     print(f"CELL_DIRECTORY={directory}", flush=True)
@@ -205,11 +312,27 @@ def execute(args):
         print(f"Already complete: {directory}", flush=True)
         return
     try:
+        def prerequisite(stage, batch_size):
+            needed_split = "test" if stage == "smoke" and batch_size > 60 else "testmini"
+            if needed_split not in dataset_cache:
+                dataset_cache[needed_split] = load_samples(args.dataset_root / needed_split)
+            needed_samples, needed_hash = dataset_cache[needed_split]
+            if len(needed_samples) != config["splits"][needed_split]:
+                raise ValueError(f"Invalid prerequisite dataset size: {needed_split}")
+            if stage == "smoke":
+                needed_samples = smoke_samples(needed_samples, batch_size)
+            needed_cohorts = [[s["id"] for s in needed_samples[i:i + batch_size]]
+                              for i in range(0, len(needed_samples), batch_size)]
+            needed_identity = {**common, "method": args.method, "batch_size": batch_size,
+                               "stage": stage, "dataset_sha256": needed_hash,
+                               "drafter_checkpoint": identity["drafter_checkpoint"]}
+            require_complete(OUTPUT_ROOT / f"batch_{batch_size}" / config_id / stage / args.method,
+                             needed_identity, needed_cohorts)
         if args.stage != "smoke":
-            require_complete(batch_root / "smoke" / args.method)
+            prerequisite("smoke", args.batch_size)
         if args.stage == "full":
             pilot_size = min(args.batch_size, 2)
-            require_complete(OUTPUT_ROOT / f"batch_{pilot_size}" / config_id / "testmini" / args.method)
+            prerequisite("testmini", pilot_size)
         other_pids = subprocess.check_output([
             "nvidia-smi", "--query-compute-apps=gpu_uuid,pid", "--format=csv,noheader,nounits"], text=True).strip()
         for line in other_pids.splitlines():
@@ -232,7 +355,47 @@ def execute(args):
             stops = [stops] if isinstance(stops, int) else list(stops or [])
             if processor.tokenizer.eos_token_id is not None:
                 stops.append(processor.tokenizer.eos_token_id)
-            engine = BatchedTarget(model, processor.tokenizer.pad_token_id, stops, model.config.image_token_id)
+            greedy_engine = BatchedTarget(model, processor.tokenizer.pad_token_id, stops, model.config.image_token_id)
+            engine = greedy_engine
+            if drafter is not None:
+                from drafter_adapter import UpstreamDrafterAdapter
+                from tree_engine import BatchedTreeTarget
+                if args.method == "medusa":
+                    from medusa_adapter import MedusaDrafterAdapter
+                    adapter = MedusaDrafterAdapter(model, drafter["snapshot_path"], args.upstream_root)
+                elif args.method == "eagle3":
+                    from eagle3_adapter import Eagle3DrafterAdapter
+                    adapter = Eagle3DrafterAdapter(model, drafter["snapshot_path"], args.upstream_root,
+                                                   image_token_id=model.config.image_token_id,
+                                                   pad_id=processor.tokenizer.pad_token_id)
+                elif args.method == "msd":
+                    from msd_adapter import MSDDrafterAdapter
+                    adapter = MSDDrafterAdapter(model, drafter["snapshot_path"], args.upstream_root)
+                else:
+                    adapter = UpstreamDrafterAdapter(args.method, model, drafter["snapshot_path"], args.upstream_root)
+                atomic_json(directory / "drafter.json", {**adapter.metadata, "revision": drafter["revision"]})
+                engine = BatchedTreeTarget(model, processor.tokenizer.pad_token_id,
+                                           stops, model.config.image_token_id, adapter)
+            elif args.method == "sam":
+                from sam_adapter import UpstreamSamAdapter
+                adapter = UpstreamSamAdapter(args.upstream_root, next(model.parameters()).device)
+                engine = BatchedTarget(model, processor.tokenizer.pad_token_id,
+                                       stops, model.config.image_token_id, adapter=adapter)
+                atomic_json(directory / "drafter.json", adapter.metadata)
+            elif args.method == "lookahead":
+                from lookahead_adapter import LookaheadAdapter
+                from tree_engine import BatchedTreeTarget
+                adapter = LookaheadAdapter(args.upstream_root)
+                engine = BatchedTreeTarget(model, processor.tokenizer.pad_token_id,
+                                           stops, model.config.image_token_id, adapter)
+                atomic_json(directory / "drafter.json", adapter.metadata)
+            elif args.method == "recycling":
+                from recycling_adapter import UpstreamRecyclingAdapter
+                adapter = UpstreamRecyclingAdapter(args.upstream_root, model.config.vocab_size,
+                                                   model.config.image_token_id)
+                engine = BatchedTarget(model, processor.tokenizer.pad_token_id,
+                                       stops, model.config.image_token_id, adapter=adapter)
+                atomic_json(directory / "drafter.json", adapter.metadata)
             for _ in range(3):
                 run_cohort(engine, processor, groups[0], {**config, "max_new_tokens": 16}, args.method)
             completed = store.completed()
@@ -250,29 +413,62 @@ def execute(args):
             if args.stage == "smoke":
                 serial = [run_cohort(engine, processor, [s], config, args.method) for s in samples]
                 differences = compare_outputs(records, serial)
-                greedy_serial = ([run_cohort(engine, processor, [s], config, "greedy") for s in samples]
+                greedy_serial = ([run_cohort(greedy_engine, processor, [s], config, "greedy") for s in samples]
                                  if args.method != "greedy" else serial)
                 greedy_differences = compare_outputs(serial, greedy_serial)
+                unexplained = unexplained_greedy_differences(args.method, serial, greedy_serial, greedy_differences)
                 trace = [entry for record in records for entry in record["trace"]]
                 shared = [entry for entry in trace if entry["phase"] != "prefill" and len(entry["request_ids"]) > 1]
                 spec_shared = [entry for entry in shared if any(r["proposed"] for r in entry["requests"])]
+                image_hashes = {s["id"]: s["image_sha256"] for s in samples}
+                distinct_images = any(len({image_hashes[q] for q in entry["request_ids"]}) > 1 for entry in shared)
+                unequal_prompt_lengths = any(entry["phase"] == "prefill" and len(set(entry["prompt_lengths"])) > 1
+                                             for entry in trace)
+                unequal_acceptance = any(len({r["accepted"] for r in entry["requests"]}) > 1 for entry in spec_shared)
+                early_retirement = False
+                for record in records:
+                    seen_counts = {}
+                    for entry in record["trace"]:
+                        turn = entry["turn_index"]
+                        count = len(entry["request_ids"])
+                        early_retirement |= count < seen_counts.get(turn, count)
+                        seen_counts[turn] = max(count, seen_counts.get(turn, count))
                 # No-draft PLD fallbacks alone are insufficient speculative batching proof.
                 proof = args.batch_size == 1 or (bool(shared) and (args.method == "greedy" or bool(spec_shared)))
+                if args.batch_size == 2:
+                    proof = (proof and distinct_images and unequal_prompt_lengths and early_retirement
+                             and (args.method == "greedy" or unequal_acceptance))
+                projection_checks = [entry["projection_check"] for entry in trace
+                                     if entry["phase"] == "prefill" and entry.get("projection_check") is not None]
+                projection_passed = (bool(projection_checks) and all(c.get("checked") and c.get("passed")
+                                                                   for c in projection_checks))
+                if args.batch_size <= 2 and args.method != "recycling":
+                    proof = proof and projection_passed
                 atomic_json(directory / "validation.json", {"token_differences": differences,
                             "same_path_method_vs_greedy_differences": greedy_differences,
+                            "unexplained_method_vs_greedy_differences": unexplained,
                             "shared_decode_forward": bool(shared), "shared_speculative_forward": bool(spec_shared),
+                            "distinct_images": distinct_images,
+                            "unequal_prompt_lengths": unequal_prompt_lengths,
+                            "different_acceptance_lengths_in_shared_forward": unequal_acceptance,
+                            "early_request_retirement_observed": early_retirement,
+                            "prefill_projection_checks": projection_checks,
+                            "prefill_projection_checks_passed": projection_passed if projection_checks else None,
                             "serial_records": serial, "greedy_serial_records": greedy_serial,
-                            "passed": not differences and not greedy_differences and proof})
-                if differences or greedy_differences or not proof:
+                            "passed": not differences and not unexplained and proof})
+                if differences or unexplained or not proof:
                     raise RuntimeError("Smoke failed: inspect validation.json; no automatic promotion")
             summary = summarize(records)
             atomic_json(directory / "summary.json", summary)
             store.status("completed", **summary, hardware_config_id=config_id, updated_at=time.time())
     except Exception as error:
         category = "observed_oom" if isinstance(error, torch.cuda.OutOfMemoryError) else "validation_or_environment"
-        memory = subprocess.run(["nvidia-smi", "--query-gpu=name,memory.total,memory.free,memory.used",
+        memory = subprocess.run(["nvidia-smi", "-i", env["selected_gpu_uuid"],
+                                 "--query-gpu=name,memory.total,memory.free,memory.used",
                                  "--format=csv,noheader"], capture_output=True, text=True)
+        failed_engine = locals().get("engine")
         store.status("failed", error=str(error), category=category, memory_evidence=memory.stdout,
+                     last_operation=getattr(failed_engine, "last_operation", {"phase": "model_load_or_setup"}),
                      hardware_config_id=config_id, updated_at=time.time())
         raise
 
@@ -284,6 +480,8 @@ def main():
     parser.add_argument("--method", required=True)
     parser.add_argument("--batch-size", type=int, required=True)
     parser.add_argument("--stage", choices=["smoke", "testmini", "full"], required=True)
+    parser.add_argument("--checkpoint-manifest", type=Path, help="Resolved local checkpoint manifest")
+    parser.add_argument("--upstream-root", type=Path, help="Clean checkout of pinned MMSpec source")
     execute(parser.parse_args())
 
 

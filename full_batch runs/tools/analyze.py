@@ -1,4 +1,4 @@
-"""Rebuild summaries and matched same-batch comparisons from complete raw cohorts."""
+"""Recount full-test performance and report every requested hardware-specific cell."""
 import argparse
 import csv
 import json
@@ -7,26 +7,111 @@ from pathlib import Path
 from artifacts import RunStore, atomic_json, digest, summarize
 
 
-def collect(root):
+METHODS = ["greedy", "vispec", "eagle", "eagle2", "eagle3", "medusa", "msd",
+           "lookahead", "recycling", "pld", "sam"]
+BATCHES = [1, 2, 4, 8, 16, 32, 64]
+LABELS = {"eagle": "EAGLE-1", "eagle2": "EAGLE-2", "eagle3": "EAGLE-3",
+          "vispec": "ViSpec", "medusa": "Medusa", "msd": "MSD", "sam": "SAM",
+          "pld": "PLD", "lookahead": "Lookahead", "recycling": "Recycling", "greedy": "Greedy"}
+
+
+def _read(path):
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def _sum_available(values):
+    values = list(values)
+    return sum(values) if values and all(value is not None for value in values) else None
+
+
+def _complete(directory):
+    plan = _read(directory / "plan.json")
+    identity = plan["identity"]
+    status = _read(directory / "status.json")
+    if status.get("status") != "completed":
+        raise ValueError("Cell has no terminal completed status")
+    store = RunStore(directory, identity, plan["cohorts"])
+    records = store.completed()
+    if len(records) != len(plan["cohorts"]):
+        raise ValueError(f"Missing completed cohorts: {directory}")
+    records = [records[index] for index in range(len(records))]
+    summary = summarize(records)
+    stage = identity.get("stage", directory.parent.name)
+    if stage not in {"smoke", "testmini", "full"}:
+        raise ValueError("Unknown workload stage")
+    if stage != directory.parent.name:
+        raise ValueError("A non-full or mislabelled workload is stored under the wrong stage")
+    if identity["method"] != directory.name or f"batch_{identity['batch_size']}" != directory.parents[2].name:
+        raise ValueError("Saved method/batch identity differs from its result directory")
+    split = "test" if stage == "full" or (stage == "smoke" and identity["batch_size"] > 60) else "testmini"
+    expected = identity.get("config", {}).get("splits", {}).get(split)
+    if expected is not None:
+        if stage == "smoke":
+            expected = min(expected, max(6, identity["batch_size"]))
+        if summary["completed_questions"] != expected:
+            raise ValueError(f"Completed question count {summary['completed_questions']} != expected {expected} for {stage}")
+    for key in ("completed_questions", "completed_turns", "generated_tokens"):
+        if key in status and status[key] != summary[key]:
+            raise ValueError(f"Terminal {key} disagrees with raw cohorts")
+    turns = {}
+    for record in records:
+        for question in record["questions"]:
+            indices = [turn["turn_index"] for turn in question["turns"]]
+            if indices != list(range(question["expected_turns"])):
+                raise ValueError("Missing, duplicate, or unordered question turn indices")
+            for turn in question["turns"]:
+                key = (question["question_id"], turn["turn_index"])
+                if key in turns:
+                    raise ValueError("Duplicate completed turn")
+                for field in ("accepted_draft_tokens", "verification_rounds"):
+                    value = turn.get(field)
+                    if value is not None and (type(value) is not int or value < 0):
+                        raise ValueError(f"Invalid speculative token accounting: {field}")
+                proposed = turn.get("proposed_lengths")
+                if proposed is not None:
+                    if not isinstance(proposed, list) or any(type(n) is not int or n < 0 for n in proposed):
+                        raise ValueError("Invalid proposed token lengths")
+                    if turn.get("verification_rounds") is not None and len(proposed) != turn["verification_rounds"]:
+                        raise ValueError("Proposal lengths do not match verification rounds")
+                    if turn.get("accepted_draft_tokens") is not None and turn["accepted_draft_tokens"] > sum(proposed):
+                        raise ValueError("Accepted tokens exceed proposed tokens")
+                turns[key] = turn
+    summary.update(
+        total_proposed_tokens=_sum_available(
+            sum(t["proposed_lengths"]) if t.get("proposed_lengths") is not None else None for t in turns.values()),
+        total_accepted_draft_tokens=_sum_available(t.get("accepted_draft_tokens") for t in turns.values()),
+        total_committed_tokens=sum(t["new_tokens"] for t in turns.values()),
+        total_verification_rounds=_sum_available(t.get("verification_rounds") for t in turns.values()),
+        draft_time_s=_sum_available(r.get("draft_time_s") for r in records),
+        verification_time_s=_sum_available(r.get("verification_time_s") for r in records))
+    for field in ("peak_gpu_allocated_bytes", "peak_gpu_reserved_bytes"):
+        if not all(record.get(field) is not None for record in records):
+            summary[field] = None
+    return plan, summary, turns
+
+
+def _collect(root, errors=None):
+    root = Path(root)
     output = []
     for plan_path in sorted(root.glob("batch_*/*/full/*/plan.json")):
         directory = plan_path.parent
         status_file = directory / "status.json"
-        if not status_file.exists() or json.loads(status_file.read_text())["status"] != "completed":
+        try:
+            if not status_file.exists() or _read(status_file).get("status") != "completed":
+                continue
+            plan, summary, turns = _complete(directory)
+            if plan["identity"].get("stage", "full") != "full":
+                raise ValueError("A non-full workload is stored in a full-test directory")
+        except (ValueError, KeyError, OSError, TypeError) as error:
+            if errors is None:
+                raise
+            errors[str(directory)] = str(error)
             continue
-        plan = json.loads(plan_path.read_text(encoding="utf-8"))
-        store = RunStore(directory, plan["identity"], plan["cohorts"])
-        records = store.completed()
-        if len(records) != len(plan["cohorts"]):
-            raise ValueError(f"Missing completed cohorts: {directory}")
-        summary = summarize(records.values())
-        atomic_json(directory / "summary.json", summary)
         identity = plan["identity"]
-        comparable = {k: v for k, v in identity.items() if k != "method"}
+        comparable = {k: v for k, v in identity.items() if k not in {"method", "drafter_checkpoint"}}
         # Both dataset fingerprint and exact cohort plan must match.
-        compare_key = digest({"identity": comparable, "cohorts": plan["cohorts"]})
-        turns = {(q["question_id"], t["turn_index"]): t for r in records.values()
-                 for q in r["questions"] for t in q["turns"]}
+        compare_key = digest({"identity": comparable, "cohorts": plan["cohorts"],
+                              "hardware_config_id": directory.parents[1].name})
         output.append({"method": identity["method"], "batch_size": identity["batch_size"],
                        "hardware_config_id": directory.parents[1].name,
                        "source": str(directory.relative_to(root)), "comparison_key": compare_key,
@@ -55,15 +140,213 @@ def collect(root):
     return output
 
 
-if __name__ == "__main__":
+def collect(root):
+    """Backward-compatible complete-full performance API; invalid completion raises."""
+    return _collect(root)
+
+
+def _stage_evidence(directory):
+    evidence = {"source": str(directory), "status": "unattempted", "reason": "No saved stage artifacts"}
+    if not directory.exists():
+        return evidence
+    try:
+        status = _read(directory / "status.json") if (directory / "status.json").exists() else {}
+        evidence.update(raw_status=status.get("status"), category=status.get("category"),
+                        last_operation=status.get("last_operation"), memory_evidence=status.get("memory_evidence"))
+        message = status.get("error") or status.get("reason") or ""
+        validation = _read(directory / "validation.json") if (directory / "validation.json").exists() else None
+        if validation is not None:
+            evidence["validation"] = {key: validation.get(key) for key in (
+                "passed", "shared_decode_forward", "shared_speculative_forward", "token_differences",
+                "same_path_method_vs_greedy_differences", "unexplained_method_vs_greedy_differences")}
+        if status.get("category") == "observed_oom" or status.get("status") in {"OOM", "oom"}:
+            evidence.update(status="OOM", reason=message or "CUDA out of memory")
+        elif validation is not None and validation.get("passed") is False:
+            evidence.update(status="correctness_failure", reason=message or "Saved correctness validation failed")
+        elif status.get("status") == "completed":
+            plan, summary, _ = _complete(directory)
+            if directory.parent.name == "smoke" and (validation is None or validation.get("passed") is not True):
+                raise ValueError("Completed smoke lacks passing correctness proof")
+            if directory.parent.name == "smoke" and (validation.get("token_differences")
+                    or validation.get("unexplained_method_vs_greedy_differences")
+                    or (plan["identity"]["batch_size"] > 1 and not validation.get("shared_decode_forward"))
+                    or (plan["identity"]["batch_size"] > 1 and plan["identity"]["method"] != "greedy"
+                        and not validation.get("shared_speculative_forward"))):
+                raise ValueError("Smoke lacks valid shared-forward/serial correctness evidence")
+            evidence.update(status="completed", reason="Raw terminal cohorts and counts verified",
+                            completed_questions=summary["completed_questions"], completed_turns=summary["completed_turns"],
+                            identity=plan["identity"])
+        elif status:
+            evidence.update(status="blocked", reason=message or f"Stage status is {status.get('status')}; no completed result")
+        else:
+            evidence.update(status="blocked", reason="Stage directory has no terminal status")
+    except (ValueError, KeyError, OSError, TypeError) as error:
+        evidence.update(status="correctness_failure", reason=f"Invalid stage artifacts: {error}")
+    return evidence
+
+
+def _same_engine_gate(full_identity, gate_identity):
+    # Splits/cohorts intentionally differ for validation, while implementation,
+    # GPU/environment, target/checkpoint, and decoding settings must agree.
+    excluded = {"stage", "batch_size", "dataset_sha256"}
+    return {k: v for k, v in full_identity.items() if k not in excluded} == {
+        k: v for k, v in gate_identity.items() if k not in excluded}
+
+
+def build_coverage(root):
+    """All 66 requested cells plus eleven B1 anchors for each observed config.
+
+    A prerequisite failure blocks an unrun full cell; its own stage keeps the
+    precise OOM/correctness classification. Pilot timings never enter this table.
+    """
+    root = Path(root)
+    observed = {}
+    for directory in sorted(root.glob("batch_*/*/*/*")):
+        if not directory.is_dir() or directory.parent.name not in {"smoke", "testmini", "full"}:
+            continue
+        hardware_id = directory.parents[1].name
+        observed.setdefault(hardware_id, None)
+        plan_path = directory / "plan.json"
+        if plan_path.exists():
+            try:
+                identity = _read(plan_path)["identity"]
+                hardware = identity.get("environment", {}).get("hardware", identity.get("hardware"))
+                if observed[hardware_id] is not None and hardware is not None and observed[hardware_id] != hardware:
+                    raise ValueError(f"Conflicting hardware identities under configuration {hardware_id}")
+                if hardware is not None:
+                    observed[hardware_id] = hardware
+            except (json.JSONDecodeError, KeyError):
+                pass
+    # No observed GPU is represented explicitly, without inventing a device.
+    if not observed:
+        observed[None] = None
+    errors = {}
+    performance = {(r["hardware_config_id"], r["batch_size"], r["method"]): r for r in _collect(root, errors)}
+    rows = []
+    for hardware_id, hardware in observed.items():
+        for size in BATCHES:
+            for method in METHODS:
+                prefix = root / f"batch_{size}" / str(hardware_id)
+                full = _stage_evidence(prefix / "full" / method)
+                smoke = _stage_evidence(prefix / "smoke" / method)
+                mini = _stage_evidence(root / f"batch_{min(size, 2)}" / str(hardware_id) / "testmini" / method)
+                row = {"method": method, "batch_size": size, "hardware_config_id": hardware_id,
+                       "hardware": hardware, "role": "batch_1_anchor" if size == 1 else "requested_full_test",
+                       "status": full["status"], "reason": full["reason"],
+                       "stage_gate_evidence": {"smoke": smoke, "testmini": mini, "full": full}}
+                metrics = performance.get((hardware_id, size, method))
+                full_identity = full.get("identity", {})
+                needs_gates = bool(full_identity.get("config")) or full["status"] == "unattempted"
+                gates_pass = all(gate["status"] == "completed" for gate in (smoke, mini))
+                if full_identity and gates_pass:
+                    gates_pass = all(_same_engine_gate(full_identity, gate["identity"]) for gate in (smoke, mini))
+                    reference_dataset = full_identity.get("dataset_sha256") if size > 60 else mini["identity"].get("dataset_sha256")
+                    gates_pass = gates_pass and smoke["identity"].get("dataset_sha256") == reference_dataset
+                if full["status"] == "completed" and needs_gates and not gates_pass:
+                    row.update(status="blocked", reason="Full artifacts exist but matching smoke/testmini prerequisites are absent or invalid")
+                elif full["status"] == "unattempted":
+                    failures = [(name, gate) for name, gate in (("smoke", smoke), ("testmini", mini))
+                                if gate["status"] not in {"completed", "unattempted"}]
+                    if failures:
+                        name, gate = failures[0]
+                        row.update(status="blocked", reason=f"{name} prerequisite {gate['status']}: {gate['reason']}")
+                    else:
+                        missing = [name for name, gate in (("smoke", smoke), ("testmini", mini)) if gate["status"] != "completed"]
+                        row["reason"] = ("Full test not run; pending prerequisites: " + ", ".join(missing)
+                                         if missing else "Prerequisites complete; full test not run")
+                if row["status"] == "completed" and metrics is not None:
+                    row.update(metrics)
+                else:
+                    for field in ("completed_questions", "completed_turns", "generated_tokens", "elapsed_s",
+                                  "tokens_per_second", "total_proposed_tokens", "total_accepted_draft_tokens",
+                                  "total_committed_tokens", "total_verification_rounds", "accepted_draft_tokens_per_round",
+                                  "peak_gpu_allocated_bytes", "peak_gpu_reserved_bytes", "speedup_vs_same_batch_greedy",
+                                  "output_length_ratio", "exact_token_match_turn_fraction", "exact_text_match_turn_fraction"):
+                        row[field] = None
+                rows.append(row)
+    # A comparison must not use a greedy cell excluded by the coverage gates.
+    valid_greedy = {r.get("comparison_key") for r in rows if r["method"] == "greedy" and r["status"] == "completed"}
+    for row in rows:
+        if row.get("comparison_key") not in valid_greedy:
+            for field in ("speedup_vs_same_batch_greedy", "output_length_ratio", "exact_token_match_turn_fraction",
+                          "exact_text_match_turn_fraction"):
+                row[field] = None
+    return rows
+
+
+def write_csv(path, rows):
+    keys = list(dict.fromkeys(key for row in rows for key in row))
+    with path.open("w", newline="", encoding="utf-8") as stream:
+        writer = csv.DictWriter(stream, fieldnames=keys)
+        writer.writeheader()
+        for row in rows:
+            writer.writerow({key: json.dumps(value, sort_keys=True) if isinstance(value, (dict, list)) else value
+                             for key, value in row.items()})
+
+
+def make_plots(rows, directory):
+    """Optional standalone scientific figures; incomplete cells are never plotted."""
+    rows = [row for row in rows if row.get("status", "completed") == "completed" and row.get("tokens_per_second") is not None]
+    if not rows:
+        return []
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    directory.mkdir(parents=True, exist_ok=True)
+    metrics = [("speedup_vs_same_batch_greedy", "Speedup over matched greedy", 1),
+               ("tokens_per_second", "Aggregate output tokens / second", 1),
+               ("accepted_draft_tokens_per_round", "Accepted draft tokens / verification round", 1),
+               ("peak_gpu_allocated_bytes", "Peak GPU allocated memory (GiB)", 1024**3)]
+    paths = []
+    for hardware in sorted({row["hardware_config_id"] for row in rows}):
+        group = [row for row in rows if row["hardware_config_id"] == hardware]
+        for field, label, divisor in metrics:
+            if not any(row.get(field) is not None for row in group):
+                continue
+            figure, axis = plt.subplots(figsize=(7.2, 4.4), layout="constrained")
+            for method in METHODS:
+                points = sorted((row["batch_size"], row[field] / divisor) for row in group
+                                if row["method"] == method and row.get(field) is not None)
+                if points:
+                    axis.plot(*zip(*points), marker="o", label=LABELS[method])
+            axis.set_xscale("log", base=2)
+            axis.set_xticks(BATCHES, [str(size) for size in BATCHES])
+            axis.set_xlabel("Requested batch size")
+            axis.set_ylabel(label)
+            axis.set_title(f"Full MMSpec test • configuration {hardware}")
+            axis.grid(True, alpha=0.25)
+            if field == "speedup_vs_same_batch_greedy":
+                axis.axhline(1, color="black", linestyle="--", linewidth=0.8)
+            axis.legend(loc="upper left", bbox_to_anchor=(1, 1), frameon=False)
+            path = directory / f"{hardware}-{field}.png"
+            figure.savefig(path, dpi=200)
+            figure.savefig(path.with_suffix(".svg"))
+            plt.close(figure)
+            paths.append(str(path))
+    return paths
+
+
+def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--root", type=Path, default=Path(__file__).resolve().parents[1])
+    parser.add_argument("--plots", action="store_true", help="Render optional Matplotlib figures for completed full cells")
     args = parser.parse_args()
-    rows = collect(args.root)
-    atomic_json(args.root / "analysis" / "matrix.json", {"complete_cells": len(rows), "rows": rows})
-    if rows:
-        with (args.root / "analysis" / "matrix.csv").open("w", newline="", encoding="utf-8") as f:
-            writer = csv.DictWriter(f, fieldnames=list(rows[0]))
-            writer.writeheader()
-            writer.writerows(rows)
-    print(f"Rebuilt {len(rows)} complete GPU cells. Missing cells are not zero-throughput measurements.")
+    coverage = build_coverage(args.root)
+    rows = [row for row in coverage if row["status"] == "completed"]
+    output = args.root / "analysis"
+    atomic_json(output / "coverage.json", {"requested_full_cells_per_hardware": 66,
+                "batch_1_anchors_per_hardware": 11, "rows": coverage})
+    write_csv(output / "coverage.csv", coverage)
+    atomic_json(output / "matrix.json", {"complete_cells": len(rows), "rows": rows})
+    write_csv(output / "matrix.csv", rows)
+    if args.plots:
+        try:
+            plots = make_plots(rows, output / "plots")
+            print(f"Rendered {len(plots)} full-test figures.")
+        except ImportError:
+            print("Matplotlib is unavailable; coverage and performance files were saved without plots.")
+    print(f"Verified {len(rows)} complete full GPU cells; missing/failed cells retain null performance metrics.")
+
+
+if __name__ == "__main__":
+    main()
