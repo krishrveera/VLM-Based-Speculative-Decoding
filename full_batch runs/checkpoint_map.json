@@ -1,0 +1,13 @@
+{
+  "target": "Qwen/Qwen2.5-VL-7B-Instruct",
+  "eagle": "Cloudriver/EAGLE-Qwen2.5-VL-7B-Instruct",
+  "eagle2": "Cloudriver/EAGLE-Qwen2.5-VL-7B-Instruct",
+  "eagle3": "Cloudriver/EAGLE3-Qwen2.5-VL-7B-Instruct",
+  "medusa": "ping69852/Medusa-Qwen2.5-VL-7B-Instruct",
+  "msd": "Cloudriver/MSD-Qwen2.5-VL-7B-Instruct",
+  "vispec": "Cloudriver/ViSpec-Qwen2.5-VL-7B-Instruct",
+  "lookahead": null,
+  "recycling": null,
+  "pld": null,
+  "sam": null
+}

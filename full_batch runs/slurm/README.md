@@ -1,0 +1,51 @@
+# Insomnia execution
+
+Use Ubuntu WSL on the operator's machine, user `skovvuri`, with Columbia VPN and an authenticated SSH control socket for `srk2211@insomnia.rcs.columbia.edu`. Password and Duo entry happen directly in SSH. Do not store credentials in the repo, logs, or chat. Verify first-use host keys against a trusted Columbia record.
+
+The socket path must come from the operator's successful authentication. Keep the connection alive during the attended campaign; SSH `ControlPersist=10m` means it can expire after ten minutes idle. Slurm jobs survive a lost SSH connection.
+
+## Inspect before allocating
+
+Run `inspect_cluster.sh` through the authenticated connection. Confirm the account, partition, batch QoS, typed single-GPU GRES, memory/CPU limits, maximum wall time, free shared storage, and node availability. `edu` and `burst` are prior settings, not evidence of current entitlement. Do not guess a QoS or GPU spelling.
+
+## Stage a committed snapshot
+
+Create a new campaign under `/insomnia001/depts/edu/users/srk2211/`. Archive the intended committed project SHA, transfer it through the control socket, and extract under `source/`. Preserve `source.tgz`. Create `manifests/source.json` with `project_sha`, `upstream_sha`, source archive SHA256, and staging time. Create `logs/`, `results/`, and `assets/` on shared storage. Check asset revisions and capacity before downloads; run heavy setup and inference in allocations.
+
+The pinned upstream source and its `dataset/MMSpec/{testmini,test}` are separate assets. Reuse them only when the upstream revision and data hashes match. The runner fingerprints metadata and every image file. Resolve the target's exact Hugging Face commit once, record it, and pass it as `--revision` to every job. Method checkpoint mappings remain in the historical reproduction; no trained-method adapter is currently implemented in this new path.
+
+Use a validated Linux environment with the pinned requirements. A candidate container must pass imports and the tiny-model tests inside a GPU allocation before use. `cell.sbatch` currently supports a native/venv Python executable; it does not assume a TokenFlow image or a model-serving daemon. Record `pip freeze`, CUDA, and the container digest if a container wrapper is added later.
+
+## Submit one cell
+
+Run the following Python tool on the login node with actual inspected values. It calls `sbatch --parsable` and records exact argv, attempt number, source SHA, GRES, revision, stdout/stderr, and job ID in `manifests/slurm_ledger.json`.
+
+```bash
+python3 "$campaign/source/full_batch runs/tools/submit_slurm.py" \
+  --campaign "$campaign" --source "$campaign/source" \
+  --python "$validated_python" --dataset-root "$dataset_root" \
+  --revision "$target_revision" --account "$account" --partition "$partition" \
+  --qos "$qos" --gres "$single_gpu_gres" --wall-time "$wall_time" \
+  --cpus "$cpus" --memory "$host_memory" \
+  --method greedy --batch-size 2 --stage smoke
+```
+
+Once the smoke result passes, submit `testmini`, then `full`. `--afterok JOB_ID` can encode an already-submitted prerequisite. The runner independently enforces validation gates. Submit new batch-1 references using the same GPU type and environment. For larger batches, run that size's smoke before its full cell. Keep each method/size cell in its own job for recovery and accounting. Never submit all methods as if their missing adapters were implemented.
+
+The core runner writes to `$campaign/results/batch_<B>/<hardware-config-id>/<stage>/<method>/`. Results from different GPU types remain separate. GPU UUID and Slurm node/job are recorded as provenance but do not prevent matching runs across identical GPU types and environments.
+
+## Monitor and recover
+
+```bash
+python3 "$campaign/source/full_batch runs/tools/monitor_slurm.py" "$campaign"
+tail -n 30 "$campaign/logs/JOB_ID.out"
+scontrol show job JOB_ID
+```
+
+Poll approximately every five minutes during an attended run. After reconnecting, inspect the ledger and `sacct` before submitting anything. An ambiguous submission intent blocks resubmission until reconciled. Retrying a terminal failed/preempted cell uses the same immutable snapshot and output directory. Atomic completed cohorts are reused; an unfinished cohort reruns in full. Only cancel exact job IDs from this campaign.
+
+After the pilot, use its measured runtime to choose full-cell wall times and estimate GPU-hours. No Slurm jobs have been submitted yet; live authentication and cluster inspection remain pending.
+
+## Collect
+
+Sync `results/`, `logs/`, and `manifests/` with `rsync --partial` through the same control socket to a local directory with sufficient space. Run `tools/analyze.py --root <synced-results>` to regenerate matched throughput and output-integrity comparisons. Check terminal Slurm accounting and exact question/turn coverage before declaring cells complete. Close the SSH master only after the final transfer.

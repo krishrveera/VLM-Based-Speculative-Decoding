@@ -1,0 +1,3 @@
+.sweep.lock
+*.tmp
+.pytest_cache/

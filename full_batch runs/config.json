@@ -13,7 +13,7 @@
   "methods": ["greedy", "vispec", "eagle", "eagle2", "eagle3", "medusa", "msd", "lookahead", "recycling", "pld", "sam"],
   "policy": "fixed_cohort_no_replacement",
   "splits": {"testmini": 60, "test": 600},
-  "timing_boundary": "processor_and_vision_through_last_generated_token",
+  "timing_boundary": "processor_and_vision_through_output_detokenization",
   "hardware": null,
   "resource_limit": null
 }

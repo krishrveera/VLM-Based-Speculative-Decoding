@@ -6,7 +6,9 @@ Requested sizes: 2, 4, 8, 16, 32, 64. `batch_1/` holds fresh references for the 
 
 ## Current state
 
-Implementation in progress. No GPU sweep has run. The configured local GCP project cannot list instances because billing is disabled. The local RTX 4060 has 8 GB VRAM and Python has CPU-only PyTorch. An authorized remote GPU and resource limit are needed before inference.
+Implementation in progress. No GPU sweep has run. Greedy and PLD have a genuine shared-forward implementation with CPU tests on a tiny random Qwen2.5-VL; the nine other speculative methods still need batching ports. These tests are not 7B inference results.
+
+The authorized target is Columbia Insomnia through Ubuntu WSL. SSH authentication and live Slurm resource inspection are pending. The local RTX 4060 has 8 GB VRAM and the installed PyTorch is CPU-only. See [Insomnia instructions](slurm/README.md) and [implementation limits](IMPLEMENTATION.md).
 
 The pinned MMSpec `--batch-size` iterator yields individual samples. It does not establish GPU batching. Methods are never considered supported merely because an evaluator accepts that argument.
 
@@ -16,7 +18,7 @@ The pinned MMSpec `--batch-size` iterator yields individual samples. It does not
 - MMSpec source: `290486861eabd746075ca776adb66175636c1fc0`.
 - Image policy: 256–1280 visual tokens, using the historical processor pixel limits.
 - Fixed cohorts of at most B questions; no replacement inside a cohort. Multi-turn histories remain per question. Record actual active requests per forward and partial cohorts.
-- Primary elapsed time includes input processing, image/embedding preparation, prefill, draft, verification, and decoding. Warmup, model loading, diagnostic traces, and artifact serialization are excluded. This is a fresh timing boundary; compare only new matched runs.
+- Primary elapsed time includes input processing, image/embedding preparation, prefill, draft, verification, decoding, and output detokenization (needed for multi-turn histories). Warmup, model loading, diagnostic traces, and artifact serialization are excluded. This is a fresh timing boundary; compare only new matched runs.
 - Throughput = generated output tokens / measured workload elapsed seconds. Never sum overlapping request latencies to compute workload time.
 - Compare each speculative method with greedy at the same size, hardware, precision, image policy, and workload. Engine differences must be explicit.
 - Acceptance excludes correction/bonus tokens. Missing draft/verification timing is null, never a fabricated zero.
@@ -30,5 +32,29 @@ The pinned MMSpec `--batch-size` iterator yields individual samples. It does not
 - `batch_1/`, `batch_2/`, `batch_4/`, `batch_8/`, `batch_16/`, `batch_32/`, `batch_64/`: independent experiment artifacts.
 - `tools/`: runner, validation, analysis, and environment checks.
 - `tests/`: CPU tests of state isolation, accounting, and recovery. These do not establish GPU correctness or speed.
+- `slurm/`: repository-specific job wrapper and cluster inspection; submission and monitoring tools record a durable campaign ledger.
 
 All methods start unvalidated. An implementation blocker is recorded rather than replacing the requested algorithm with another method or serial execution.
+
+## Local validation
+
+Use an isolated environment with PyTorch, Transformers 4.51.3, and pytest. The tests instantiate tiny random models and do not download weights:
+
+```bash
+python -m pytest "full_batch runs/tests" -q
+python "full_batch runs/tools/audit_upstream.py" /path/to/MMSpec
+```
+
+## GPU cells
+
+On an authorized single-GPU allocation with pinned requirements, staged MMSpec data, and a fixed HF checkpoint revision:
+
+```bash
+export VLM_SWEEP_OUTPUT_ROOT=/path/to/campaign/results
+python "full_batch runs/tools/run_cell.py" \
+  --dataset-root /path/to/MMSpec/dataset/MMSpec \
+  --revision <resolved-40-character-target-commit> \
+  --method greedy --batch-size 2 --stage smoke
+```
+
+Then use `testmini` and `full` only after the preceding gates pass. No method is automatically considered correct because a process exited successfully. `tools/analyze.py --root "$VLM_SWEEP_OUTPUT_ROOT"` rebuilds summaries from raw cohort checkpoints and matches only compatible same-batch baselines.
