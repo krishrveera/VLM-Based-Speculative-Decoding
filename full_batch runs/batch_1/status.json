@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
   "kind": "campaign_progress_snapshot",
-  "asof_utc": "2026-12-01T04:46:54+00:00",
+  "asof_utc": "2026-12-01T05:14:47.074404+00:00",
   "requested_batch_size": 1,
   "hardware": "NVIDIA RTX A6000",
   "performance_configuration_id": "febc7101e0f1e045",
@@ -60,14 +60,14 @@
       "split": "test",
       "stage": "full",
       "batch_size": 1,
-      "status": "running",
+      "status": "completed_independently_verified",
+      "reason": "600 questions and 723 turns recounted; source, validation gates, and terminal accounting checked.",
+      "evidence": "../campaigns/insomnia-20261130/verified-full-r13-b1.json",
+      "hardware_config_id": "892fd57d7a4c0cd2",
       "slurm_job_id": "14201631",
-      "slurm_state": "RUNNING",
+      "slurm_state": "COMPLETED",
       "slurm_exit_code": "0:0",
-      "slurm_elapsed": "00:41:29",
-      "slurm_node": "ins094",
-      "project_sha": "b78dd487805a55f97d3b507caf13724b4887cccf",
-      "reason": "Submitted full workload; scheduler completion alone does not establish validated coverage."
+      "project_sha": "b78dd487805a55f97d3b507caf13724b4887cccf"
     },
     {
       "method": "eagle3",
@@ -88,11 +88,11 @@
       "split": "test",
       "stage": "full",
       "batch_size": 1,
-      "status": "running",
+      "status": "awaiting_independent_verification",
       "slurm_job_id": "14201639",
-      "slurm_state": "RUNNING",
+      "slurm_state": "COMPLETED",
       "slurm_exit_code": "0:0",
-      "slurm_elapsed": "00:40:04",
+      "slurm_elapsed": "01:05:55",
       "slurm_node": "ins091",
       "project_sha": "b78dd487805a55f97d3b507caf13724b4887cccf",
       "reason": "Submitted full workload; scheduler completion alone does not establish validated coverage."
@@ -102,14 +102,14 @@
       "split": "test",
       "stage": "full",
       "batch_size": 1,
-      "status": "running",
+      "status": "completed_independently_verified",
+      "reason": "600 questions and 723 turns recounted; source, validation gates, and terminal accounting checked.",
+      "evidence": "../campaigns/insomnia-20261130/verified-full-r13-b1.json",
+      "hardware_config_id": "892fd57d7a4c0cd2",
       "slurm_job_id": "14201640",
-      "slurm_state": "RUNNING",
+      "slurm_state": "COMPLETED",
       "slurm_exit_code": "0:0",
-      "slurm_elapsed": "00:40:04",
-      "slurm_node": "ins094",
-      "project_sha": "b78dd487805a55f97d3b507caf13724b4887cccf",
-      "reason": "Submitted full workload; scheduler completion alone does not establish validated coverage."
+      "project_sha": "b78dd487805a55f97d3b507caf13724b4887cccf"
     },
     {
       "method": "lookahead",
@@ -170,11 +170,11 @@
     }
   ],
   "verified_results_snapshot": {
-    "path": "../campaigns/insomnia-20261130/verified-results-20261201T043430Z.json",
-    "sha256": "99b437dd00991aac58227272bcefde92080431cdf829eafb5158169152ceaa84"
+    "path": "../campaigns/insomnia-20261130/verified-results-20261201T051327Z.json",
+    "sha256": "6a636c9da26aa7c1f316f9e015e3c827be8708392f5a989b6d73e29fdcd3b644"
   },
   "accounting_snapshot": {
-    "path": "manifests/full-job-accounting-snapshot-20261201T0446Z.json",
-    "sha256": "add7c9ee3b8f9b00ab9ff9cb4053d199c1aaab89c6604a6eb7da16f0fc4ddd6b"
+    "path": "manifests/full-job-accounting-snapshot-20261201T051447Z.json",
+    "sha256": "61ba548dc9488bc41252f4755851a8ec6a64356e68f0ee72b96b811cbe947c26"
   }
 }

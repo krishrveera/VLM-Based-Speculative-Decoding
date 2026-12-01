@@ -970,6 +970,487 @@
         "same_execution_and_dataset": true,
         "correctness_classification_scope": "smoke_certificate; full differences remain explicit"
       }
+    },
+    "eagle3": {
+      "status": "completed_independently_verified",
+      "source": "results/batch_4/fdb79e62ea78c449/full/eagle3",
+      "identity_hash": "c868b967c450c2fedb10b37d32ea48bfdf18c76913305d353693807003588928",
+      "drafter_checkpoint": {
+        "repo_id": "Cloudriver/EAGLE3-Qwen2.5-VL-7B-Instruct",
+        "revision": "b65f7a353e3c9e524bb5a0803ac087256a21b9bf"
+      },
+      "summary": {
+        "completed_questions": 600,
+        "completed_turns": 723,
+        "generated_tokens": 141146,
+        "elapsed_s": 4292.406432191376,
+        "tokens_per_second": 32.882720271188674,
+        "accepted_draft_tokens_per_round": 0.059164278171669936,
+        "active_requests_per_decode_forward": {
+          "4": 14221,
+          "3": 8869,
+          "2": 12868,
+          "1": 23353
+        },
+        "mean_active_requests_per_decode_forward": 2.235335772453676,
+        "peak_gpu_allocated_bytes": 19976566272,
+        "peak_gpu_reserved_bytes": 28303163392,
+        "total_proposed_tokens": 3844820,
+        "total_accepted_draft_tokens": 7844,
+        "total_committed_tokens": 141146,
+        "total_verification_rounds": 132580,
+        "target_decode_verification_forward_count": 59311,
+        "draft_time_s": 1157.242238854058,
+        "verification_time_s": 2046.0034633465111
+      },
+      "question_ids_exactly_once": true,
+      "question_turn_pairs_exactly_once": true,
+      "output_limit_and_length_finish_accounting_valid": true,
+      "cohort_count": 150,
+      "cohort_size_histogram": {
+        "4": 150
+      },
+      "requested_batch_size": 4,
+      "short_final_batch_policy": "retain the final shorter cohort without splitting full cohorts",
+      "turn_count_histogram": {
+        "1": 530,
+        "3": 51,
+        "2": 18,
+        "4": 1
+      },
+      "finish_reason_histogram": {
+        "eos": 707,
+        "length": 16
+      },
+      "cohort_file_hash_manifest_sha256": "cdb9e680c873e2aac6affbf9c6f2fb212e1b28b04b9b920d0d56c6a4e09a4e6d",
+      "plan_sha256": "a550c2f90bed1627dd60e99d820fc418b0fe1ba5f664b8ca39bd8a9bcf262e9e",
+      "summary_sha256": "f4a849ca6fa7c758687b03ece5a9a66e9fed7aa8fe8abca7a6664f2e9235f4b4",
+      "status_sha256": "565342e5faf96f7da712d88e73a43076602962cc46aa668e53c0efc9a5d9dcbe",
+      "source_files_match_project_commit_after_line_ending_normalization": true,
+      "source_byte_representation_by_module": {
+        "run_cell.py": "git_blob_with_crlf",
+        "engine.py": "git_blob_with_crlf",
+        "core.py": "git_blob_with_crlf",
+        "artifacts.py": "git_blob_with_crlf",
+        "tree_engine.py": "git_blob_with_crlf",
+        "drafter_adapter.py": "git_blob_with_crlf",
+        "medusa_adapter.py": "git_blob_with_crlf",
+        "sam_adapter.py": "git_blob_with_crlf",
+        "eagle3_adapter.py": "git_blob_with_crlf",
+        "msd_adapter.py": "git_blob_with_crlf",
+        "lookahead_adapter.py": "git_blob_with_crlf",
+        "recycling_adapter.py": "git_blob_with_crlf",
+        "target_forward.py": "git_blob_with_crlf",
+        "runtime.py": "git_blob_with_crlf",
+        "numerical_evidence.py": "git_blob_with_crlf"
+      },
+      "stage_gates_revalidated": {
+        "smoke": {
+          "status": "validated_numerical",
+          "questions": 6,
+          "turns": 9,
+          "identity_hash": "f5c019595ede8b67f9b722dc9b40120a248aca28411f8d83c10db9f90e821c42",
+          "plan_sha256": "19cf74704a60f2ee85cde0456bfebb6c4a59e289e3a155f72e6ca5a6cbe3462f",
+          "structural_passed": true,
+          "bitwise_equivalent": false,
+          "numerical_evidence_passed": true,
+          "token_difference_count": 5,
+          "method_vs_greedy_difference_count": 8,
+          "validation_sha256": "99ae37f1f0bef0e111a6dbb9b09e8c1f0fc15a61a5d27f438cf5a6a310725d13",
+          "certificate_binding": {
+            "certificate_path": "manifests/numerical-certificates/fdb79e62ea78c449/batch_4/eagle3.json",
+            "report_root": "../../../../..",
+            "paths_sha256": "00c9ba05166ae9e7c6048edd4cacf035bd23b2d0f8c1a97f7963f11a50946cd6",
+            "certificate_sha256": "9cde9143896989d5dc4e8198ddd50ab35ff1259c7c75cd11fe7123b62d458f21"
+          },
+          "original_validation_sha256": "409297470dda33ae125a3f07302133edf7b8efe50928d9046c9dc6ea31255a86"
+        },
+        "testmini": {
+          "status": "completed",
+          "questions": 60,
+          "turns": 69,
+          "identity_hash": "b83f269e0a7348dc84172617545cf75df43ce0564a2b9c51fdd9af981f2b201a",
+          "plan_sha256": "d56ffe5b9fa84af6ad656ce7744da32dd060d8d7b4e547b7aec19ac067c69b89"
+        },
+        "testmini_smoke": {
+          "status": "validated_numerical",
+          "questions": 6,
+          "turns": 9,
+          "identity_hash": "d98178f481f010eb166b8c3588a1ced27acb703314124a336728995c54bd870e",
+          "plan_sha256": "b65736ab4111063068488925475e0ec5813239fcaf139c4f448d3d964e09c0ba",
+          "structural_passed": true,
+          "bitwise_equivalent": false,
+          "numerical_evidence_passed": true,
+          "token_difference_count": 2,
+          "method_vs_greedy_difference_count": 8,
+          "validation_sha256": "b67594953572bbb4250b05dacfd56aee1fd0947ae8750cc99e4df037ee003056",
+          "certificate_binding": {
+            "certificate_path": "manifests/numerical-certificates/fdb79e62ea78c449/batch_2/eagle3.json",
+            "report_root": "../../../../..",
+            "paths_sha256": "50b27ecf9144d3324957993e33732bc332644e042d31c4d0ffa46b1aa83e7805",
+            "certificate_sha256": "35aa76ad9da2c2393b35a5bf6deee1de5214b1cfcaed60f406275c0d0914e4fc"
+          },
+          "original_validation_sha256": "50745ad99c1cf1ff58f1457de9f707ab97556b0ff5488037e9f713652759555f"
+        }
+      },
+      "selected_gpu_uuid": "GPU-156f7399-4100-e58d-35ad-152dac424ea0",
+      "environment_sha256": "c7e95fe6c6f729a065e8484bdecf728613df2cb7d77e09f9e3ada1a85024ba01",
+      "terminal_accounting": {
+        "sacct_raw": "14201779|specvlm-b4-eagle3-full|COMPLETED|0:0|01:12:11|4331|billing=4,cpu=4,gres/gpu:a6000=1,gres/gpu=1,mem=16G,node=1|2026-11-30T22:32:01|2026-11-30T23:44:12|ins083",
+        "sacct_columns": [
+          "JobID",
+          "JobName",
+          "State",
+          "ExitCode",
+          "Elapsed",
+          "ElapsedRaw",
+          "AllocTRES",
+          "Start",
+          "End",
+          "NodeList"
+        ],
+        "job_id": "14201779",
+        "state": "COMPLETED",
+        "exit_code": "0:0",
+        "elapsed_seconds": 4331,
+        "allocated_gpu_count": 1,
+        "allocated_gpu_hours": 1.2030555555555555,
+        "node": "ins083",
+        "timestamps": "Slurm cluster local time, America/New_York"
+      },
+      "measured_workload_gpu_hours": 1.19233512005316,
+      "comparison_vs_same_batch_greedy": {
+        "greedy_source": "results/batch_4/fdb79e62ea78c449/full/greedy",
+        "greedy_identity_hash": "ca6c3a9b9c3aa88712f1957e1e7360423f7dc85888f6f8b103f97331908479e0",
+        "greedy_plan_sha256": "5fcea44b319785caf305826d02d301b93f8a61203d5610de8c96aadf33f75689",
+        "speedup_tokens_per_second": 0.6278518203721546,
+        "output_length_ratio": 0.9987404828620758,
+        "exact_token_match_turns": 279,
+        "different_token_turns": 444,
+        "exact_token_match_turn_fraction": 0.38589211618257263,
+        "same_execution_and_dataset": true,
+        "correctness_classification_scope": "smoke_certificate; full differences remain explicit"
+      }
+    },
+    "sam": {
+      "status": "completed_independently_verified",
+      "source": "results/batch_4/fdb79e62ea78c449/full/sam",
+      "identity_hash": "d64f857bc3bb1cc0fe5a4ac412e0e438e1ba6cb12b81705605b4a574c39c9723",
+      "drafter_checkpoint": null,
+      "summary": {
+        "completed_questions": 600,
+        "completed_turns": 723,
+        "generated_tokens": 137369,
+        "elapsed_s": 2150.8252745611826,
+        "tokens_per_second": 63.868042478730125,
+        "accepted_draft_tokens_per_round": 0.2696970541512221,
+        "active_requests_per_decode_forward": {
+          "4": 12393,
+          "3": 7405,
+          "1": 16820,
+          "2": 9518
+        },
+        "mean_active_requests_per_decode_forward": 2.3331671579677473,
+        "peak_gpu_allocated_bytes": 19149639168,
+        "peak_gpu_reserved_bytes": 26023559168,
+        "total_proposed_tokens": 274700,
+        "total_accepted_draft_tokens": 29031,
+        "total_committed_tokens": 137369,
+        "total_verification_rounds": 107643,
+        "target_decode_verification_forward_count": 46136,
+        "draft_time_s": null,
+        "verification_time_s": null
+      },
+      "question_ids_exactly_once": true,
+      "question_turn_pairs_exactly_once": true,
+      "output_limit_and_length_finish_accounting_valid": true,
+      "cohort_count": 150,
+      "cohort_size_histogram": {
+        "4": 150
+      },
+      "requested_batch_size": 4,
+      "short_final_batch_policy": "retain the final shorter cohort without splitting full cohorts",
+      "turn_count_histogram": {
+        "1": 530,
+        "3": 51,
+        "2": 18,
+        "4": 1
+      },
+      "finish_reason_histogram": {
+        "eos": 706,
+        "length": 11,
+        "upstream_sam_repetition_guard": 6
+      },
+      "cohort_file_hash_manifest_sha256": "bcf6e1978e8f9bff5d065fec11e21b51555599104b15dc10de5acaecce2d2cbe",
+      "plan_sha256": "5aae94dce8b2df5b9055aa0693e0d94efa4a14313151c3a678c990a88c7e37be",
+      "summary_sha256": "10a9c7be905ac5d7f8a2588ffe96b1858ddafaafb2f53e9e7c76fcb1f321a4ce",
+      "status_sha256": "f7aaf8c959be003de778037682b87694b3869e8a77c2d6f92dbb7ef544ead4cd",
+      "source_files_match_project_commit_after_line_ending_normalization": true,
+      "source_byte_representation_by_module": {
+        "run_cell.py": "git_blob_with_crlf",
+        "engine.py": "git_blob_with_crlf",
+        "core.py": "git_blob_with_crlf",
+        "artifacts.py": "git_blob_with_crlf",
+        "tree_engine.py": "git_blob_with_crlf",
+        "drafter_adapter.py": "git_blob_with_crlf",
+        "medusa_adapter.py": "git_blob_with_crlf",
+        "sam_adapter.py": "git_blob_with_crlf",
+        "eagle3_adapter.py": "git_blob_with_crlf",
+        "msd_adapter.py": "git_blob_with_crlf",
+        "lookahead_adapter.py": "git_blob_with_crlf",
+        "recycling_adapter.py": "git_blob_with_crlf",
+        "target_forward.py": "git_blob_with_crlf",
+        "runtime.py": "git_blob_with_crlf",
+        "numerical_evidence.py": "git_blob_with_crlf"
+      },
+      "stage_gates_revalidated": {
+        "smoke": {
+          "status": "validated_numerical",
+          "questions": 6,
+          "turns": 9,
+          "identity_hash": "887c6b0da83808ca74ca963acf8a2f58f52f5b7788a6e66e737d06e687a720d0",
+          "plan_sha256": "91a1bf90de070fa975c95b28060b8c64d2d8c0104db862af22a51c7bfdafa004",
+          "structural_passed": true,
+          "bitwise_equivalent": false,
+          "numerical_evidence_passed": true,
+          "token_difference_count": 9,
+          "method_vs_greedy_difference_count": 7,
+          "validation_sha256": "7fe1bc95a408d33ea3f828baec84274ec813b69f8ef672040727c2c85b483a4f",
+          "certificate_binding": {
+            "certificate_path": "manifests/numerical-certificates/fdb79e62ea78c449/batch_4/sam.json",
+            "report_root": "../../../../..",
+            "paths_sha256": "146b6cbe807af4df8e8c4a2979a773a03f511b982c20c5c9e9a597decc97ae13",
+            "certificate_sha256": "91371db46bb2662029d7f9598932156e817ec39a5380566ad2bfac6675221465"
+          },
+          "original_validation_sha256": "611c2b05eab896b2cb9ff32d5997391fa71069175de17e07f75fdd5c2d2648e1"
+        },
+        "testmini": {
+          "status": "completed",
+          "questions": 60,
+          "turns": 69,
+          "identity_hash": "216f240af74fee7b48fc9d690a61688bbd07999d1cfa37fdf208c5edc1cdd9e1",
+          "plan_sha256": "0c5058a94bdc6d289e22c0bd698e88ee15838016dda5fdc7a5730427bdbf1c7a"
+        },
+        "testmini_smoke": {
+          "status": "validated_numerical",
+          "questions": 6,
+          "turns": 9,
+          "identity_hash": "166fcf680505df4f7c265515e3d5f02d7e992e0686878b638429ffa4acad7752",
+          "plan_sha256": "dd42d0cd520b70260fa0ab50691c91d2b5dc61da5be45cd1be7943dc3de802ae",
+          "structural_passed": true,
+          "bitwise_equivalent": false,
+          "numerical_evidence_passed": true,
+          "token_difference_count": 8,
+          "method_vs_greedy_difference_count": 7,
+          "validation_sha256": "5eb62ba3684f8b3c0d5319e0faa7bbd063054dd91659d3bfbb84c8f8bb4f40dc",
+          "certificate_binding": {
+            "certificate_path": "manifests/numerical-certificates/fdb79e62ea78c449/batch_2/sam.json",
+            "report_root": "../../../../..",
+            "paths_sha256": "e0ae6dca1c1ae5a16c6025c0b372b54c01313d20532d564487cec9286af8c855",
+            "certificate_sha256": "f84cd0f87646015702274b51a70caf2a657d97b2ab13cc082a0d98bb229021f9"
+          },
+          "original_validation_sha256": "da50e4bb9862a9e51a311f9547c6f8fa60eeab3c1d42132af24f5f5ca9e99923"
+        }
+      },
+      "selected_gpu_uuid": "GPU-65d63bb4-0888-4198-57ed-caad2d30e733",
+      "environment_sha256": "d8c5b460f44d0ab762be8cf517daaf098d1b1cf9c383abbde7a0e9ce95b29590",
+      "terminal_accounting": {
+        "sacct_raw": "14201785|specvlm-b4-sam-full|COMPLETED|0:0|00:36:38|2198|billing=4,cpu=4,gres/gpu:a6000=1,gres/gpu=1,mem=16G,node=1|2026-11-30T23:10:20|2026-11-30T23:46:58|ins089",
+        "sacct_columns": [
+          "JobID",
+          "JobName",
+          "State",
+          "ExitCode",
+          "Elapsed",
+          "ElapsedRaw",
+          "AllocTRES",
+          "Start",
+          "End",
+          "NodeList"
+        ],
+        "job_id": "14201785",
+        "state": "COMPLETED",
+        "exit_code": "0:0",
+        "elapsed_seconds": 2198,
+        "allocated_gpu_count": 1,
+        "allocated_gpu_hours": 0.6105555555555555,
+        "node": "ins089",
+        "timestamps": "Slurm cluster local time, America/New_York"
+      },
+      "measured_workload_gpu_hours": 0.5974514651558841,
+      "comparison_vs_same_batch_greedy": {
+        "greedy_source": "results/batch_4/fdb79e62ea78c449/full/greedy",
+        "greedy_identity_hash": "ca6c3a9b9c3aa88712f1957e1e7360423f7dc85888f6f8b103f97331908479e0",
+        "greedy_plan_sha256": "5fcea44b319785caf305826d02d301b93f8a61203d5610de8c96aadf33f75689",
+        "speedup_tokens_per_second": 1.2194753476345297,
+        "output_length_ratio": 0.9720146613455606,
+        "exact_token_match_turns": 280,
+        "different_token_turns": 443,
+        "exact_token_match_turn_fraction": 0.3872752420470263,
+        "same_execution_and_dataset": true,
+        "correctness_classification_scope": "smoke_certificate; full differences remain explicit"
+      }
+    },
+    "pld": {
+      "status": "completed_independently_verified",
+      "source": "results/batch_4/fdb79e62ea78c449/full/pld",
+      "identity_hash": "0b1ccd1eaf8dfe44b4b94e63f35b280a500eb6307a7cdb9c6535d0a4f4898e1f",
+      "drafter_checkpoint": null,
+      "summary": {
+        "completed_questions": 600,
+        "completed_turns": 723,
+        "generated_tokens": 138861,
+        "elapsed_s": 2333.9445741274394,
+        "tokens_per_second": 59.49627147933198,
+        "accepted_draft_tokens_per_round": 0.16504895305397907,
+        "active_requests_per_decode_forward": {
+          "4": 13776,
+          "2": 10716,
+          "1": 19844,
+          "3": 7401
+        },
+        "mean_active_requests_per_decode_forward": 2.2920347140344433,
+        "peak_gpu_allocated_bytes": 19149639168,
+        "peak_gpu_reserved_bytes": 26021462016,
+        "total_proposed_tokens": 76088,
+        "total_accepted_draft_tokens": 19572,
+        "total_committed_tokens": 138861,
+        "total_verification_rounds": 118583,
+        "target_decode_verification_forward_count": 51737,
+        "draft_time_s": null,
+        "verification_time_s": null
+      },
+      "question_ids_exactly_once": true,
+      "question_turn_pairs_exactly_once": true,
+      "output_limit_and_length_finish_accounting_valid": true,
+      "cohort_count": 150,
+      "cohort_size_histogram": {
+        "4": 150
+      },
+      "exact_requested_cohort_segmentation_verified": true,
+      "observed_max_active_decode_requests": 4,
+      "requested_batch_size": 4,
+      "short_final_batch_policy": "retain the final shorter cohort without splitting full cohorts",
+      "turn_count_histogram": {
+        "1": 530,
+        "3": 51,
+        "2": 18,
+        "4": 1
+      },
+      "finish_reason_histogram": {
+        "eos": 706,
+        "length": 16,
+        "upstream_pld_repetition_guard": 1
+      },
+      "cohort_file_hash_manifest_sha256": "9c4a0adb0b97e2beaf0cbb2bd0657f19beca3c429f4c8e8814b0e2e20cdb5762",
+      "plan_sha256": "229dcb1159afe3d40ea43d119b95ecb33fd6ae330396f2c84d02f8fc59cae753",
+      "summary_sha256": "7098bd78830c926b4660bbb6775516a198e9dbb64a6cec06ef9ec33f389e6e5a",
+      "status_sha256": "77e48b498fa9a8647013046fc7ad9bb570232cf161d955cf58338efb1b44acd2",
+      "source_files_match_project_commit_after_line_ending_normalization": true,
+      "source_byte_representation_by_module": {
+        "run_cell.py": "git_blob_with_crlf",
+        "engine.py": "git_blob_with_crlf",
+        "core.py": "git_blob_with_crlf",
+        "artifacts.py": "git_blob_with_crlf",
+        "tree_engine.py": "git_blob_with_crlf",
+        "drafter_adapter.py": "git_blob_with_crlf",
+        "medusa_adapter.py": "git_blob_with_crlf",
+        "sam_adapter.py": "git_blob_with_crlf",
+        "eagle3_adapter.py": "git_blob_with_crlf",
+        "msd_adapter.py": "git_blob_with_crlf",
+        "lookahead_adapter.py": "git_blob_with_crlf",
+        "recycling_adapter.py": "git_blob_with_crlf",
+        "target_forward.py": "git_blob_with_crlf",
+        "runtime.py": "git_blob_with_crlf",
+        "numerical_evidence.py": "git_blob_with_crlf"
+      },
+      "stage_gates_revalidated": {
+        "smoke": {
+          "status": "validated_numerical",
+          "questions": 6,
+          "turns": 9,
+          "identity_hash": "0b925cdd5350100454c165d64ce280ad52c35c550878c8b1cc9a7a545092b5dd",
+          "plan_sha256": "f3ec74aef35ce570b523f95d5152cf3961348d9c47b8d859543c4dbcecfc8127",
+          "structural_passed": true,
+          "bitwise_equivalent": false,
+          "numerical_evidence_passed": true,
+          "token_difference_count": 8,
+          "method_vs_greedy_difference_count": 7,
+          "validation_sha256": "e2dff7183cea977db489c1f0fe241ca1c5f7897220258475e168e4959647d558",
+          "certificate_binding": {
+            "certificate_path": "manifests/numerical-certificates/fdb79e62ea78c449/batch_4/pld.json",
+            "report_root": "../../../../..",
+            "paths_sha256": "974a6b6a8de99297aaa8ebd847dde67c2901dafb1d3d1382701b0fac88f05632",
+            "certificate_sha256": "02edb14d535d272304fb15e285966719db858f5ebfda8c9884cbc6ab6dc91ad7"
+          },
+          "original_validation_sha256": "b9a44eb13ab1f9642ad0751e981c3f19942d65becddeafaa091e88df5024549c"
+        },
+        "testmini": {
+          "status": "completed",
+          "questions": 60,
+          "turns": 69,
+          "identity_hash": "854449dc37cb32318c5b916e2f718c222eb007ed26213d7adbeb5ca391ded10b",
+          "plan_sha256": "027a6948b84b0b4891ce57517b16ecf49535315c236e13c835e0986eff2d2873"
+        },
+        "testmini_smoke": {
+          "status": "validated_numerical",
+          "questions": 6,
+          "turns": 9,
+          "identity_hash": "b6e88c83fe518ec0cf4ad73aa7ed041e317bb8acb831bb56ff056bdecddeceef",
+          "plan_sha256": "fd9c4d3850b98bff170a72452435cde9eb66089f8061c5eb9c087a4d549e523c",
+          "structural_passed": true,
+          "bitwise_equivalent": false,
+          "numerical_evidence_passed": true,
+          "token_difference_count": 6,
+          "method_vs_greedy_difference_count": 7,
+          "validation_sha256": "485f3a3d33c560ae43b44318a53cca5b0c3c446cbe5677a31c705d1b974fee98",
+          "certificate_binding": {
+            "certificate_path": "manifests/numerical-certificates/fdb79e62ea78c449/batch_2/pld.json",
+            "report_root": "../../../../..",
+            "paths_sha256": "9a5c8f67539c55a3eba79e045c36637010e612a3655d80ca61b3f1a341a45db2",
+            "certificate_sha256": "f5042f54b658977d74fb4c35f0ef83e248539bf445a77971f4842361da70def9"
+          },
+          "original_validation_sha256": "f5ccb141eb00d74cee1e3ad09ab3d821a44bde27d462826f54947880d20cbdf1"
+        }
+      },
+      "selected_gpu_uuid": "GPU-f1e25854-6046-617b-48bf-e79ab4b336b9",
+      "environment_sha256": "5c376e8f737e1622009329f6581d315e314b4dd339c59191e7a372c69a7040d7",
+      "terminal_accounting": {
+        "sacct_raw": "14201810|specvlm-b4-pld-full|COMPLETED|0:0|00:41:57|2517|billing=4,cpu=4,gres/gpu:a6000=1,gres/gpu=1,mem=16G,node=1|2026-11-30T23:20:21|2026-12-01T00:02:18|ins084",
+        "sacct_columns": [
+          "JobID",
+          "JobName",
+          "State",
+          "ExitCode",
+          "Elapsed",
+          "ElapsedRaw",
+          "AllocTRES",
+          "Start",
+          "End",
+          "NodeList"
+        ],
+        "job_id": "14201810",
+        "state": "COMPLETED",
+        "exit_code": "0:0",
+        "elapsed_seconds": 2517,
+        "allocated_gpu_count": 1,
+        "allocated_gpu_hours": 0.6991666666666667,
+        "node": "ins084",
+        "timestamps": "Slurm cluster local time, America/New_York"
+      },
+      "measured_workload_gpu_hours": 0.6483179372576221,
+      "comparison_vs_same_batch_greedy": {
+        "greedy_source": "results/batch_4/fdb79e62ea78c449/full/greedy",
+        "greedy_identity_hash": "ca6c3a9b9c3aa88712f1957e1e7360423f7dc85888f6f8b103f97331908479e0",
+        "greedy_plan_sha256": "5fcea44b319785caf305826d02d301b93f8a61203d5610de8c96aadf33f75689",
+        "speedup_tokens_per_second": 1.1360021934190225,
+        "output_length_ratio": 0.9825719622993971,
+        "exact_token_match_turns": 339,
+        "different_token_turns": 384,
+        "exact_token_match_turn_fraction": 0.46887966804979253,
+        "same_execution_and_dataset": true,
+        "correctness_classification_scope": "smoke_certificate; full differences remain explicit"
+      }
     }
   },
   "primary_metric": "emitted tokens / sum sequential cohort workload wall seconds",
@@ -1088,9 +1569,12 @@
     "greedy",
     "eagle2",
     "msd",
-    "medusa"
+    "medusa",
+    "eagle3",
+    "sam",
+    "pld"
   ],
-  "verified_at_unix": 1796099636.4218035,
-  "verified_completed_allocated_gpu_hours": 3.857222222222222,
-  "verified_completed_measured_workload_gpu_hours": 3.7781413974152787
+  "verified_at_unix": 1796101461.7490265,
+  "verified_completed_allocated_gpu_hours": 6.37,
+  "verified_completed_measured_workload_gpu_hours": 6.216245919881945
 }
