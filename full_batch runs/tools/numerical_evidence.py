@@ -1,4 +1,4 @@
-"""Read-only, content-bound numerical validation for the initial B1/B2 methods.
+"""Read-only, content-bound numerical validation for supported B1/B2 methods.
 
 Certificate schema 1 (``fp32_full_smoke_v1``) contains method, batch_sizes,
 production_identity_sha256, original_validation_sha256, production_plan and
@@ -22,8 +22,22 @@ import re
 
 POLICY = "fp32_full_smoke_v1"
 UPSTREAM = "290486861eabd746075ca776adb66175636c1fc0"
-SUPPORTED = {"greedy", "vispec", "eagle"}
 COMMON = {"run_cell.py", "core.py", "artifacts.py", "target_forward.py", "engine.py", "runtime.py"}
+METHOD_DEPENDENCIES = {
+    "greedy": set(), "pld": set(), "sam": {"sam_adapter.py"},
+    "vispec": {"tree_engine.py", "drafter_adapter.py"},
+    "eagle": {"tree_engine.py", "drafter_adapter.py"},
+    "eagle2": {"tree_engine.py", "drafter_adapter.py"},
+    "eagle3": {"tree_engine.py", "drafter_adapter.py", "eagle3_adapter.py"},
+    "medusa": {"tree_engine.py", "drafter_adapter.py", "medusa_adapter.py"},
+    "msd": {"tree_engine.py", "drafter_adapter.py", "msd_adapter.py"},
+    "lookahead": {"tree_engine.py", "lookahead_adapter.py"},
+}
+SUPPORTED = set(METHOD_DEPENDENCIES)
+LEARNED = {"vispec", "eagle", "eagle2", "eagle3", "medusa", "msd"}
+INHERITED_GUARDS = {"pld": "upstream_pld_repetition_guard", "sam": "upstream_sam_repetition_guard"}
+BLOCKED_METHODS = {"recycling": "Recycling numerical evidence is blocked: saved prefill traces lack full prompt-logit "
+                   "coverage/adjacency-seed proof, and cycle escapes lack independent replacement-logit replay"}
 LEGACY_FIELDS = (
     "token_differences", "same_path_method_vs_greedy_differences",
     "unexplained_method_vs_greedy_differences", "shared_decode_forward",
@@ -53,8 +67,9 @@ def legacy_validation(validation):
 
 
 def execution_dependencies(method):
+    _require(method not in BLOCKED_METHODS, BLOCKED_METHODS.get(method, ""))
     _require(method in SUPPORTED, f"Numerical exception unsupported for {method}")
-    return COMMON | ({"tree_engine.py", "drafter_adapter.py"} if method != "greedy" else set())
+    return COMMON | METHOD_DEPENDENCIES[method]
 
 
 def _json(path):
@@ -139,7 +154,68 @@ def _provenance(report, identity, method, dtype):
                  "FP32 witness must disable both TF32 settings")
 
 
-def _records(records, cohorts, turns, maximum, identity_hash=None):
+def _guard_event(method, turn):
+    """Independently replay the pinned PLD/SAM terminal operation from raw IDs."""
+    if method not in INHERITED_GUARDS or turn.get("finish_reason") != INHERITED_GUARDS[method]:
+        return None
+    tokens = turn["token_ids"]
+    if method == "pld":
+        if len(tokens) < 64:
+            return None
+        width = next((n for n in range(1, min(32, len(tokens) // 12) + 1)
+                      if tokens[-n * 12:] == tokens[-n:] * 12), 0)
+        return {"kind": "pld_repetition_stop", "ngram_width": width, "repeat_times": 12} if width else None
+    trim = turn.get("repetition_trim")
+    if not isinstance(trim, dict):
+        return None
+    before, width = trim.get("before_trim_token_ids"), trim.get("trim_tail_tokens")
+    if (not isinstance(before, list) or not before or any(type(token) is not int or token < 0 for token in before)
+            or type(width) is not int or width < 1):
+        return None
+    shortest = next((n for n in range(2, min(32, len(before) // 3) + 1)
+                     if before[-3 * n:] == before[-n:] * 3), 0)
+    removed = trim.get("trimmed_accepted_by_round")
+    if (width != shortest or trim.get("repeat_times") != 3 or tokens != before[:-width]
+            or trim.get("trimmed_token_ids") != before[-width:]
+            or type(trim.get("round_index")) is not int or trim["round_index"] < 0
+            or not isinstance(removed, dict)
+            or any(not str(index).isdigit() or int(index) > trim["round_index"]
+                   or type(count) is not int or count < 0 for index, count in removed.items())
+            or sum(removed.values()) > width):
+        return None
+    return {"kind": "sam_repetition_trim", "ngram_width": width, "repeat_times": 3,
+            "before_trim_tokens": len(before), "removed_accepted_tokens": sum(removed.values())}
+
+
+def _inherited_differences(method, actual, greedy, differences):
+    """Explain only independently replayed guard prefixes and their later history."""
+    if method not in INHERITED_GUARDS:
+        return differences, []
+    refs = {row["question_id"]: row for record in greedy for row in record["questions"]}
+    changed = {(row["question_id"], row["turn"]) for row in differences}
+    explained, evidence = set(), []
+    for record in actual:
+        for row in record["questions"]:
+            key, origin = row["question_id"], None
+            for index, (turn, reference) in enumerate(zip(row["turns"], refs[key]["turns"])):
+                if origin is not None:
+                    if (key, index) in changed:
+                        explained.add((key, index))
+                        evidence.append({"question_id": key, "turn": index, "kind": "changed_conversation_history",
+                                         "originating_guard_turn": origin})
+                    continue
+                event = _guard_event(method, turn)
+                prefix = (turn["repetition_trim"]["before_trim_token_ids"] if method == "sam" and event
+                          else turn["token_ids"])
+                if event and prefix == reference["token_ids"][:len(prefix)]:
+                    origin = index
+                    if (key, index) in changed:
+                        explained.add((key, index))
+                        evidence.append({"question_id": key, "turn": index, **event})
+    return [row for row in differences if (row["question_id"], row["turn"]) not in explained], evidence
+
+
+def _records(records, cohorts, turns, maximum, identity_hash=None, method="greedy"):
     _require(len(records) == len(cohorts), "Missing or extra cohort records")
     rows = []
     for record, cohort in zip(records, cohorts):
@@ -158,7 +234,8 @@ def _records(records, cohorts, turns, maximum, identity_hash=None):
                 _require(isinstance(tokens, list) and 0 < len(tokens) <= maximum
                          and all(type(token) is int and token >= 0 for token in tokens)
                          and turn.get("new_tokens") == len(tokens), "Invalid token accounting")
-                _require(turn.get("finish_reason") in {"eos", "length"}, "Unexplained finish reason")
+                _require(turn.get("finish_reason") in {"eos", "length"} or _guard_event(method, turn) is not None,
+                         "Unexplained or unreplayable inherited finish reason")
                 _require(turn["finish_reason"] != "length" or len(tokens) == maximum, "Truncated output before configured limit")
             rows.append(row)
     _require(len(rows) == len(turns) and {row["question_id"] for row in rows} == set(turns), "Question accounting mismatch")
@@ -183,13 +260,20 @@ def _differences(left, right):
     return result
 
 
-def _terminal_rows(rows, stop_ids, maximum):
+def _terminal_rows(rows, stop_ids, maximum, method="greedy"):
     _require(isinstance(stop_ids, list) and stop_ids and len(stop_ids) == len(set(stop_ids))
              and all(type(token) is int and token >= 0 for token in stop_ids), "Missing or invalid EOS IDs")
     for row in rows:
         tokens = row["token_ids"]
         _require(tokens and len(tokens) <= maximum and not any(token in stop_ids for token in tokens[:-1]),
                  "Output continued after EOS or exceeded its cap")
+        event = _guard_event(method, row)
+        if event:
+            before = row["repetition_trim"]["before_trim_token_ids"] if method == "sam" else tokens
+            _require(len(before) <= maximum and not any(token in stop_ids for token in before),
+                     "Inherited guard crossed EOS or the output cap")
+            _require(method != "pld" or len(tokens) < maximum, "PLD guard cannot override the output cap")
+            continue
         _require((row["finish_reason"] == "eos" and tokens[-1] in stop_ids)
                  or (row["finish_reason"] == "length" and len(tokens) == maximum and tokens[-1] not in stop_ids),
                  "Terminal accounting disagrees with output tokens")
@@ -260,9 +344,9 @@ def _diagnostic_run(run, report, report_path, root, expected_cohorts, turns, ide
     references = run["records"]
     _require([ref.get("index") for ref in references] == list(range(len(expected_cohorts))), "Diagnostic record indices missing or duplicated")
     records = [_load(ref, root, report_path.parent)[0] for ref in references]
-    _records(records, expected_cohorts, turns, 1024, _digest(planned))
+    _records(records, expected_cohorts, turns, 1024, _digest(planned), method)
     _terminal_rows([turn for record in records for row in record["questions"] for turn in row["turns"]],
-                   report["stop_ids"], 1024)
+                   report["stop_ids"], 1024, method)
     for ref, record in zip(references, records):
         _require(ref.get("question_ids") == [row["question_id"] for row in record["questions"]]
                  and ref.get("completed_questions") == len(record["questions"])
@@ -290,14 +374,28 @@ def _fp32(report, path, root, identity, turns, cohort2):
         return
     item = report["methods"][method]
     _require(item.get("status") == "completed", "FP32 requested method incomplete")
-    checkpoint = _pin(identity["drafter_checkpoint"])
-    _require(_pin(item["checkpoint"]) == checkpoint, "Drafter checkpoint mismatch")
-    _require(item.get("drafter_parameter_dtypes") == ["torch.float32"], "FP32 drafter parameters have mixed/wrong dtype")
+    if method in LEARNED:
+        checkpoint = _pin(identity["drafter_checkpoint"])
+        _require(_pin(item["checkpoint"]) == checkpoint, "Drafter checkpoint mismatch")
+        _require(item.get("drafter_parameter_dtypes") == ["torch.float32"], "FP32 drafter parameters have mixed/wrong dtype")
+    else:
+        checkpoint = None
+        _require(identity["drafter_checkpoint"] is None and item.get("checkpoint") is None,
+                 "Checkpoint-free method must not declare learned drafter weights")
+        _require(item.get("drafter_parameter_dtypes") == [], "Checkpoint-free method must declare no drafter parameter dtypes")
     batched = _diagnostic_run(item["runs"]["batch"], report, path, root, cohort2, turns, identity, method, checkpoint)
     serial = _diagnostic_run(item["runs"]["serial"], report, path, root, single, turns, identity, method, checkpoint)
+    inherited = {}
     for name, left, right in (("batch_vs_own_serial", batched, serial), ("batch_vs_greedy_batch", batched, greedy_b),
                               ("own_serial_vs_greedy_serial", serial, greedy_s)):
-        _require(not _differences(left, right) and item["comparisons"].get(name) == [], f"FP32 method equality failed: {name}")
+        differences = _differences(left, right)
+        _require(item["comparisons"].get(name) == differences, f"FP32 method equality/report mismatch: {name}")
+        unexplained, events = (_inherited_differences(method, left, right, differences)
+                               if name != "batch_vs_own_serial" else (differences, []))
+        _require(not unexplained, f"FP32 method equality failed: {name}; no waiver for unproven algorithmic divergence")
+        if method in INHERITED_GUARDS:
+            inherited[name] = events
+    return inherited if method in INHERITED_GUARDS else None
 
 
 def _request_map(run, expected):
@@ -463,18 +561,24 @@ def _verify(identity, validation, certificate, root):
     _require(set(turns) == set(ids) and all(type(n) is int and n > 0 for n in turns.values()) and sum(turns.values()) == 9,
              "Production smoke must include all six questions and nine turns")
     single, cohort2 = [[key] for key in ids], [ids[i:i + 2] for i in range(0, len(ids), 2)]
-    _records(serial, single, turns, 1024)
+    _records(serial, single, turns, 1024, method=method)
     _records(greedy_serial, single, turns, 1024)
     records = [_load(ref, root)[0] for ref in certificate["production_records"]]
-    _records(records, cohorts, turns, 1024, _digest(identity))
+    _records(records, cohorts, turns, 1024, _digest(identity), method)
     observed = _observed_structure(records, method, batch)
     _require(all(validation[key] == value for key, value in observed.items()), "Saved structural gates disagree with raw trace")
     differences, greedy_differences = _differences(records, serial), _differences(serial, greedy_serial)
+    unexplained, bf16_inherited = _inherited_differences(method, serial, greedy_serial, greedy_differences)
     _require(differences == validation["token_differences"] and greedy_differences == validation["same_path_method_vs_greedy_differences"]
-             and greedy_differences == validation["unexplained_method_vs_greedy_differences"], "Saved BF16 output differences do not match raw records")
+             and unexplained == validation["unexplained_method_vs_greedy_differences"], "Saved BF16 output differences do not match raw records")
+    _require(method != "lookahead" or not differences and not greedy_differences,
+             "Lookahead numerical exception blocked: accepted storage-order paths lack independent ancestry proof; "
+             "FP32 equality alone cannot classify a BF16 algorithmic divergence")
     fp32, fp32_path = _load(certificate["fp32_smoke"], root)
-    _fp32(fp32, fp32_path, root, identity, turns, cohort2)
-    _terminal_rows([turn for record in records + serial + greedy_serial for row in record["questions"] for turn in row["turns"]],
+    fp32_inherited = _fp32(fp32, fp32_path, root, identity, turns, cohort2)
+    _terminal_rows([turn for record in records + serial for row in record["questions"] for turn in row["turns"]],
+                   fp32["stop_ids"], 1024, method)
+    _terminal_rows([turn for record in greedy_serial for row in record["questions"] for turn in row["turns"]],
                    fp32["stop_ids"], 1024)
     all_evidence = {}
     for dtype, key in (("bfloat16", "bf16_oracles"), ("float32", "fp32_oracles")):
@@ -492,7 +596,7 @@ def _verify(identity, validation, certificate, root):
         low, high = all_evidence["bfloat16"][pair], all_evidence["float32"][pair]
         _require(all(low[key] == high[key] for key in ("question_ids", "max_new_tokens", "input_shapes")),
                  "BF16/FP32 oracle workload/layout mismatch")
-    return {"passed": True, "classification": "validated_numerical", "policy": POLICY,
+    result = {"passed": True, "classification": "validated_numerical", "policy": POLICY,
             "bitwise_equivalent": not differences and not greedy_differences,
             "token_difference_count": len(differences), "method_vs_greedy_difference_count": len(greedy_differences),
             "certificate_sha256": _digest(certificate), "fp32_report_sha256": certificate["fp32_smoke"]["sha256"],
@@ -501,6 +605,11 @@ def _verify(identity, validation, certificate, root):
             "oracle_diagnostics": {dtype: list(evidence.values()) for dtype, evidence in all_evidence.items()},
             "isolation_same_geometry_steps": [row["same_geometry_steps"] for row in all_evidence["bfloat16"].values()],
             "reasons": []}
+    # Preserve the exact first-three result schema: saved runner validation is
+    # rechecked by equality, and existing certificates must remain usable.
+    if method in INHERITED_GUARDS:
+        result["inherited_event_evidence"] = {"bf16_own_serial_vs_greedy": bf16_inherited, "fp32": fp32_inherited}
+    return result
 
 
 def verify_numerical_evidence(identity, original_validation, certificate_path, report_root):

@@ -19,12 +19,24 @@ TURNS = {key: 2 if index % 2 == 0 else 1 for index, key in enumerate(IDS)}
 PAIRS = [IDS[index:index + 2] for index in range(0, 6, 2)]
 
 
-def cohort_record(ids, method, identity=None):
+def cohort_record(ids, method, identity=None, inherited=None):
     questions, trace = [], []
     for key in ids:
         questions.append({"question_id": key, "image_sha256": ne._digest(key), "expected_turns": TURNS[key],
                           "turns": [{"request_id": key, "turn_index": index, "token_ids": [11, 99],
                                      "new_tokens": 2, "finish_reason": "eos"} for index in range(TURNS[key])]})
+    if inherited and IDS[0] in ids:
+        row = next(row for row in questions if row["question_id"] == IDS[0])
+        before = [5] * 64 if inherited == "pld" else [5, 6] * 3
+        if method == "greedy":
+            row["turns"][0].update(token_ids=before + [7, 99], new_tokens=len(before) + 2)
+        else:
+            emitted = before if inherited == "pld" else before[:-2]
+            row["turns"][0].update(token_ids=emitted, new_tokens=len(emitted), finish_reason=ne.INHERITED_GUARDS[inherited])
+            if inherited == "sam":
+                row["turns"][0]["repetition_trim"] = {"before_trim_token_ids": before, "trim_tail_tokens": 2,
+                    "repeat_times": 3, "trimmed_token_ids": before[-2:], "trimmed_accepted_by_round": {}, "round_index": 1}
+            row["turns"][1].update(token_ids=[42, 99])
     for turn in range(max(TURNS[key] for key in ids)):
         active = [key for key in ids if TURNS[key] > turn]
         trace.append({"phase": "prefill", "turn_index": turn, "request_ids": active,
@@ -75,7 +87,7 @@ def oracle_report(base, ids, dtype="bfloat16"):
     return report
 
 
-def fixture_bundle(root, method="vispec", batch=2):
+def fixture_bundle(root, method="vispec", batch=2, inherited=False):
     config = json.loads((Path(__file__).resolve().parents[1] / "config.json").read_text())
     flags = {"cuda_matmul.allow_tf32": True, "cudnn.allow_tf32": True,
              "cuda_matmul.allow_bf16_reduced_precision_reduction": True}
@@ -83,22 +95,29 @@ def fixture_bundle(root, method="vispec", batch=2):
            "hardware": {"name": "A6000", "driver": "575", "memory_bytes": 48000, "compute_capability": [8, 6]},
            "cpu_threads": {"torch_intraop": 4, "torch_interop": 1, "slurm_cpus_per_task": "4"}}
     target = {"repo_id": config["target_model"], "revision": "a" * 40}
-    checkpoint = None if method == "greedy" else {"repo_id": f"owner/{method}", "revision": "b" * 40}
-    source = {name: ne._digest(name) for name in ne.COMMON | {"tree_engine.py", "drafter_adapter.py"}}
+    checkpoint = {"repo_id": f"owner/{method}", "revision": "b" * 40} if method in ne.LEARNED else None
+    source = {name: ne._digest(name) for name in ne.COMMON | set().union(*ne.METHOD_DEPENDENCIES.values())}
     identity = {"config": config, "environment": env, "model_revision": target["revision"],
                 "engine": "hf_qwen_ragged_cache_v2", "source": source, "attention": "sdpa",
                 "backend_flags": flags, "parameter_dtypes": ["torch.bfloat16"], "method": method,
                 "batch_size": batch, "stage": "smoke", "dataset_sha256": "d" * 64,
                 "drafter_checkpoint": checkpoint}
     groups = PAIRS if batch == 2 else [[key] for key in IDS]
-    records = [cohort_record(group, method, identity) for group in groups]
-    serial = [cohort_record([key], method) for key in IDS]
-    greedy_serial = [cohort_record([key], "greedy") for key in IDS]
+    inherited_method = method if inherited else None
+    records = [cohort_record(group, method, identity, inherited_method) for group in groups]
+    serial = [cohort_record([key], method, inherited=inherited_method) for key in IDS]
+    greedy_serial = [cohort_record([key], "greedy", inherited=inherited_method) for key in IDS]
     # One real fixture discrepancy must remain visible after a numerical pass.
-    records[0]["questions"][0]["turns"][0]["token_ids"][0] = 12
+    changed_question = next(row for record in records for row in record["questions"]
+                            if row["question_id"] == IDS[1 if inherited else 0])
+    if method != "lookahead":
+        changed_question["turns"][0]["token_ids"][0] = 12
+    greedy_differences = ne._differences(serial, greedy_serial)
+    unexplained, _ = ne._inherited_differences(method, serial, greedy_serial, greedy_differences)
     validation = {**ne._observed_structure(records, method, batch), "serial_records": serial,
                   "greedy_serial_records": greedy_serial, "token_differences": ne._differences(records, serial),
-                  "same_path_method_vs_greedy_differences": [], "unexplained_method_vs_greedy_differences": [], "passed": False}
+                  "same_path_method_vs_greedy_differences": greedy_differences,
+                  "unexplained_method_vs_greedy_differences": unexplained, "passed": False}
     plan = write(root / "production" / "plan.json", {"identity": identity, "cohorts": groups})
     record_paths = [write(root / "production" / f"cohort_{index:04}.json", record) for index, record in enumerate(records)]
     report = {"status": "completed", "diagnostic_only": True, "dtype": "float32",
@@ -123,7 +142,7 @@ def fixture_bundle(root, method="vispec", batch=2):
         planned_path = write(directory / "plan.json", {"identity": planned, "cohorts": actual_groups})
         refs = []
         for index, group in enumerate(actual_groups):
-            path = write(directory / f"cohort_{index:04}.json", cohort_record(group, actual_method, planned))
+            path = write(directory / f"cohort_{index:04}.json", cohort_record(group, actual_method, planned, inherited_method))
             refs.append({**ne._reference(path, report_path.parent), "index": index, "question_ids": group,
                          "completed_questions": len(group), "completed_turns": sum(TURNS[key] for key in group)})
         return {"status": "completed", "expected_questions": 6, "expected_turns": 9,
@@ -133,10 +152,12 @@ def fixture_bundle(root, method="vispec", batch=2):
     report["runs"]["greedy_serial"] = make_run("greedy/serial", "greedy", [[key] for key in IDS], None)
     if method != "greedy":
         report["methods"][method] = {"status": "completed", "checkpoint": checkpoint,
-                                     "drafter_parameter_dtypes": ["torch.float32"],
+                                     "drafter_parameter_dtypes": ["torch.float32"] if method in ne.LEARNED else [],
                                      "runs": {"batch": make_run(f"{method}/batch", method, PAIRS, checkpoint),
                                               "serial": make_run(f"{method}/serial", method, [[key] for key in IDS], checkpoint)},
-                                     "comparisons": {key: [] for key in ("batch_vs_own_serial", "batch_vs_greedy_batch", "own_serial_vs_greedy_serial")}}
+                                     "comparisons": {"batch_vs_own_serial": [],
+                                                     "batch_vs_greedy_batch": greedy_differences,
+                                                     "own_serial_vs_greedy_serial": greedy_differences}}
     write(report_path, report)
     oracle_paths = [write(root / f"oracle{index}.json", oracle_report(report, ids)) for index, ids in enumerate(PAIRS[:2])]
     fp32_oracle_paths = [write(root / f"fp32-oracle{index}.json", oracle_report(report, ids, "float32"))
@@ -255,7 +276,7 @@ def test_unrelated_source_changes_do_not_invalidate_method_evidence(tmp_path):
     assert ne.verify_numerical_evidence(identity, validation, certificate, tmp_path)["passed"]
 
 
-@pytest.mark.parametrize("method,batch", [("sam", 2), ("vispec", 4)])
+@pytest.mark.parametrize("method,batch", [("recycling", 2), ("vispec", 4)])
 def test_no_global_method_or_batch_exception(tmp_path, method, batch):
     identity, validation, certificate = fixture_bundle(tmp_path)
     identity.update(method=method, batch_size=batch)
@@ -394,3 +415,162 @@ def test_optional_original_identity_binding_must_match(tmp_path):
     validation["identity_hash"] = "a" * 64
     result = ne.verify_numerical_evidence(identity, validation, certificate, tmp_path)
     assert not result["passed"] and "Original validation identity" in str(result)
+
+
+@pytest.mark.parametrize("method", ["eagle2", "eagle3", "medusa", "msd", "pld", "sam", "lookahead"])
+def test_remaining_methods_require_their_own_complete_fp32_witness(tmp_path, method):
+    identity, validation, certificate = fixture_bundle(tmp_path, method)
+    result = ne.verify_numerical_evidence(identity, validation, certificate, tmp_path)
+    assert result["passed"] and result["token_difference_count"] == (0 if method == "lookahead" else 1)
+    report = json.loads((tmp_path / certificate["fp32_smoke"]["path"]).read_text())
+    assert report["methods"][method]["drafter_parameter_dtypes"] == (["torch.float32"] if method in ne.LEARNED else [])
+
+
+@pytest.mark.parametrize("method,dependency", [("eagle2", "drafter_adapter.py"), ("eagle3", "eagle3_adapter.py"),
+    ("eagle3", "drafter_adapter.py"), ("medusa", "medusa_adapter.py"), ("medusa", "drafter_adapter.py"),
+    ("msd", "msd_adapter.py"), ("msd", "drafter_adapter.py"), ("sam", "sam_adapter.py"),
+    ("lookahead", "lookahead_adapter.py"), ("pld", "core.py")])
+def test_adapter_and_shared_loader_dependencies_cannot_be_omitted(tmp_path, method, dependency):
+    identity, validation, certificate = fixture_bundle(tmp_path, method)
+    mutate_report(tmp_path, certificate, lambda report: report["source_sha256"].pop(dependency))
+    result = ne.verify_numerical_evidence(identity, validation, certificate, tmp_path)
+    assert not result["passed"] and dependency in str(result)
+
+
+@pytest.mark.parametrize("method", ["pld", "sam", "lookahead"])
+@pytest.mark.parametrize("field,value", [("checkpoint", {"repo_id": "fake/weights", "revision": "e" * 40}),
+                                        ("drafter_parameter_dtypes", ["torch.float32"])])
+def test_nonlearned_methods_do_not_accept_fictitious_weights(tmp_path, method, field, value):
+    identity, validation, certificate = fixture_bundle(tmp_path, method)
+    mutate_report(tmp_path, certificate, lambda report: report["methods"][method].update({field: value}))
+    result = ne.verify_numerical_evidence(identity, validation, certificate, tmp_path)
+    assert not result["passed"] and "Checkpoint-free" in str(result)
+
+
+@pytest.mark.parametrize("method", ["pld", "sam"])
+def test_replayed_inherited_guard_and_changed_history_remain_visible(tmp_path, method):
+    identity, validation, certificate = fixture_bundle(tmp_path, method, inherited=True)
+    result = ne.verify_numerical_evidence(identity, validation, certificate, tmp_path)
+    assert result["passed"] and not result["bitwise_equivalent"]
+    assert result["method_vs_greedy_difference_count"] == 2
+    events = result["inherited_event_evidence"]
+    assert len(events["bf16_own_serial_vs_greedy"]) == 2
+    assert events["bf16_own_serial_vs_greedy"][0]["kind"].startswith(method)
+    assert events["bf16_own_serial_vs_greedy"][1]["kind"] == "changed_conversation_history"
+    assert events["fp32"]["batch_vs_own_serial"] == []
+    assert len(events["fp32"]["batch_vs_greedy_batch"]) == 2
+    assert validation["same_path_method_vs_greedy_differences"]  # Preserved, never rewritten as equality.
+
+
+def mutate_fp32_method_records(root, certificate, method, mutation, layouts=("batch", "serial")):
+    def mutate(report):
+        item = report["methods"][method]
+        for layout in layouts:
+            for ref in item["runs"][layout]["records"]:
+                path = root / "fp32" / ref["path"]
+                record = json.loads(path.read_text())
+                mutation(record)
+                write(path, record)
+                ref["sha256"] = ne._reference(path, root)["sha256"]
+        def records(run):
+            return [json.loads((root / "fp32" / ref["path"]).read_text()) for ref in run["records"]]
+        batched, serial = records(item["runs"]["batch"]), records(item["runs"]["serial"])
+        item["comparisons"] = {"batch_vs_own_serial": ne._differences(batched, serial),
+            "batch_vs_greedy_batch": ne._differences(batched, records(report["runs"]["greedy_batch"])),
+            "own_serial_vs_greedy_serial": ne._differences(serial, records(report["runs"]["greedy_serial"]))}
+    mutate_report(root, certificate, mutate)
+
+
+@pytest.mark.parametrize("fault", ["width", "tail", "repeat_count", "accepted_rollback", "wrong_prefix", "eos"])
+def test_sam_inherited_difference_requires_exact_guard_replay(tmp_path, fault):
+    identity, validation, certificate = fixture_bundle(tmp_path, "sam", inherited=True)
+    def mutate(record):
+        for row in record["questions"]:
+            if row["question_id"] != IDS[0]:
+                continue
+            turn = row["turns"][0]
+            trim = turn["repetition_trim"]
+            if fault == "width":
+                trim["trim_tail_tokens"] = 3
+            elif fault == "tail":
+                trim["trimmed_token_ids"] = [1, 2]
+            elif fault == "repeat_count":
+                trim["repeat_times"] = 2
+            elif fault == "accepted_rollback":
+                trim["trimmed_accepted_by_round"] = {"0": 3}
+            else:
+                before = [42, 43 if fault == "wrong_prefix" else 99] * 3
+                trim.update(before_trim_token_ids=before, trimmed_token_ids=before[-2:])
+                turn["token_ids"] = before[:-2]
+    mutate_fp32_method_records(tmp_path, certificate, "sam", mutate)
+    result = ne.verify_numerical_evidence(identity, validation, certificate, tmp_path)
+    assert not result["passed"]
+    if fault == "wrong_prefix":
+        assert "no waiver for unproven algorithmic divergence" in str(result)
+
+
+@pytest.mark.parametrize("fault", ["short", "wrong_prefix", "batch_only"])
+def test_pld_guard_does_not_waive_unproven_or_batch_introduced_changes(tmp_path, fault):
+    identity, validation, certificate = fixture_bundle(tmp_path, "pld", inherited=True)
+    def mutate(record):
+        for row in record["questions"]:
+            if row["question_id"] == IDS[0]:
+                ids = [5] * (63 if fault == "short" else 65 if fault == "batch_only" else 64)
+                if fault == "wrong_prefix":
+                    ids[0] = 42
+                row["turns"][0].update(token_ids=ids, new_tokens=len(ids))
+    layouts = ("batch",) if fault == "batch_only" else ("batch", "serial")
+    mutate_fp32_method_records(tmp_path, certificate, "pld", mutate, layouts)
+    result = ne.verify_numerical_evidence(identity, validation, certificate, tmp_path)
+    assert not result["passed"]
+    if fault == "batch_only":
+        assert "batch_vs_own_serial" in str(result)
+
+
+def test_lookahead_algorithmic_divergence_is_not_an_inherited_exception(tmp_path):
+    identity, validation, certificate = fixture_bundle(tmp_path, "lookahead")
+    def mutate(record):
+        for row in record["questions"]:
+            if row["question_id"] == IDS[0]:
+                row["turns"][0]["token_ids"][0] = 42
+    mutate_fp32_method_records(tmp_path, certificate, "lookahead", mutate)
+    result = ne.verify_numerical_evidence(identity, validation, certificate, tmp_path)
+    assert not result["passed"] and "no waiver for unproven algorithmic divergence" in str(result)
+
+
+@pytest.mark.parametrize("same_path", [False, True])
+def test_lookahead_fp32_equality_cannot_excuse_unproven_bf16_storage_path(tmp_path, same_path):
+    identity, validation, certificate = fixture_bundle(tmp_path, "lookahead")
+    ref = certificate["production_records"][0]
+    path = tmp_path / ref["path"]
+    record = json.loads(path.read_text())
+    record["questions"][0]["turns"][0]["token_ids"][0] = 42
+    write(path, record)
+    ref["sha256"] = ne._reference(path, tmp_path)["sha256"]
+    if same_path:
+        validation["serial_records"][0]["questions"][0]["turns"][0]["token_ids"][0] = 42
+    records = [json.loads((tmp_path / item["path"]).read_text()) for item in certificate["production_records"]]
+    validation["token_differences"] = ne._differences(records, validation["serial_records"])
+    validation["same_path_method_vs_greedy_differences"] = ne._differences(validation["serial_records"], validation["greedy_serial_records"])
+    validation["unexplained_method_vs_greedy_differences"] = validation["same_path_method_vs_greedy_differences"]
+    certificate["original_validation_sha256"] = ne._digest(ne.legacy_validation(validation))
+    result = ne.verify_numerical_evidence(identity, validation, certificate, tmp_path)
+    assert not result["passed"] and "lack independent ancestry proof" in str(result)
+
+
+def test_recycling_reports_the_missing_raw_proof_instead_of_skipping_projection_checks(tmp_path):
+    identity, validation, certificate = fixture_bundle(tmp_path)
+    identity["method"] = "recycling"
+    result = ne.verify_numerical_evidence(identity, validation, certificate, tmp_path)
+    assert not result["passed"]
+    assert "full prompt-logit coverage/adjacency-seed proof" in str(result)
+    assert "replacement-logit replay" in str(result)
+
+
+def test_first_three_keep_the_existing_result_schema(tmp_path):
+    identity, validation, certificate = fixture_bundle(tmp_path)
+    result = ne.verify_numerical_evidence(identity, validation, certificate, tmp_path)
+    assert "inherited_event_evidence" not in result
+    assert set(result) == {"passed", "classification", "policy", "bitwise_equivalent", "token_difference_count",
+        "method_vs_greedy_difference_count", "certificate_sha256", "fp32_report_sha256", "bf16_oracle_sha256",
+        "fp32_oracle_sha256", "oracle_diagnostics", "isolation_same_geometry_steps", "reasons"}
