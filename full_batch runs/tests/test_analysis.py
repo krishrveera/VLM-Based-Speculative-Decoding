@@ -453,6 +453,107 @@ def test_canonical_success_keeps_prior_failure_and_only_actual_method_batch_oom(
     assert _canonical_cell(rows, "vispec", 4)["status"] == "unattempted"
 
 
+def test_unbound_capacity_claim_does_not_reclassify_unrun_full_cell(tmp_path):
+    _execution_metadata(write_run(tmp_path, "greedy", 4, hardware="r15"), "old")
+    atomic_json(tmp_path / "analysis/full_capacity/vispec/batch_32.json", {
+        "passed": True, "status": "OOM", "method": "vispec", "batch_size": 32})
+    row = _canonical_cell(build_performance_coverage(tmp_path), "vispec", 32)
+    assert row["status"] == "unattempted" and row["tokens_per_second"] is None
+    assert row["full_capacity_evidence"]["valid"] is False
+    assert not row.get("capacity_only", False)
+
+
+@pytest.mark.parametrize("status,fields", [("completed", {}), ("running", {}), ("failed", {
+    "category": "observed_oom", "error": "Actual measured full allocation failure"})])
+def test_capacity_overlay_preserves_existing_full_run_outcomes(tmp_path, monkeypatch, status, fields):
+    import analyze
+    _execution_metadata(write_run(tmp_path, "greedy", 4, hardware="r15"), "old")
+    _execution_metadata(write_run(tmp_path, "vispec", 2, hardware="r15", size=32,
+                                  status=status, status_fields=fields), "old")
+    # This method already has a measured full attempt. Even a purported capacity
+    # proof must not replace its completed, live, failed, or invalid outcome.
+    def no_replay(root, identity):
+        if identity["method"] == "vispec":
+            raise AssertionError("Existing full outcome must not be overlaid")
+        return None
+    monkeypatch.setattr(analyze, "full_capacity_evidence", no_replay)
+    row = _canonical_cell(build_performance_coverage(tmp_path), "vispec", 32)
+    assert row["status"] == {"completed": "completed", "running": "running", "failed": "OOM"}[status]
+    assert "full_capacity_evidence" not in row
+
+
+def _bound_capacity_family(campaign, monkeypatch, method="greedy"):
+    from test_full_capacity_evidence import fixture_bundle
+    bundle = fixture_bundle(campaign, monkeypatch, method=method)
+    root = campaign / "results"
+    directory = write_run(root, method, 1, hardware="frozen", status="failed")
+    plan = json.loads((directory / "plan.json").read_text())
+    plan["identity"] = {**bundle["identity"], "batch_size": 2}
+    atomic_json(directory / "plan.json", plan)
+    proof = root / f"analysis/full_capacity/{method}/batch_32.json"
+    atomic_json(proof, json.loads(bundle["proof_path"].read_text()))
+    bundle["proof_path"] = proof
+    return root, bundle, directory
+
+
+@pytest.mark.parametrize("method", ["greedy", "recycling"])
+def test_bound_capacity_oom_resolves_only_its_method_without_approving_gates(lookahead_campaign, monkeypatch, method):
+    root, bundle, _ = _bound_capacity_family(lookahead_campaign, monkeypatch, method)
+    smoke = write_run(root, method, 0.01, hardware="frozen", size=32, stage="smoke", status="failed",
+                      status_fields={"category": "validation_or_environment", "error": "Numerical prerequisites pending"})
+    plan = json.loads((smoke / "plan.json").read_text())
+    plan["identity"] = {**bundle["identity"], "stage": "smoke", "dataset_sha256": "mini"}
+    atomic_json(smoke / "plan.json", plan)
+    before = {path: path.read_bytes() for path in root.glob("batch_*/*/*/*/*.json")}
+    raw = build_coverage(root)
+    assert _canonical_cell(raw, method, 32)["status"] == "blocked"
+    rows = build_performance_coverage(root, raw)
+    row = _canonical_cell(rows, method, 32)
+    assert row["status"] == "OOM" and row["capacity_only"] is True
+    assert row["status_before_capacity_evidence"] == "blocked"
+    assert row["full_capacity_evidence"]["valid"] is True
+    assert row["full_capacity_evidence"]["replay"]["details"]["completed_questions"] == 32
+    assert row["numerical_evidence_passed"] is not True
+    assert row["stage_gate_evidence_by_raw_config"]["frozen"]["smoke"]["raw_status"] == "failed"
+    assert row["stage_gate_evidence_by_raw_config"]["frozen"]["full"]["status"] == "unattempted"
+    assert row["completed_questions"] is None and row["elapsed_s"] is None and row["tokens_per_second"] is None
+    assert row["peak_gpu_allocated_bytes"] is None
+    assert "not approved" in row["reason"]
+    assert _canonical_cell(rows, "vispec", 32)["status"] == "unattempted"
+    assert _canonical_cell(rows, method, 16)["status"] == "unattempted"
+    assert all(path.read_bytes() == content for path, content in before.items())
+
+
+@pytest.mark.parametrize("change", ["raw_hash", "rehashed_geometry", "hardware", "engine", "dataset", "wrong_method",
+                                   "precision", "engine_tag", "prefill_policy"])
+def test_capacity_overlay_rejects_tampering_and_unrelated_workloads(lookahead_campaign, monkeypatch, change):
+    from test_full_capacity_evidence import refresh
+    root, bundle, directory = _bound_capacity_family(lookahead_campaign, monkeypatch)
+    if change == "raw_hash":
+        path = bundle["paths"]["report"].parent / "workload/cohort_0000.json"
+        raw = json.loads(path.read_text())
+        raw["elapsed_s"] = 100.0
+        atomic_json(path, raw)
+    elif change == "rehashed_geometry":
+        refresh(bundle, "report", lambda r: r["last_target_forward"]["shapes"]["input_ids"].__setitem__(0, 1))
+    elif change in {"hardware", "engine", "dataset", "precision", "engine_tag", "prefill_policy"}:
+        plan = json.loads((directory / "plan.json").read_text())
+        identity = plan["identity"]
+        if change == "hardware": identity["environment"]["hardware"]["name"] = "NVIDIA H100"
+        if change == "engine": identity["source"]["engine.py"] = "a" * 64
+        if change == "dataset": identity["dataset_sha256"] = "b" * 64
+        if change == "precision": identity["parameter_dtypes"] = ["torch.float32"]
+        if change == "engine_tag": identity["engine"] = "different_engine"
+        if change == "prefill_policy": identity["prefill_logits_policy"] = "full_logits_all_methods"
+        atomic_json(directory / "plan.json", plan)
+    else:
+        atomic_json(root / "analysis/full_capacity/eagle/batch_32.json", json.loads(bundle["proof_path"].read_text()))
+    method = "eagle" if change == "wrong_method" else "greedy"
+    row = _canonical_cell(build_performance_coverage(root), method, 32)
+    assert row["status"] == "unattempted" and row["tokens_per_second"] is None
+    assert row["full_capacity_evidence"]["valid"] is False
+
+
 def test_unvalidated_full_timing_never_becomes_canonical_measurement(tmp_path):
     config = {"splits": {"test": 2, "testmini": 2}}
     _execution_metadata(write_run(tmp_path, "vispec", 0.001, hardware="old", config=config), "old")

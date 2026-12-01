@@ -264,6 +264,59 @@ def lookahead_execution_block(root):
     return result
 
 
+def full_capacity_evidence(root, identity):
+    """Replay one method's independent full-workload capacity observation.
+
+    This cannot validate correctness or provide performance measurements. The
+    separate pure checker binds the actual workload, implementation, hardware,
+    raw completed prefix, failing forward and terminal Slurm accounting.
+    """
+    root = Path(root)
+    proof = root / "analysis/full_capacity" / identity["method"] / f"batch_{identity['batch_size']}.json"
+    if not proof.is_file():
+        return None
+    result = {"valid": False, "proof": str(proof), "scope": "full_workload_capacity_diagnostic",
+              "performance_eligible": False, "correctness_validated": False}
+    try:
+        from full_capacity_evidence import verify_capacity_evidence
+        checked = verify_capacity_evidence(proof, root.parent, identity=identity)
+        result.update(proof_sha256=hashlib.sha256(proof.read_bytes()).hexdigest(), replay=checked)
+        details = checked.get("details", {})
+        if (checked.get("passed") is True and details.get("status") == "OOM"
+                and details.get("diagnostic_only") is True and details.get("performance_eligible") is False):
+            result.update(valid=True, reason="Independently verified OOM on this method's exact BF16 full-test workload")
+        else:
+            result["reason"] = "Capacity evidence is incomplete or invalid: " + "; ".join(checked.get("reasons", []))
+    except (ImportError, OSError, ValueError, KeyError, TypeError, AttributeError) as error:
+        result["reason"] = f"Invalid or unavailable full-capacity evidence: {error}"
+    return result
+
+
+def _apply_full_capacity_evidence(root, row, family, candidates):
+    # Preserve all actual full runs, including completed-but-unvalidated runs,
+    # running attempts and observed failures. This overlay only resolves an
+    # unrun performance cell whose exact workload failed a separate capacity job.
+    if (not family["identity_verified"] or row["batch_size"] != 32
+            or row["status"] not in {"unattempted", "blocked", "running"}
+            or any(candidate["stage_gate_evidence"]["full"]["status"] != "unattempted"
+                   for candidate in candidates)):
+        return
+    identity = {**family["identity"], "method": row["method"], "batch_size": row["batch_size"],
+                "stage": "full", "dataset_sha256": family["full_dataset_sha256"]}
+    evidence = full_capacity_evidence(root, identity)
+    if evidence is None:
+        return
+    row["full_capacity_evidence"] = evidence
+    if not evidence["valid"]:
+        return
+    row.update(status_before_capacity_evidence=row["status"], reason_before_capacity_evidence=row["reason"],
+               status="OOM", capacity_only=True, full_performance_run_completed=False,
+               reason=evidence["reason"] + "; separate diagnostic only. The full performance cell remains unrun; "
+                      "smoke/testmini correctness prerequisites are not approved by this capacity result.")
+    for field in PERFORMANCE_METRICS:
+        row[field] = None
+
+
 def _collect(root, errors=None):
     root = Path(root)
     output = []
@@ -648,6 +701,7 @@ def build_performance_coverage(root, raw_coverage=None):
                     reasons = [f"{row['hardware_config_id']}: {row['status']}: {row['reason']}"
                                for row in failures or candidates]
                     result.update(status=status, reason="; ".join(reasons))
+                _apply_full_capacity_evidence(root, result, family, candidates)
                 output.append(result)
     _apply_campaign_scope(output, campaign_scope(root))
     controls = {(row["performance_configuration_id"], row["batch_size"]): row
