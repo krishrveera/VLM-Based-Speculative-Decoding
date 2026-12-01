@@ -42,6 +42,16 @@ def performance_identity(identity):
     return comparable
 
 
+def performance_family_identity(identity):
+    """Execution shared across batch sizes and validation/full dataset splits."""
+    return {key: value for key, value in performance_identity(identity).items()
+            if key not in {"batch_size", "stage", "dataset_sha256"}}
+
+
+def performance_family_id(execution_identity, full_dataset_sha256):
+    return digest({"execution": execution_identity, "full_dataset_sha256": full_dataset_sha256})[:16]
+
+
 VALIDATION_FIELDS = ("validation_status", "validation_scope", "bitwise_equivalent", "numerical_evidence_passed",
                      "token_difference_count", "same_path_method_vs_greedy_difference_count",
                      "unexplained_method_vs_greedy_difference_count", "certificate_sha256")
@@ -165,11 +175,11 @@ def _collect(root, errors=None):
         comparable = performance_identity(identity)
         # Both dataset fingerprint and exact cohort plan must match.
         compare_key = digest({"identity": comparable, "cohorts": plan["cohorts"]})
-        execution_id = digest({key: value for key, value in comparable.items()
-                               if key not in {"batch_size", "stage", "dataset_sha256"}})[:16]
+        execution_id = performance_family_id(performance_family_identity(identity), identity["dataset_sha256"])
         output.append({"method": identity["method"], "batch_size": identity["batch_size"],
                        "hardware_config_id": directory.parents[1].name,
                        "performance_configuration_id": execution_id,
+                       "full_dataset_sha256": identity["dataset_sha256"],
                        "validation_source_sha256": identity.get("source", {}).get("numerical_evidence.py"),
                        "source": str(directory.relative_to(root)), "comparison_key": compare_key,
                        **{field: smoke.get(field) for field in VALIDATION_FIELDS},
@@ -344,6 +354,156 @@ def build_coverage(root):
     return rows
 
 
+def _family_members(root, raw_rows):
+    """Map raw directories using saved identities, never filenames alone."""
+    configurations = {row["hardware_config_id"]: {} for row in raw_rows}
+    for plan_path in sorted(Path(root).glob("batch_*/*/*/*/plan.json")):
+        directory = plan_path.parent
+        if directory.parent.name not in {"smoke", "testmini", "full"}:
+            continue
+        raw_id = directory.parents[1].name
+        try:
+            identity = _read(plan_path)["identity"]
+            if (identity["method"] != directory.name or identity["stage"] != directory.parent.name
+                    or f"batch_{identity['batch_size']}" != directory.parents[2].name):
+                continue
+            family = performance_family_identity(identity)
+            family_id = digest(family)[:16]
+            item = configurations.setdefault(raw_id, {}).setdefault(family_id, {
+                "identity": family, "validation_source_sha256": [], "plan_sources": [],
+                "split_fingerprints": {"test": [], "testmini": []}})
+            # Smoke at B64 reads the full test split before selecting samples.
+            # All other smoke/testmini plans identify testmini, never the full set.
+            split = "test" if identity["stage"] == "full" or (
+                identity["stage"] == "smoke" and identity["batch_size"] > 60) else "testmini"
+            fingerprint = identity.get("dataset_sha256")
+            if isinstance(fingerprint, str) and fingerprint and fingerprint not in item["split_fingerprints"][split]:
+                item["split_fingerprints"][split].append(fingerprint)
+            revision = identity.get("source", {}).get("numerical_evidence.py")
+            if revision not in item["validation_source_sha256"]:
+                item["validation_source_sha256"].append(revision)
+            item["plan_sources"].append(plan_path.relative_to(root).as_posix())
+        except (OSError, ValueError, KeyError, TypeError):
+            continue
+    families = {}
+    for raw_id, candidates in configurations.items():
+        verified = False
+        full_dataset = None
+        if len(candidates) == 1:
+            _, metadata = next(iter(candidates.items()))
+            splits = metadata["split_fingerprints"]
+            if any(len(values) > 1 for values in splits.values()):
+                error = "Conflicting dataset fingerprints within a saved split of the raw configuration"
+            elif not splits["test"]:
+                error = "Provisional performance family: full-test dataset fingerprint is unresolved; testmini is not a substitute"
+            else:
+                full_dataset = splits["test"][0]
+                verified, error = True, None
+        else:
+            # Unknown/conflicting directories cannot be merged into a measured
+            # family merely because their filenames look like known config IDs.
+            metadata = {"identity": None, "validation_source_sha256": [], "plan_sources": [],
+                        "split_fingerprints": {"test": [], "testmini": []}}
+            error = ("Conflicting execution identities in the raw configuration" if candidates else
+                     "No valid saved identity establishes a performance family")
+        family_id = (performance_family_id(metadata["identity"], full_dataset) if verified else
+                     "unresolved-" + digest(raw_id)[:16])
+        family = families.setdefault(family_id, {"identity": metadata["identity"], "members": [],
+                                                "identity_verified": verified, "identity_error": error,
+                                                "full_dataset_sha256": full_dataset})
+        family["members"].append({"hardware_config_id": raw_id, **metadata})
+    return families
+
+
+PERFORMANCE_METRICS = (
+    "completed_questions", "completed_turns", "generated_tokens", "elapsed_s", "tokens_per_second",
+    "total_proposed_tokens", "total_accepted_draft_tokens", "total_committed_tokens", "total_verification_rounds",
+    "accepted_draft_tokens_per_round", "peak_gpu_allocated_bytes", "peak_gpu_reserved_bytes",
+    "draft_time_s", "verification_time_s", "speedup_vs_same_batch_greedy", "output_length_ratio",
+    "exact_token_match_turn_fraction", "exact_text_match_turn_fraction", "active_requests_per_decode_forward",
+    "latency_s_p50", "latency_s_p95", "ttft_s_p50", "ttft_s_p95", "tpot_s_p50", "tpot_s_p95")
+COMPARISON_METRICS = ("speedup_vs_same_batch_greedy", "output_length_ratio",
+                      "exact_token_match_turn_fraction", "exact_text_match_turn_fraction")
+
+
+def build_performance_coverage(root, raw_coverage=None):
+    """Canonical 77-cell matrices, retaining every raw config's stage evidence.
+
+    Only an individually revalidated full completion contributes a measurement.
+    Two completions of one method/batch are explicitly ambiguous; this function
+    neither selects the fastest nor averages runs with different provenance.
+    Missing/failing cells retain their actual method, batch and stage outcomes.
+    """
+    root = Path(root)
+    raw = build_coverage(root) if raw_coverage is None else raw_coverage
+    families = _family_members(root, raw)
+    indexed = {(row["hardware_config_id"], row["batch_size"], row["method"]): row for row in raw}
+    output = []
+    for family_id, family in sorted(families.items()):
+        member_ids = [member["hardware_config_id"] for member in family["members"]]
+        source_history = [{key: value for key, value in member.items() if key != "identity"}
+                          for member in family["members"]]
+        for size in BATCHES:
+            for method in METHODS:
+                candidates = [indexed[key, size, method] for key in member_ids]
+                completed = [row for row in candidates if row["status"] == "completed"
+                             and row.get("tokens_per_second") is not None]
+                valid = len(completed) == 1 and family["identity_verified"]
+                result = dict(completed[0]) if valid else {
+                    "method": method, "batch_size": size, "role": candidates[0]["role"],
+                    "hardware_config_id": None, "hardware": candidates[0]["hardware"], "source": None,
+                    **{field: None for field in VALIDATION_FIELDS}, **{field: None for field in PERFORMANCE_METRICS}}
+                histories = [{key: row.get(key) for key in (
+                    "hardware_config_id", "status", "reason", "source", "validation_source_sha256",
+                    "comparison_key", "stage_gate_evidence", *VALIDATION_FIELDS)} for row in candidates]
+                result.update(performance_configuration_id=family_id,
+                              full_dataset_sha256=family["full_dataset_sha256"],
+                              family_identity_verified=family["identity_verified"],
+                              hardware_config_ids=member_ids, source_history=source_history,
+                              raw_config_history=histories, completed_run_count=len(completed),
+                              completed_run_sources=[row["source"] for row in completed],
+                              observed_statuses=sorted({row["status"] for row in candidates}),
+                              stage_gate_evidence_by_raw_config={str(row["hardware_config_id"]): row["stage_gate_evidence"]
+                                                                 for row in candidates})
+                if not family["identity_verified"]:
+                    observed = [f"{row['hardware_config_id']}: {row['status']}: {row['reason']}"
+                                for row in candidates if row["status"] != "unattempted"]
+                    result.update(status="blocked", reason="; ".join([family["identity_error"], *observed]))
+                elif len(completed) > 1:
+                    result.update(status="ambiguous", reason=(f"{len(completed)} independently validated full runs exist; "
+                                  "no canonical measurement selected or averaged"))
+                elif not valid:
+                    failures = [row for row in candidates if row["status"] != "unattempted"]
+                    statuses = {row["status"] for row in failures}
+                    if len(statuses) == 1:
+                        status = next(iter(statuses))
+                    elif statuses:
+                        status = "blocked"
+                    else:
+                        status = "unattempted"
+                    if status == "completed":
+                        status = "blocked"
+                    reasons = [f"{row['hardware_config_id']}: {row['status']}: {row['reason']}"
+                               for row in failures or candidates]
+                    result.update(status=status, reason="; ".join(reasons))
+                output.append(result)
+    controls = {(row["performance_configuration_id"], row["batch_size"]): row
+                for row in output if row["method"] == "greedy"}
+    for row in output:
+        control = controls[row["performance_configuration_id"], row["batch_size"]]
+        valid_control = (row["status"] == "completed" and control["status"] == "completed"
+                         and row.get("greedy_baseline_source") == control.get("source")
+                         and row.get("comparison_key") == control.get("comparison_key"))
+        if not valid_control:
+            for field in COMPARISON_METRICS:
+                row[field] = None
+            row["canonical_greedy_baseline_status"] = ("ambiguous" if control["status"] == "ambiguous" else
+                                                       "unavailable_or_incompatible")
+        else:
+            row["canonical_greedy_baseline_status"] = "matched"
+    return output
+
+
 def write_csv(path, rows):
     keys = list(dict.fromkeys(key for row in rows for key in row))
     with path.open("w", newline="", encoding="utf-8") as stream:
@@ -357,6 +517,14 @@ def write_csv(path, rows):
 def make_plots(rows, directory):
     """Optional standalone scientific figures; incomplete cells are never plotted."""
     rows = [row for row in rows if row.get("status", "completed") == "completed" and row.get("tokens_per_second") is not None]
+    group_key = lambda row: row.get("performance_configuration_id") or row["hardware_config_id"]
+    counts = {}
+    for row in rows:
+        key = group_key(row), row["method"], row["batch_size"]
+        counts[key] = counts.get(key, 0) + 1
+    # Also protect direct callers passing individual raw runs: duplicate points
+    # are omitted, never connected into an arbitrary fastest/last-value curve.
+    rows = [row for row in rows if counts[group_key(row), row["method"], row["batch_size"]] == 1]
     if not rows:
         return []
     import matplotlib
@@ -368,8 +536,8 @@ def make_plots(rows, directory):
                ("accepted_draft_tokens_per_round", "Accepted draft tokens / verification round", 1),
                ("peak_gpu_allocated_bytes", "Peak GPU allocated memory (GiB)", 1024**3)]
     paths = []
-    for hardware in sorted({row["hardware_config_id"] for row in rows}):
-        group = [row for row in rows if row["hardware_config_id"] == hardware]
+    for hardware in sorted({group_key(row) for row in rows}):
+        group = [row for row in rows if group_key(row) == hardware]
         for field, label, divisor in metrics:
             if not any(row.get(field) is not None for row in group):
                 continue
@@ -383,7 +551,7 @@ def make_plots(rows, directory):
             axis.set_xticks(BATCHES, [str(size) for size in BATCHES])
             axis.set_xlabel("Requested batch size")
             axis.set_ylabel(label)
-            axis.set_title(f"Full MMSpec test • configuration {hardware}")
+            axis.set_title(f"Full MMSpec test • performance family {hardware}")
             axis.grid(True, alpha=0.25)
             if field == "speedup_vs_same_batch_greedy":
                 axis.axhline(1, color="black", linestyle="--", linewidth=0.8)
@@ -403,19 +571,28 @@ def main():
     args = parser.parse_args()
     coverage = build_coverage(args.root)
     rows = [row for row in coverage if row["status"] == "completed"]
+    performance_coverage = build_performance_coverage(args.root, coverage)
+    canonical = [row for row in performance_coverage if row["status"] == "completed"]
     output = args.root / "analysis"
     atomic_json(output / "coverage.json", {"requested_full_cells_per_hardware": 66,
                 "batch_1_anchors_per_hardware": 11, "rows": coverage})
     write_csv(output / "coverage.csv", coverage)
     atomic_json(output / "matrix.json", {"complete_cells": len(rows), "rows": rows})
     write_csv(output / "matrix.csv", rows)
+    atomic_json(output / "performance_coverage.json", {"requested_full_cells_per_performance_family": 66,
+                "batch_1_anchors_per_performance_family": 11, "rows": performance_coverage})
+    write_csv(output / "performance_coverage.csv", performance_coverage)
+    atomic_json(output / "performance_matrix.json", {"complete_unambiguous_cells": len(canonical), "rows": canonical})
+    write_csv(output / "performance_matrix.csv", canonical)
     if args.plots:
         try:
-            plots = make_plots(rows, output / "plots")
+            plots = make_plots(canonical, output / "plots")
             print(f"Rendered {len(plots)} full-test figures.")
         except ImportError:
             print("Matplotlib is unavailable; coverage and performance files were saved without plots.")
     print(f"Verified {len(rows)} complete full GPU cells; missing/failed cells retain null performance metrics.")
+    print(f"Canonical performance_coverage.csv has {len(performance_coverage)} cells; "
+          f"performance_matrix.csv contains {len(canonical)} unambiguous completions. Raw coverage/matrix files are preserved.")
 
 
 if __name__ == "__main__":

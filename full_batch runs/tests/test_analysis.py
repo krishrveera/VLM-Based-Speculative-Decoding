@@ -4,7 +4,7 @@ import csv
 import pytest
 
 from artifacts import RunStore, atomic_json, digest, summarize
-from analyze import build_coverage, collect, make_plots, write_csv
+from analyze import build_coverage, build_performance_coverage, collect, make_plots, write_csv
 
 
 def write_run(root, method, elapsed, hardware="same", status="completed", *, stage="full",
@@ -95,6 +95,184 @@ def test_repeated_compatible_greedy_controls_are_not_cherry_picked(tmp_path):
     assert method["speedup_vs_same_batch_greedy"] is None
 
 
+def _canonical_cell(rows, method, size=2):
+    return next(row for row in rows if row["method"] == method and row["batch_size"] == size)
+
+
+def test_canonical_family_coalesces_validator_only_revisions_and_preserves_raw_sources(tmp_path):
+    _execution_metadata(write_run(tmp_path, "greedy", 4, hardware="r10"), "old-validator")
+    _execution_metadata(write_run(tmp_path, "vispec", 2, hardware="r13"), "new-validator")
+    raw = build_coverage(tmp_path)
+    rows = build_performance_coverage(tmp_path, raw)
+    assert len(raw) == 154 and len(rows) == 77
+    assert sum(row["role"] == "requested_full_test" for row in rows) == 66
+    greedy, method = (_canonical_cell(rows, name) for name in ("greedy", "vispec"))
+    assert greedy["status"] == method["status"] == "completed"
+    assert method["performance_configuration_id"] == greedy["performance_configuration_id"]
+    assert method["hardware_config_id"] == "r13"
+    assert method["hardware_config_ids"] == ["r10", "r13"]
+    assert method["speedup_vs_same_batch_greedy"] == 2
+    assert method["greedy_baseline_source"] == greedy["source"]
+    assert method["validation_source_sha256"] == "new-validator"
+    assert {item["hardware_config_id"] for item in method["source_history"]} == {"r10", "r13"}
+    assert len(method["raw_config_history"]) == 2
+    assert method["stage_gate_evidence_by_raw_config"]["r13"]["full"]["status"] == "completed"
+    assert collect(tmp_path)[1]["source"] in method["completed_run_sources"]
+
+
+@pytest.mark.parametrize("change", ["engine", "hardware", "cpu_threads"])
+def test_canonical_families_keep_execution_or_hardware_changes_separate(tmp_path, change):
+    _execution_metadata(write_run(tmp_path, "greedy", 4, hardware="r10"), "old")
+    directory = write_run(tmp_path, "vispec", 2, hardware="r13")
+    _execution_metadata(directory, "new", **({"engine": "x" * 64} if change == "engine" else
+                                             {"cpu_threads": 8} if change == "cpu_threads" else {}))
+    if change == "hardware":
+        plan = json.loads((directory / "plan.json").read_text())
+        plan["identity"]["hardware"] = "NVIDIA H100 80GB HBM3"
+        atomic_json(directory / "plan.json", plan)
+        record = json.loads((directory / "cohort_0000.json").read_text())
+        record["identity_hash"] = digest(plan["identity"])
+        atomic_json(directory / "cohort_0000.json", record)
+    rows = build_performance_coverage(tmp_path)
+    assert len(rows) == 154
+    assert len({row["performance_configuration_id"] for row in rows}) == 2
+    method = next(row for row in rows if row["method"] == "vispec" and row["status"] == "completed")
+    assert method["speedup_vs_same_batch_greedy"] is None
+
+
+def test_duplicate_completed_cells_are_ambiguous_without_fastest_or_average(tmp_path):
+    for revision, elapsed in (("old", 20), ("new", 1)):
+        _execution_metadata(write_run(tmp_path, "vispec", elapsed, hardware=revision), revision)
+    rows = build_performance_coverage(tmp_path)
+    method = _canonical_cell(rows, "vispec")
+    assert len(rows) == 77 and method["status"] == "ambiguous"
+    assert method["completed_run_count"] == 2 and len(method["completed_run_sources"]) == 2
+    assert method["elapsed_s"] is None and method["tokens_per_second"] is None
+    assert method["hardware_config_id"] is None and method["source"] is None
+    assert len(collect(tmp_path)) == 2
+    assert make_plots(rows, tmp_path / "plots") == []
+    assert make_plots(collect(tmp_path), tmp_path / "raw-plots") == []
+
+
+def test_duplicate_controls_clear_canonical_comparisons_even_when_raw_config_has_a_control(tmp_path):
+    for revision, elapsed in (("old", 20), ("new", 4)):
+        _execution_metadata(write_run(tmp_path, "greedy", elapsed, hardware=revision), revision)
+    _execution_metadata(write_run(tmp_path, "vispec", 2, hardware="new"), "new")
+    raw_method = next(row for row in collect(tmp_path) if row["method"] == "vispec")
+    assert raw_method["speedup_vs_same_batch_greedy"] == 2
+    rows = build_performance_coverage(tmp_path)
+    assert _canonical_cell(rows, "greedy")["status"] == "ambiguous"
+    method = _canonical_cell(rows, "vispec")
+    assert method["status"] == "completed" and method["tokens_per_second"] == 2
+    assert method["speedup_vs_same_batch_greedy"] is None
+    assert method["canonical_greedy_baseline_status"] == "ambiguous"
+    assert method["greedy_baseline_source"] == raw_method["greedy_baseline_source"]
+
+
+def test_canonical_success_keeps_prior_failure_and_only_actual_method_batch_oom(tmp_path):
+    _execution_metadata(write_run(tmp_path, "vispec", 0.001, hardware="old", status="failed", status_fields={
+        "category": "observed_oom", "error": "BF16 target verify allocation", "last_operation": {"phase": "verify"}}), "old")
+    _execution_metadata(write_run(tmp_path, "vispec", 2, hardware="new"), "new")
+    _execution_metadata(write_run(tmp_path, "eagle", 0.001, hardware="old", status="failed", size=4, status_fields={
+        "category": "observed_oom", "error": "BF16 prefill allocation", "last_operation": {"phase": "prefill"}}), "old")
+    rows = build_performance_coverage(tmp_path)
+    success = _canonical_cell(rows, "vispec")
+    assert success["status"] == "completed" and success["completed_run_count"] == 1
+    assert success["tokens_per_second"] == 2 and success["observed_statuses"] == ["OOM", "completed"]
+    assert success["stage_gate_evidence_by_raw_config"]["old"]["full"]["status"] == "OOM"
+    oom = _canonical_cell(rows, "eagle", 4)
+    assert oom["status"] == "OOM" and "BF16 prefill allocation" in oom["reason"]
+    assert oom["tokens_per_second"] is None
+    assert _canonical_cell(rows, "eagle", 8)["status"] == "unattempted"
+    assert _canonical_cell(rows, "vispec", 4)["status"] == "unattempted"
+
+
+def test_unvalidated_full_timing_never_becomes_canonical_measurement(tmp_path):
+    config = {"splits": {"test": 2, "testmini": 2}}
+    _execution_metadata(write_run(tmp_path, "vispec", 0.001, hardware="old", config=config), "old")
+    _execution_metadata(write_run(tmp_path, "pld", 1, hardware="new", config=config, stage="testmini"), "new")
+    rows = build_performance_coverage(tmp_path)
+    assert len(rows) == 154  # The mini-only revision cannot establish its full dataset.
+    row = next(row for row in rows if row["method"] == "vispec" and row["batch_size"] == 2
+               and row["hardware_config_ids"] == ["old"])
+    assert row["status"] == "blocked" and row["completed_run_count"] == 0
+    assert row["tokens_per_second"] is None and "prerequisites" in row["reason"]
+    assert row["stage_gate_evidence_by_raw_config"]["old"]["full"]["status"] == "completed"
+
+
+def test_different_full_dataset_fingerprints_define_separate_families_and_plot_groups(tmp_path):
+    for revision, dataset in (("old", "full-v1"), ("new", "full-v2")):
+        _execution_metadata(write_run(tmp_path, "greedy", 2, hardware=revision, dataset=dataset), revision)
+    rows = build_performance_coverage(tmp_path)
+    assert len(rows) == 154
+    completed = [row for row in rows if row["status"] == "completed"]
+    assert len(completed) == 2
+    assert {row["full_dataset_sha256"] for row in completed} == {"full-v1", "full-v2"}
+    assert len({row["performance_configuration_id"] for row in completed}) == 2
+    raw = collect(tmp_path)
+    assert len({row["performance_configuration_id"] for row in raw}) == 2
+    assert {row["performance_configuration_id"] for row in raw} == {row["performance_configuration_id"] for row in completed}
+
+
+def test_full_and_testmini_are_distinct_legitimate_splits_within_one_family(tmp_path):
+    _execution_metadata(write_run(tmp_path, "greedy", 2, hardware="old", dataset="full-v1"), "old")
+    _execution_metadata(write_run(tmp_path, "pld", 2, hardware="new", dataset="full-v1"), "new")
+    _execution_metadata(write_run(tmp_path, "vispec", 2, hardware="new", stage="testmini", dataset="mini-v1"), "new")
+    rows = build_performance_coverage(tmp_path)
+    assert len(rows) == 77 and all(row["family_identity_verified"] for row in rows)
+    assert all(row["full_dataset_sha256"] == "full-v1" for row in rows)
+    history = next(item for item in rows[0]["source_history"] if item["hardware_config_id"] == "new")
+    assert history["split_fingerprints"] == {"test": ["full-v1"], "testmini": ["mini-v1"]}
+
+
+@pytest.mark.parametrize("stage,size", [("full", 2), ("testmini", 2), ("smoke", 64)])
+def test_conflicting_fingerprints_within_one_split_block_canonical_family(tmp_path, stage, size):
+    _execution_metadata(write_run(tmp_path, "greedy", 2, dataset="full-v1"), "one")
+    first = "full-v1" if stage in {"full", "smoke"} else "mini-v1"
+    if stage == "testmini":
+        _execution_metadata(write_run(tmp_path, "greedy", 2, stage=stage, dataset=first), "one")
+    _execution_metadata(write_run(tmp_path, "pld", 2, stage=stage, size=size, dataset="different"), "one")
+    rows = build_performance_coverage(tmp_path)
+    assert len(rows) == 77
+    assert all(not row["family_identity_verified"] and row["status"] == "blocked" for row in rows)
+    assert all(row["tokens_per_second"] is None for row in rows)
+    assert "Conflicting dataset fingerprints" in rows[0]["reason"]
+
+
+def test_testmini_only_config_remains_provisional_until_b64_smoke_establishes_full_split(tmp_path):
+    _execution_metadata(write_run(tmp_path, "greedy", 2, hardware="known", dataset="full-v1"), "old")
+    _execution_metadata(write_run(tmp_path, "pld", 2, hardware="new", stage="testmini", dataset="mini-v1"), "new")
+    rows = build_performance_coverage(tmp_path)
+    assert len(rows) == 154
+    provisional = next(row for row in rows if row["hardware_config_ids"] == ["new"])
+    assert provisional["full_dataset_sha256"] is None and not provisional["family_identity_verified"]
+    assert "testmini is not a substitute" in provisional["reason"]
+    _execution_metadata(write_run(tmp_path, "pld", 2, hardware="new", stage="smoke", size=64,
+                                  dataset="full-v1", status="failed"), "new")
+    rows = build_performance_coverage(tmp_path)
+    assert len(rows) == 77 and all(row["full_dataset_sha256"] == "full-v1" for row in rows)
+
+
+def test_cli_preserves_raw_artifacts_and_uses_canonical_rows_for_plots(tmp_path, monkeypatch):
+    import analyze
+    _execution_metadata(write_run(tmp_path, "greedy", 4, hardware="r10"), "old")
+    _execution_metadata(write_run(tmp_path, "vispec", 2, hardware="r13"), "new")
+    plotted = []
+    monkeypatch.setattr(analyze, "make_plots", lambda rows, directory: plotted.extend(rows) or [])
+    monkeypatch.setattr("sys.argv", ["analyze.py", "--root", str(tmp_path), "--plots"])
+    analyze.main()
+    folder = tmp_path / "analysis"
+    assert len(json.loads((folder / "coverage.json").read_text())["rows"]) == 154
+    assert len(json.loads((folder / "matrix.json").read_text())["rows"]) == 2
+    assert len(json.loads((folder / "performance_coverage.json").read_text())["rows"]) == 77
+    canonical = json.loads((folder / "performance_matrix.json").read_text())
+    assert canonical["complete_unambiguous_cells"] == 2
+    assert {row["source"] for row in plotted} == {row["source"] for row in canonical["rows"]}
+    assert len({row["performance_configuration_id"] for row in plotted}) == 1
+    with (folder / "performance_coverage.csv").open() as stream:
+        assert len(list(csv.DictReader(stream))) == 77
+
+
 def test_raw_proposed_accepted_committed_rounds_and_unknown_metrics(tmp_path):
     directory = write_run(tmp_path, "pld", 2)
     row = collect(tmp_path)[0]
@@ -145,6 +323,11 @@ def test_failed_timings_never_enter_performance(tmp_path):
     assert blocked["status"] == "blocked" and "correctness_failure" in blocked["reason"]
     assert oom["tokens_per_second"] is None and blocked["elapsed_s"] is None
     assert collect(tmp_path) == []
+    canonical = build_performance_coverage(tmp_path, rows)
+    assert _canonical_cell(canonical, "vispec")["status"] == "OOM"
+    failure = _canonical_cell(canonical, "eagle")
+    assert failure["status"] == "blocked" and "correctness_failure" in failure["reason"]
+    assert failure["stage_gate_evidence_by_raw_config"]["same"]["smoke"]["validation"]["token_differences"] == [{"question_id": "a"}]
 
 
 def test_full_completion_with_missing_expected_count_is_rejected(tmp_path):
