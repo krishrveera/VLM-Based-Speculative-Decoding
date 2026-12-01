@@ -80,7 +80,9 @@ def fake_children(pilot, monkeypatch, *, fail=(), no_results=(), interrupt=None)
             if self.key[0] == "gpu_preflight" and not self.rc and self.key not in no_results:
                 atomic_json(pilot.manifests / f"setup-preflight-{pilot.job}.json", {
                     "passed": True, "checked_at": time.time(), "slurm_job_id": pilot.job,
-                    "target_revision": pilot.revision})
+                    "target_revision": pilot.revision,
+                    "environment": {"selected_gpu_uuid": "GPU-test-123", "hardware": {"name": "A6000"},
+                                    "cpu_threads": {"torch_intraop": 4, "torch_interop": 1}}})
             if self.key == interrupt and not pilot.stopping:
                 pilot.stop(signal.SIGTERM)
             self.returncode = -15 if pilot.stopping else self.rc

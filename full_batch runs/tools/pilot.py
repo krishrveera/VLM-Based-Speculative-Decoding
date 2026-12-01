@@ -1,5 +1,7 @@
 """Durable sequential smoke/pilot campaign, executed inside one Slurm allocation."""
 import argparse
+from contextlib import contextmanager, ExitStack
+import errno
 import json
 import os
 from pathlib import Path
@@ -9,8 +11,11 @@ import subprocess
 import sys
 import time
 
-from artifacts import RunStore, atomic_json, gpu_lock, summarize
+from artifacts import RunStore, atomic_json, digest, gpu_lock, summarize
 from run_cell import validate_saved_smoke
+
+
+EVIDENCE_ENVIRONMENT = ("VLM_NUMERICAL_CERTIFICATE", "VLM_NUMERICAL_CERTIFICATE_DIR", "VLM_EVIDENCE_ROOT")
 
 
 def verified_cell(directory, output_root, method, stage, size, revision, config):
@@ -81,10 +86,12 @@ class Pilot:
             if item["status"] in {"intent", "running"}:
                 item.update(status="interrupted", reason="Driver restarted before terminal record")
         self.ledger.update(source=str(self.source), methods=args.methods, batch_size=args.batch_size,
-                           target_revision=self.revision, status="running")
+                           target_revision=self.revision, status="running",
+                           numerical_evidence_environment={key: self.env.get(key) for key in EVIDENCE_ENVIRONMENT})
         self.child = None
         self.stopping = False
         self.signal_number = None
+        self.runtime = None
 
     def checkpoints(self):
         return json.loads((self.manifests / "checkpoints.json").read_text())
@@ -110,20 +117,68 @@ class Pilot:
         except ProcessLookupError:
             pass
 
+    @contextmanager
+    def waiting_lock(self, path):
+        """Wait cooperatively for shared work, without losing TERM handling."""
+        with ExitStack() as stack:
+            while True:
+                if self.stopping:
+                    raise InterruptedError("Pilot stopped while waiting for a shared lock")
+                try:
+                    stack.enter_context(gpu_lock(path))
+                    break
+                except OSError as error:
+                    if error.errno not in {errno.EACCES, errno.EAGAIN, errno.EDEADLK}:
+                        raise
+                    time.sleep(0.25)
+            yield
+
+    def operation_lock_path(self, kind, method, stage):
+        if kind == "stage_assets":
+            # stage_assets performs read-modify-write of one shared manifest.
+            return self.manifests / ".pilot-checkpoints.lock"
+        if kind == "cell":
+            if self.runtime is None:
+                raise ValueError("Cell execution requires a current GPU preflight identity")
+            # run_cell locks physical GPUs, not result directories. Equal
+            # hardware/CPU identities can share a cell directory across devices.
+            # Omitting source/dataset here is conservative: it serializes a
+            # superset of potential directory collisions without changing any
+            # measured source identity or blocking different GPU types.
+            key = {"hardware": self.runtime["hardware"], "cpu_threads": self.runtime["cpu_threads"],
+                   "method": method, "stage": stage, "batch_size": self.args.batch_size}
+            return self.manifests / (".pilot-cell-" + digest(key)[:24] + ".lock")
+        return None
+
     def command(self, kind, method, stage, command):
         if self.stopping:
             return None
+        path = self.operation_lock_path(kind, method, stage)
+        with ExitStack() as stack:
+            if path is not None:
+                stack.enter_context(self.waiting_lock(path))
+            result = self._command(kind, method, stage, command)
+            if kind == "stage_assets" and result is not None:
+                # Capture readiness before another pilot can start staging the
+                # same checkpoint and temporarily mark it downloading again.
+                result["checkpoint"] = self.checkpoints().get(method, {})
+                self.save()
+            return result
+
+    def _command(self, kind, method, stage, command):
         key = f"{kind}:{method}:{stage}:B{self.args.batch_size}"
-        prior = [item for path in self.manifests.glob("pilot-ledger-*.json")
-                 for item in json.loads(path.read_text()).get("attempts", []) if item.get("key") == key]
-        attempt = 1 + max((item["attempt"] for item in prior), default=0)
-        log = self.logs / f"pilot-{self.job}-{method}-{stage}-{kind}-a{attempt}.log"
-        item = {"key": key, "kind": kind, "method": method, "stage": stage,
-                "batch_size": self.args.batch_size, "attempt": attempt, "command": list(map(str, command)),
-                "log": str(log), "status": "intent", "intent_at": time.time(), "exit_code": None,
-                "cell_directory": None}
-        self.ledger["attempts"].append(item)
-        self.save()  # Durable intent must precede process creation.
+        with self.waiting_lock(self.manifests / ".pilot-intents.lock"):
+            prior = [item for path in self.manifests.glob("pilot-ledger-*.json")
+                     for item in json.loads(path.read_text()).get("attempts", []) if item.get("key") == key]
+            attempt = 1 + max((item["attempt"] for item in prior), default=0)
+            log = self.logs / f"pilot-{self.job}-{method}-{stage}-{kind}-a{attempt}.log"
+            item = {"key": key, "kind": kind, "method": method, "stage": stage,
+                    "batch_size": self.args.batch_size, "attempt": attempt, "command": list(map(str, command)),
+                    "log": str(log), "status": "intent", "intent_at": time.time(), "exit_code": None,
+                    "numerical_evidence_environment": self.ledger["numerical_evidence_environment"],
+                    "cell_directory": None}
+            self.ledger["attempts"].append(item)
+            self.save()  # Durable intent must precede process creation.
         print(f"PILOT_START {method} {stage} {kind} attempt={attempt} log={log}", flush=True)
         terminated_at = None
         try:
@@ -190,6 +245,32 @@ class Pilot:
             "--checkpoint-manifest", self.manifests / "checkpoints.json",
             "--upstream-root", self.campaign / "assets" / "MMSpec"])
 
+    def run_methods(self, passed, completed):
+        methods = sorted(self.args.methods, key=lambda method: method != "greedy")
+        for method in methods:
+            if self.stopping:
+                break
+            if self.mapping.get(method):
+                assets = self.command("stage_assets", method, "staging", [self.args.python,
+                    self.root / "tools" / "stage_assets.py", self.campaign, "--methods", method])
+                ready = (assets or {}).get("checkpoint", {})
+                if (assets is None or assets["status"] != "completed" or ready.get("status") != "ready"
+                        or ready.get("repo_id") != self.mapping[method]
+                        or not re.fullmatch(r"[0-9a-f]{40}", ready.get("revision", ""))):
+                    if assets and assets["status"] == "completed":
+                        assets.update(status="failed", reason="Staging returned without a pinned ready checkpoint")
+                        self.save()
+                    continue
+            result = self.cell(method, "smoke")
+            if result and result["status"] == "completed":
+                passed.append(method)
+        for method in passed:
+            if self.stopping:
+                break
+            result = self.cell(method, "testmini")
+            if result and result["status"] == "completed":
+                completed.append(method)
+
     def run(self):
         self.save()
         old = {sig: signal.signal(sig, self.stop) for sig in (signal.SIGTERM, signal.SIGINT)}
@@ -211,31 +292,28 @@ class Pilot:
                     or proof.get("checked_at", 0) < preflight.get("started_at", float("inf"))):
                 self.ledger["reason"] = "Allocated GPU/processor preflight did not pass"
                 return 143 if self.stopping else 1
-            methods = sorted(self.args.methods, key=lambda method: method != "greedy")
-            for method in methods:
-                if self.stopping:
-                    break
-                if self.mapping.get(method):
-                    assets = self.command("stage_assets", method, "staging", [self.args.python,
-                        self.root / "tools" / "stage_assets.py", self.campaign, "--methods", method])
-                    ready = self.checkpoints().get(method, {})
-                    if (assets is None or assets["status"] != "completed" or ready.get("status") != "ready"
-                            or ready.get("repo_id") != self.mapping[method]
-                            or not re.fullmatch(r"[0-9a-f]{40}", ready.get("revision", ""))):
-                        if assets and assets["status"] == "completed":
-                            assets.update(status="failed", reason="Staging returned without a pinned ready checkpoint")
-                            self.save()
-                        continue
-                result = self.cell(method, "smoke")
-                if result and result["status"] == "completed":
-                    passed.append(method)
-            for method in passed:
-                if self.stopping:
-                    break
-                result = self.cell(method, "testmini")
-                if result and result["status"] == "completed":
-                    completed.append(method)
+            runtime = proof.get("environment", {})
+            uuid = runtime.get("selected_gpu_uuid", "")
+            if (not re.fullmatch(r"GPU-[A-Za-z0-9-]+", uuid)
+                    or not isinstance(runtime.get("hardware"), dict) or not runtime["hardware"]
+                    or not isinstance(runtime.get("cpu_threads"), dict) or not runtime["cpu_threads"]):
+                self.ledger["reason"] = "GPU preflight lacks the physical and logical lock identity"
+                return 1
+            self.runtime = runtime
+            physical_lock = self.manifests / (".pilot-gpu-" + uuid + ".lock")
+            self.ledger["execution_lock"] = {"gpu_uuid": uuid, "path": str(physical_lock),
+                                             "hardware": runtime["hardware"], "cpu_threads": runtime["cpu_threads"]}
+            self.save()
+            # The short preflight child has exited. Avoid querying CUDA in this
+            # parent, which could create a persistent context detected as an
+            # unrelated compute process by the measured child.
+            with self.waiting_lock(physical_lock):
+                self.run_methods(passed, completed)
             return 143 if self.stopping else (0 if set(completed) == set(self.args.methods) else 1)
+        except InterruptedError:
+            if not self.stopping:
+                raise
+            return 143
         finally:
             self.ledger.update(status=("interrupted" if self.stopping else
                 "completed" if set(completed) == set(self.args.methods) else "incomplete"),
@@ -256,7 +334,12 @@ def main():
     args = parser.parse_args()
     if args.dataset_root is None:
         args.dataset_root = args.campaign / "assets" / "MMSpec" / "dataset" / "MMSpec"
-    with gpu_lock(args.campaign / "manifests" / ".pilot.lock"):
+    job = os.environ.get("SLURM_JOB_ID", "")
+    if not re.fullmatch(r"[A-Za-z0-9_.-]+", job):
+        raise RuntimeError("Pilot requires a valid SLURM_JOB_ID")
+    # Per-job ownership protects its ledger; GPU and cell ownership is acquired
+    # after the current preflight, allowing independent hardware concurrently.
+    with gpu_lock(args.campaign / "manifests" / (".pilot-job-" + job + ".lock")):
         return Pilot(args).run()
 
 

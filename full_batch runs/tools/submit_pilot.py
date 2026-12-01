@@ -18,19 +18,27 @@ RETRYABLE = {"FAILED", "CANCELLED", "TIMEOUT", "PREEMPTED", "NODE_FAIL",
 
 
 def _pilot_key(project_sha, methods, batch_size, resources=None):
-    # Different hardware/resource configurations are independent experiments;
-    # method reordering and scheduler policy changes cannot duplicate one.
+    # GPU type and CPU count affect the evaluator identity. Requested host RAM
+    # and scheduler policy do not, so changing them cannot duplicate a pilot.
     key = {"project_sha": project_sha, "methods": sorted(methods), "batch_size": batch_size}
     if resources is not None:
-        key["resources"] = resources
+        key["resources"] = _execution_resources(resources)
     return key
 
 
-def _resources(gres, cpus, memory):
+def _execution_resources(resources):
+    if not isinstance(resources, dict) or not all(key in resources for key in ("gres", "cpus")):
+        raise ValueError("Resource identity requires known GPU type and CPU count")
+    return {key: resources[key] for key in ("gres", "cpus")}
+
+
+def _resources(gres, cpus, memory=None):
     if not isinstance(gres, str) or not re.fullmatch(r"gpu:[A-Za-z0-9_-]+:1", gres):
         raise ValueError("Resource identity requires exactly one explicitly typed GPU")
     if not str(cpus).isdigit() or int(cpus) < 1:
         raise ValueError("Resource identity requires a positive CPU count")
+    if memory is None:
+        return {"gres": gres.lower(), "cpus": int(cpus), "memory_mib": None}
     match = re.fullmatch(r"(\d+)([KMGT]?)", str(memory).strip().upper())
     if not match:
         raise ValueError("Resource identity requires explicit --mem in integer K/M/G/T units")
@@ -61,9 +69,9 @@ def _command_resources(command):
             values["cpus-per-task"].append(flags[index + 1] if index + 1 < len(flags) else "")
         elif re.fullmatch(r"-c\d+", arg):
             values["cpus-per-task"].append(arg[2:])
-    if any(len(found) != 1 for found in values.values()):
-        raise ValueError("Legacy resources require one unambiguous --gres, --cpus-per-task/-c, and --mem")
-    return _resources(values["gres"][0], values["cpus-per-task"][0], values["mem"][0])
+    if any(len(values[key]) != 1 for key in ("gres", "cpus-per-task")) or len(values["mem"]) > 1:
+        raise ValueError("Legacy resources require unambiguous --gres and --cpus-per-task/-c flags")
+    return _resources(values["gres"][0], values["cpus-per-task"][0], values["mem"][0] if values["mem"] else None)
 
 
 def _normalize_resources(ledger, current, ledger_path):
@@ -76,12 +84,17 @@ def _normalize_resources(ledger, current, ledger_path):
             raise ValueError("Prior pilot identity is incomplete; reconcile the ledger")
         base = _pilot_key(old["project_sha"], old["methods"], old["batch_size"])
         try:
-            resources = _command_resources(attempt.get("command"))
-            if "resources" in old and old["resources"] != resources:
+            requested = _command_resources(attempt.get("command"))
+            resources = _execution_resources(requested)
+            if "resources" in old and _execution_resources(old["resources"]) != resources:
                 raise ValueError("Saved pilot resource key disagrees with its sbatch command")
-            if "resources" not in old:
-                attempt["pilot_key_before_resources"] = dict(old)
+            if old.get("resources") != resources:
+                history_key = "pilot_key_before_resources" if "resources" not in old else "pilot_key_before_memory_exclusion"
+                attempt.setdefault(history_key, dict(old))
                 attempt["pilot"] = {**base, "resources": resources}
+                changed = True
+            if "requested_resources" not in attempt:
+                attempt["requested_resources"] = requested
                 changed = True
             if attempt.pop("resource_identity_error", None) is not None:
                 changed = True
@@ -188,8 +201,8 @@ def submit(args):
             or target.get("repo_id") != mapping["target"]
             or not re.fullmatch(r"[0-9a-f]{40}", target.get("revision", ""))):
         raise ValueError("Pilot requires the mapped target checkpoint ready at a pinned revision")
-    pilot = _pilot_key(source_info["project_sha"], methods, args.batch_size,
-                       _resources(args.gres, args.cpus, args.memory))
+    requested_resources = _resources(args.gres, args.cpus, args.memory)
+    pilot = _pilot_key(source_info["project_sha"], methods, args.batch_size, requested_resources)
     ledger_path = manifests / "pilot_submission_ledger.json"
     with gpu_lock(manifests / ".submit.lock"):
         ledger = json.loads(ledger_path.read_text()) if ledger_path.exists() else {"schema_version": 1, "attempts": []}
@@ -209,6 +222,7 @@ def submit(args):
                    "--methods", *methods]
         (campaign / "logs").mkdir(parents=True, exist_ok=True)
         attempt = {"pilot": pilot, "attempt": len(previous) + 1, "requested_methods": methods,
+                   "requested_resources": requested_resources,
                    "source_directory": str(source), "source_archive": source_info["source_archive"],
                    "archive_sha256": source_info["archive_sha256"],
                    "target": {key: target[key] for key in ["repo_id", "revision"]},
