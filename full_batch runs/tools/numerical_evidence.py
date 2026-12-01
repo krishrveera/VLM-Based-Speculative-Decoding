@@ -131,6 +131,20 @@ def _source_eol_hashes(path):
     return {hashlib.sha256(value).hexdigest() for value in (raw, lf, lf.replace(b"\n", b"\r\n"))}
 
 
+# Reviewed Recycling observer implementations with the same event schema and
+# finite-value predicate. The second bounds each isfinite temporary to 1 Mi
+# elements; neither changes model arithmetic, logits, or adapter state. Keep
+# these exact content hashes independent of whatever file is in this checkout.
+REVIEWED_RECYCLING_OBSERVER_HASHES = frozenset({
+    # Original source-r15 observer, LF and CRLF respectively.
+    "d51b3919ab784f88b491c7147b6bcad704abcc2020519d9f00a6b4b337c96604",
+    "d8fb5167ed1fefa3e9e9e7c1ff7db7a9c022c742d0dff8016dfdf3c7b9406216",
+    # Reviewed bounded finite-value scan, LF and CRLF respectively.
+    "69faa624a5419ce261b3004e6d64d0a03a77295643204d9563e35d6cfedfc412",
+    "0cbb77903af6fe18babe38919e9254e9d793ada11f5cc843b44c896e78e8bf67",
+})
+
+
 def _audit_cohort(reference, record, report, report_path, root, identity, planned, method, index, cohort, turns):
     _require(record.get("diagnostic_audit") == reference.get("diagnostic_audit") and reference.get("diagnostic_audit"),
              "Mandatory observer sidecar missing or mismatched in raw cohort/reference")
@@ -151,7 +165,9 @@ def _audit_cohort(reference, record, report, report_path, root, identity, planne
     _require(isinstance(producer_hash, str) and re.fullmatch(r"[a-f0-9]{64}", producer_hash)
              and audit.get(source_key) == producer_hash, "Observer producer source hash mismatch")
     producer = Path(__file__).with_name(audit_module)
-    _require(producer_hash in _source_eol_hashes(producer),
+    reviewed_hashes = (REVIEWED_RECYCLING_OBSERVER_HASHES if method == "recycling"
+                       else _source_eol_hashes(producer))
+    _require(producer_hash in reviewed_hashes,
              "Observer producer differs from the reviewed source")
     if method == "recycling":
         _require(audit.get("adapter_source_sha256") == identity["source"][adapter_module], "Observed adapter source mismatch")

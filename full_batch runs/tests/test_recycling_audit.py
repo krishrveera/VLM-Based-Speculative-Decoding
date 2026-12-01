@@ -8,7 +8,8 @@ import torch
 
 from engine import BatchedTarget
 from recycling_adapter import UpstreamRecyclingAdapter
-from recycling_audit import RecyclingAudit, _ranked_argmax, ranked_logit_proof, replay_verification
+from recycling_audit import (RecyclingAudit, _ranked_argmax, all_logits_finite,
+                             ranked_logit_proof, replay_verification)
 from test_qwen_batch import model, text_inputs
 
 
@@ -114,6 +115,59 @@ def test_nonfinite_seed_logits_are_visible_without_changing_algorithm():
     assert not audit.events[0]["all_logits_finite"]
     assert audit.events[0]["input_logits_unchanged"]
     assert not audit.report()["checks"]["raw_logits_finite"]
+
+
+@pytest.mark.parametrize("dtype", [torch.float32, torch.bfloat16])
+@pytest.mark.parametrize("nonfinite", [None, float("nan"), float("inf"), -float("inf")])
+def test_bounded_finiteness_matches_original_for_strided_logits(monkeypatch, dtype, nonfinite):
+    raw = torch.arange(2 * 17 * 19, dtype=dtype).reshape(2, 17, 19).transpose(1, 2)
+    if nonfinite is not None:
+        raw[-1, -1, -1] = nonfinite
+    before = raw.clone()
+    original = torch.isfinite
+    expected = bool(original(raw).all())
+    seen = []
+
+    def bounded(value):
+        assert value.numel() <= 31
+        assert value.untyped_storage().data_ptr() == raw.untyped_storage().data_ptr()
+        seen.append(value.numel())
+        return original(value)
+
+    monkeypatch.setattr(torch, "isfinite", bounded)
+    assert all_logits_finite(raw, max_elements=31) == expected
+    assert len(seen) > 1
+    torch.testing.assert_close(raw, before, rtol=0, atol=0, equal_nan=True)
+
+
+def test_bounded_finiteness_handles_empty_scalar_and_invalid_limits():
+    assert all_logits_finite(torch.empty(0, 7), max_elements=1)
+    assert all_logits_finite(torch.tensor(1.0), max_elements=1)
+    assert not all_logits_finite(torch.tensor(float("nan")), max_elements=1)
+    for limit in (0, -1, True, 1.5):
+        with pytest.raises(ValueError, match="positive element bound"):
+            all_logits_finite(torch.ones(2), max_elements=limit)
+
+
+def test_prefill_observer_bounds_finite_temporary_without_changing_logits(monkeypatch):
+    raw = torch.ones(3, 513, 1024)
+    original = torch.isfinite
+    seen = []
+
+    def bounded(value):
+        assert value.numel() <= 1 << 20
+        seen.append(value.numel())
+        return original(value)
+
+    monkeypatch.setattr(torch, "isfinite", bounded)
+    observer = RecyclingAudit(make_adapter())
+    observer._forward(None, (), {"input_ids": torch.ones(3, 513, dtype=torch.long),
+                                  "attention_mask": torch.ones(3, 513, dtype=torch.long)},
+                      SimpleNamespace(logits=raw))
+    assert len(seen) > 1
+    assert observer.events[-1]["all_logits_finite"] is True
+    assert observer.events[-1]["logits_numel"] == raw.numel()
+    assert torch.equal(raw, torch.ones_like(raw))
 
 
 def test_detects_other_request_state_corruption():

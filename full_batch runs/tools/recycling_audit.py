@@ -25,6 +25,30 @@ def _tensor_hash(value):
     return hashlib.sha256(value.view(torch.uint8).numpy().tobytes()).hexdigest()
 
 
+def all_logits_finite(value, max_elements=1 << 20):
+    """Evaluate the original all-finite predicate with bounded temporaries.
+
+    ``narrow`` creates views even for strided input. Splitting views rather than
+    flattening avoids a full-sized contiguous copy, and each isfinite operation
+    sees at most max_elements values. This observer-only scan changes neither
+    logits nor the adapter's computations; it may synchronize more often.
+    """
+    if type(max_elements) is not int or max_elements < 1:
+        raise ValueError("The finiteness scan needs a positive element bound")
+    pending = [value.detach()]
+    while pending:
+        part = pending.pop()
+        if part.numel() <= max_elements:
+            if not bool(torch.isfinite(part).all()):
+                return False
+            continue
+        axis = max(range(part.ndim), key=lambda index: part.shape[index])
+        midpoint = part.shape[axis] // 2
+        pending.append(part.narrow(axis, midpoint, part.shape[axis] - midpoint))
+        pending.append(part.narrow(axis, 0, midpoint))
+    return True
+
+
 def _cycle(tokens, low=2, high=20):
     return any(len(tokens) >= 2 * n and tokens[-n:] == tokens[-2 * n:-n]
                for n in range(low, high + 1))
@@ -213,7 +237,7 @@ class RecyclingAudit:
                     "logits_dtype": str(output.logits.dtype),
                     "raw_logits_sha256": _tensor_hash(output.logits),
                     "logits_numel": output.logits.numel(),
-                    "all_logits_finite": bool(torch.isfinite(output.logits).all())})
+                    "all_logits_finite": all_logits_finite(output.logits)})
 
     def _seed_alignment(self, prompt, logits):
         if self._prefill is None:
@@ -268,7 +292,7 @@ class RecyclingAudit:
             event.update(raw_logits_sha256_before=raw_hash_before,
                          input_logits_unchanged=raw_hash_before == _tensor_hash(raw_logits),
                          logits_numel=raw_logits.numel(),
-                         all_logits_finite=bool(torch.isfinite(raw_logits).all()))
+                         all_logits_finite=all_logits_finite(raw_logits))
         if name == "reset":
             self.generation += 1
             self.rounds.clear()

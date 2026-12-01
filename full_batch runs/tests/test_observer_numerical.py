@@ -274,6 +274,35 @@ def test_whole_observer_certificate_rejects_changed_producer_content_after_rebin
         observed_bundle(tmp_path, method, producer_hash=hashlib.sha256(changed).hexdigest())
 
 
+@pytest.mark.parametrize("producer_hash", [
+    "d51b3919ab784f88b491c7147b6bcad704abcc2020519d9f00a6b4b337c96604",
+    "d8fb5167ed1fefa3e9e9e7c1ff7db7a9c022c742d0dff8016dfdf3c7b9406216",
+    "69faa624a5419ce261b3004e6d64d0a03a77295643204d9563e35d6cfedfc412",
+    "0cbb77903af6fe18babe38919e9254e9d793ada11f5cc843b44c896e78e8bf67",
+], ids=["r15-lf", "r15-crlf", "bounded-lf", "bounded-crlf"])
+def test_reviewed_recycling_observer_revisions_replay_complete_bundles(tmp_path, producer_hash):
+    # Synthetic captured data has the shared observer schema. Both precisions,
+    # original production outputs, and independently replayed events still pass
+    # every normal gate; recognizing a producer never replaces those checks.
+    helpers_before = ne._observer_verifier_source("recycling")
+    identity, original, certificate = observed_bundle(tmp_path, "recycling", producer_hash=producer_hash)
+    result = ne.verify_numerical_evidence(identity, original, certificate, tmp_path)
+    assert result["passed"], result
+    assert result["observer_evidence"]["production_outputs_history_and_decisions_matched"]
+    assert certificate["observer_verifier_sha256"] == helpers_before
+
+
+def test_recycling_observer_cannot_authorize_unreviewed_checkout_content(tmp_path, monkeypatch):
+    producer = Path(ne.__file__).with_name("recycling_audit.py").resolve()
+    original_read = Path.read_bytes
+    changed = original_read(producer).replace(b"\r\n", b"\n") + b"# unreviewed third observer revision\n"
+    monkeypatch.setattr(Path, "read_bytes", lambda path: changed if path.resolve() == producer else original_read(path))
+    # Even replacing the local source and coherently rebinding every captured
+    # report/plan/cohort/sidecar cannot extend the explicit reviewed hash set.
+    with pytest.raises(ValueError, match="Observer producer differs from the reviewed source"):
+        observed_bundle(tmp_path, "recycling", producer_hash=hashlib.sha256(changed).hexdigest())
+
+
 def mutate_audit(root, certificate, method, mutate, role="fp32_smoke", sync_journal=True):
     report_path = root / certificate[role]["path"]
     report = json.loads(report_path.read_text())
