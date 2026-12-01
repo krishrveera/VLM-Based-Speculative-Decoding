@@ -4,7 +4,7 @@ import pytest
 import torch
 
 from diagnose_batch import (compare_output, configure_backend, engine_run, first_difference,
-                            hf_run, processor_alignment, run, tensor_delta, trim_at_stop)
+                            hf_run, prepare_processor_inputs, processor_alignment, run, tensor_delta, trim_at_stop)
 from test_qwen_batch import model, text_inputs
 
 
@@ -88,3 +88,17 @@ def test_diagnostic_refuses_unallocated_execution(monkeypatch):
     monkeypatch.delenv("SLURM_JOB_ID", raising=False)
     with pytest.raises(RuntimeError, match="Slurm allocation"):
         run(SimpleNamespace())
+
+
+def test_processor_text_mutation_does_not_contaminate_serial_prompts():
+    calls = []
+    def processor(*, text, images, **kwargs):
+        calls.append(list(text))
+        for index in range(len(text)):
+            text[index] = text[index].replace("<image>", "<image><image>")
+        return {"text": text}
+    original = ["A <image>", "B <image>"]
+    batch, singles = prepare_processor_inputs(processor, original, ["a", "b"])
+    assert original == ["A <image>", "B <image>"]
+    assert calls == [original, [original[0]], [original[1]]]
+    assert [single["text"][0] for single in singles] == batch["text"]

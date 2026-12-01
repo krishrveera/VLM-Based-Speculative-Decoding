@@ -134,6 +134,15 @@ def _cuda_inputs(inputs, model):
     return {key: value.to(device) if hasattr(value, "to") else value for key, value in inputs.items()}
 
 
+def prepare_processor_inputs(processor, prompts, images):
+    # Qwen's processor expands image markers by mutating the supplied text list.
+    # Keep the original prompt strings for independent serial and reordered runs.
+    batch = processor(text=list(prompts), images=list(images), padding=True, return_tensors="pt")
+    singles = [processor(text=[prompt], images=[image], padding=True, return_tensors="pt")
+               for prompt, image in zip(prompts, images)]
+    return batch, singles
+
+
 def _memory(torch):
     return {"peak_allocated_bytes": torch.cuda.max_memory_allocated(),
             "peak_reserved_bytes": torch.cuda.max_memory_reserved()}
@@ -252,9 +261,7 @@ def run(args):
         selected = [by_id[key] for key in args.question_ids]
         prompts = [processor.apply_chat_template(messages(sample, [], 0), tokenize=False,
                                                 add_generation_prompt=True) for sample in selected]
-        batch = processor(text=prompts, images=[s["image"] for s in selected], padding=True, return_tensors="pt")
-        singles = [processor(text=[prompt], images=[sample["image"]], padding=True, return_tensors="pt")
-                   for prompt, sample in zip(prompts, selected)]
+        batch, singles = prepare_processor_inputs(processor, prompts, [s["image"] for s in selected])
         report["dataset_sha256"] = fingerprint
         report["split"] = args.split
         report["turn_index"] = 0
