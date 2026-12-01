@@ -1,6 +1,9 @@
 """Reference CLI/identity checks; no GPU inference and no gate changes."""
 import copy
 import json
+import subprocess
+import sys
+import textwrap
 from contextlib import contextmanager
 from pathlib import Path
 from types import SimpleNamespace
@@ -129,3 +132,54 @@ def test_prior_proof_replacement_during_replay_is_rejected(tmp_path, monkeypatch
     monkeypatch.setattr(subprocess, "run", changed)
     with pytest.raises(ValueError, match="changed during independent replay"):
         check_prior_calibration(proof, tmp_path)
+
+
+@pytest.mark.parametrize("archived", [False, True])
+def test_real_canonical_module_exports_loader_and_short_messages(tmp_path, archived):
+    """Exercise the immutable runner API in a fresh namespace before any GPU."""
+    repo = Path(__file__).resolve().parents[2]
+    source = repo / "third_party/evidence-source-r15" if archived else repo
+    if not (source / "full_batch runs/tools/diagnose_methods.py").is_file():
+        pytest.skip("The independently extracted r15 snapshot is not present")
+    code = textwrap.dedent('''
+        import ast,json,sys
+        from pathlib import Path
+        from types import SimpleNamespace
+        from PIL import Image
+        sys.path.insert(0,sys.argv[1])
+        import diagnose_offload as driver
+        canonical,root=driver.load_canonical(Path(sys.argv[2]))
+        import run_cell
+        assert Path(run_cell.__file__).resolve().parent == root
+        syntax=ast.parse(Path(driver.__file__).read_text())
+        names={node.attr for node in ast.walk(syntax) if isinstance(node,ast.Attribute)
+               and isinstance(node.value,ast.Name) and node.value.id=='canonical'}
+        assert all(callable(getattr(canonical,name)) for name in names)
+        folder=Path(sys.argv[3]); (folder/'images').mkdir()
+        for index in range(2): Image.new('RGB',(2+index,3),(index,20,40)).save(folder/'images'/f'{index}.png')
+        (folder/'mmspec.jsonl').write_text(''.join(json.dumps({'id':str(i),'image':f'{i}.png','prompt':f'question {i}'})+'\\n' for i in range(2)))
+        samples,fingerprint=run_cell.load_samples(folder)
+        assert len(samples)==2 and len(fingerprint)==64
+        class Ready(Exception): pass
+        prompts=[]
+        def chat(messages,**kwargs):
+            assert kwargs=={'tokenize':False,'add_generation_prompt':True}
+            assert messages[1]['content'][0]=={'type':'image'}
+            prompts.append(messages[1]['content'][1]['text'])
+            return prompts[-1]
+        def inputs(processor,text,images):
+            assert text==['question 0','question 1'] and len(images)==2
+            raise Ready()
+        canonical.prepare_processor_inputs=inputs
+        try:
+            driver.short_runs(canonical,None,SimpleNamespace(apply_chat_template=chat),samples,None,0,{2},16)
+        except Ready:
+            pass
+        else:
+            raise AssertionError('Short preparation did not reach the frozen message path')
+        assert 'torch' not in sys.modules
+        print('actual canonical loader and short-message preparation passed')
+    ''')
+    result = subprocess.run([sys.executable, "-c", code, str(repo / "full_batch runs/tools"), str(source), str(tmp_path)],
+                            capture_output=True, text=True)
+    assert result.returncode == 0, result.stdout + result.stderr

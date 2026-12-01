@@ -70,8 +70,9 @@ def bind_reference_identity(canonical, offload):
 
 
 def short_runs(canonical, model, processor, selected, upstream, pad, stops, maximum):
+    from run_cell import messages
     pair = selected[:2]
-    prompts = [processor.apply_chat_template(canonical.messages(sample, [], 0),
+    prompts = [processor.apply_chat_template(messages(sample, [], 0),
                                              tokenize=False, add_generation_prompt=True) for sample in pair]
     batch, singles = canonical.prepare_processor_inputs(processor, prompts, [sample["image"] for sample in pair])
     requests = [sample["id"] for sample in pair]
@@ -145,7 +146,7 @@ def run(args):
     import torch
     from transformers import AutoProcessor, Qwen2_5_VLForConditionalGeneration
     from artifacts import atomic_json, gpu_lock
-    from run_cell import environment
+    from run_cell import environment, load_samples
     from offload_runtime import file_hash
 
     job = os.environ.get("SLURM_JOB_ID", "local")
@@ -186,7 +187,7 @@ def run(args):
         upstream = (args.upstream_root or campaign / "assets/MMSpec").resolve()
         report.update(config=config, target=target, upstream=canonical.verify_upstream(upstream))
         dataset = args.dataset_root or upstream / "dataset/MMSpec"
-        samples, fingerprint = canonical.load_samples(dataset / args.split)
+        samples, fingerprint = load_samples(dataset / args.split)
         selected = canonical.select_smoke_samples(samples, config, args.batch_size, args.split)
         report.update(dataset_sha256=fingerprint, split=args.split)
         if not torch.cuda.is_available() or torch.cuda.device_count() != 1:
