@@ -22,6 +22,8 @@ The pinned MMSpec `--batch-size` iterator yields individual samples. It does not
 - Throughput = generated output tokens / measured workload elapsed seconds. Never sum overlapping request latencies to compute workload time.
 - Compare each speculative method with greedy at the same size, hardware, precision, image policy, and workload. Engine differences must be explicit.
 - Acceptance excludes correction/bonus tokens. Missing draft/verification timing is null, never a fabricated zero.
+- Output-token counts use committed decoder token IDs, including the first terminating EOS when present. Text cleanup does not change token counts. TTFT is measured from turn preprocessing through the first committed token; TPOT is the time from first token to request completion divided by the remaining committed token count, and is null for a one-token response. These are internal generation events, not network streaming latency.
+- Peak memory reports PyTorch allocated and reserved bytes, including loaded models. The GPU model and total device memory are recorded separately; allocator peaks do not include every driver allocation. Occupancy is counted per actual target decode/verification forward.
 - Validation requires shared-forward evidence, same-path serial comparisons, EOS/length checks, independent request state, and a multi-turn case before full runs.
 - Resume only at completed cohort boundaries. An interrupted cohort is rerun in full; never reconstruct a different cohort from leftover questions. Completed cohort elapsed times can be summed because cohorts execute serially.
 - Status values: unattempted, running, completed, failed, blocked. An OOM is observed only if an actual run reports it. Larger inferred limits must be labeled separately.

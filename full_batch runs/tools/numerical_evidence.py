@@ -3,7 +3,11 @@
 Certificate schema 1 (``fp32_full_smoke_v1``) contains method, batch_sizes,
 production_identity_sha256, original_validation_sha256, production_plan and
 production_records references, fp32_smoke, two bf16_oracles and two matching
-fp32_oracles references.
+fp32_oracles references. Recycling and Lookahead additionally require a
+bf16_method_smoke reference and observer_verifier_sha256. Both method precisions
+must include complete content-bound observer sidecars and event journals. The
+BF16 observed outputs and method decisions must match the original production
+and singleton evidence exactly; observer timings never become performance data.
 References are {path: <relative to report_root>, sha256: <file-byte digest>}.
 Nested diagnostic references are relative to their report directory. All paths
 must resolve inside report_root. This is integrity/provenance checking, not a
@@ -34,12 +38,14 @@ METHOD_DEPENDENCIES = {
     "medusa": {"tree_engine.py", "drafter_adapter.py", "medusa_adapter.py"},
     "msd": {"tree_engine.py", "drafter_adapter.py", "msd_adapter.py"},
     "lookahead": {"tree_engine.py", "lookahead_adapter.py"},
+    "recycling": {"recycling_adapter.py"},
 }
 SUPPORTED = set(METHOD_DEPENDENCIES)
 LEARNED = {"vispec", "eagle", "eagle2", "eagle3", "medusa", "msd"}
-INHERITED_GUARDS = {"pld": "upstream_pld_repetition_guard", "sam": "upstream_sam_repetition_guard"}
-BLOCKED_METHODS = {"recycling": "Recycling numerical evidence is blocked: saved prefill traces lack full prompt-logit "
-                   "coverage/adjacency-seed proof, and cycle escapes lack independent replacement-logit replay"}
+INHERITED_GUARDS = {"pld": "upstream_pld_repetition_guard", "sam": "upstream_sam_repetition_guard",
+                    "recycling": "upstream_recycling_repetition_guard"}
+AUDITED_METHODS = {"recycling", "lookahead"}
+BLOCKED_METHODS = {}
 LEGACY_FIELDS = (
     "token_differences", "same_path_method_vs_greedy_differences",
     "unexplained_method_vs_greedy_differences", "shared_decode_forward",
@@ -74,15 +80,19 @@ def execution_dependencies(method):
     return COMMON | METHOD_DEPENDENCIES[method]
 
 
-def _json(path):
+def _parse_json(value):
     def unique(pairs):
         result = {}
         for key, value in pairs:
             _require(key not in result, f"Duplicate JSON key: {key}")
             result[key] = value
         return result
-    return json.loads(path.read_text(encoding="utf-8"), object_pairs_hook=unique,
+    return json.loads(value, object_pairs_hook=unique,
                       parse_constant=lambda value: (_ for _ in ()).throw(ValueError(f"Nonfinite JSON {value}")))
+
+
+def _json(path):
+    return _parse_json(path.read_text(encoding="utf-8"))
 
 
 def _path(path, root, base=None):
@@ -105,6 +115,76 @@ def _reference(path, root):
     path = Path(path).resolve()
     _require(path.is_relative_to(root) and path.is_file(), "Evidence file missing or outside report root")
     return {"path": path.relative_to(root).as_posix(), "sha256": hashlib.sha256(path.read_bytes()).hexdigest()}
+
+
+def _observer_verifier_source(method):
+    path = Path(__file__).with_name(f"{method}_evidence.py")
+    # Pure validation code has no performance effect. Bind its portable source
+    # separately from production execution modules; normalize checkout EOLs.
+    return {path.name: hashlib.sha256(path.read_text(encoding="utf-8").replace("\r\n", "\n").encode()).hexdigest()}
+
+
+def _audit_cohort(reference, record, report, report_path, root, identity, planned, method, index, cohort, turns):
+    _require(record.get("diagnostic_audit") == reference.get("diagnostic_audit") and reference.get("diagnostic_audit"),
+             "Mandatory observer sidecar missing or mismatched in raw cohort/reference")
+    bound = reference["diagnostic_audit"]
+    audit, audit_path = _load(bound, root, report_path.parent)
+    _require(type(bound.get("bytes")) is int and bound["bytes"] == audit_path.stat().st_size,
+             "Observer sidecar byte count mismatch")
+    label = "serial" if planned["batch_size"] == 1 else "batch"
+    expected = {"schema_version": 1, "status": "completed", "diagnostic_only": True,
+                "method": method, "run_label": label, "cohort_index": index, "request_ids": cohort,
+                "scope": f"{method}:{label}:cohort_{index:04d}", "identity_hash": _digest(planned),
+                "max_new_tokens": 1024, "stop_ids": report["stop_ids"],
+                "expected_turns_by_question": {key: turns[key] for key in cohort}}
+    _require(all(audit.get(key) == value for key, value in expected.items()), "Observer sidecar scope/identity/status mismatch")
+    audit_module, adapter_module = f"{method}_audit.py", f"{method}_adapter.py"
+    source_key = "audit_source_sha256" if method == "recycling" else "source_sha256"
+    producer_hash = report.get("source_sha256", {}).get(audit_module)
+    _require(isinstance(producer_hash, str) and re.fullmatch(r"[a-f0-9]{64}", producer_hash)
+             and audit.get(source_key) == producer_hash, "Observer producer source hash mismatch")
+    producer = Path(__file__).with_name(audit_module)
+    reviewed_hash = hashlib.sha256(producer.read_text(encoding="utf-8").replace("\r\n", "\n").encode()).hexdigest()
+    _require(producer_hash in {reviewed_hash, hashlib.sha256(producer.read_bytes()).hexdigest()},
+             "Observer producer differs from the reviewed source")
+    if method == "recycling":
+        _require(audit.get("adapter_source_sha256") == identity["source"][adapter_module], "Observed adapter source mismatch")
+    else:
+        _require(audit.get("observer_status") == "completed" and audit.get("passed") is True
+                 and audit.get("algorithm_changed") is False, "Lookahead observer retained a failure or algorithm change")
+    _require(audit.get("adapter_metadata") == report["methods"][method].get("adapter"), "Observer adapter metadata mismatch")
+    metadata = audit["adapter_metadata"]
+    _require(metadata.get("method") == method and metadata.get("upstream_commit") == UPSTREAM,
+             "Observed method/upstream metadata mismatch")
+    journal_ref = audit["events_journal"]
+    journal_path = _path(journal_ref["path"], root, report_path.parent)
+    raw = journal_path.read_bytes()
+    _require(hashlib.sha256(raw).hexdigest() == journal_ref.get("sha256") and len(raw) == journal_ref.get("bytes"),
+             "Observer event journal hash/size mismatch")
+    events = [_parse_json(line) for line in raw.decode("utf-8").splitlines()]
+    _require(events == audit.get("events") and len(events) == audit.get("event_count")
+             and all(event.get("scope") == expected["scope"] for event in events), "Observer event journal differs from scoped audit")
+    precision = f"torch.{report['dtype']}"
+    if method == "recycling":
+        captured = [event["logits_dtype"] for event in events if "logits_dtype" in event]
+        parameters = audit["parameters"]
+        _require(parameters.get("matrix_top_k") == metadata.get("matrix_top_k") == 8
+                 and parameters.get("draft_len") == metadata.get("draft_len") == 10,
+                 "Recycling observer parameters differ from the pinned run configuration")
+    else:
+        _require(metadata.get("decoding_length") == 64 and metadata.get("branch_length") == 12,
+                 "Lookahead observer parameters differ from the pinned run configuration")
+        captured = [item["dtype"] for event in events for key in ("expected_cache_layers", "observed_cache_layers")
+                    for pair in (event.get(key) or []) for item in pair]
+    _require(captured and all(value == precision for value in captured), "Observer tensor precision differs from its report")
+    if method == "recycling":
+        from recycling_evidence import verify_recycling_audit
+        result = verify_recycling_audit(audit, record)
+    else:
+        from lookahead_evidence import verify_lookahead_audit
+        result = verify_lookahead_audit(audit, record)
+    _require(result.get("passed") is True, f"{method} observer replay failed: {result.get('reasons', result.get('error'))}")
+    return result
 
 
 def _pin(value):
@@ -164,6 +244,14 @@ def _guard_event(method, turn):
     if method not in INHERITED_GUARDS or turn.get("finish_reason") != INHERITED_GUARDS[method]:
         return None
     tokens = turn["token_ids"]
+    if method == "recycling":
+        guard = turn.get("repetition_guard") or {}
+        width = next((n for n in range(1, min(64, len(tokens) // 5) + 1)
+                      if tokens[-n * 5:] == tokens[-n:] * 5), 0) if len(tokens) >= 50 else 0
+        expected = {"generated_token_ids": tokens, "ngram_min": 1, "ngram_max": 64,
+                    "min_repeats": 5, "min_generated_tokens": 50}
+        return ({"kind": "recycling_repetition_stop", "ngram_width": width, "repeat_times": 5}
+                if width and all(guard.get(key) == value for key, value in expected.items()) else None)
     if method == "pld":
         if len(tokens) < 64:
             return None
@@ -192,6 +280,27 @@ def _guard_event(method, turn):
             "before_trim_tokens": len(before), "removed_accepted_tokens": sum(removed.values())}
 
 
+def _recycling_prefix_escape(turn, reference):
+    """Locate the first greedy-prefix escape; full score replay is required separately."""
+    emitted, greedy = turn["token_ids"], reference["token_ids"]
+    for event in turn.get("cycle_escapes", []):
+        index, prefix = event.get("output_token_index"), event.get("generated_prefix_before_escape")
+        original, replacement = event.get("original_token"), event.get("replacement_token")
+        if (type(index) is not int or not isinstance(prefix, list) or index != len(prefix)
+                or not 0 <= index < min(len(emitted), len(greedy))):
+            continue
+        cyclic = any((prefix[-50:] + [original])[-2 * n:] == (prefix[-50:] + [original])[-n:] * 2
+                     for n in range(2, min(20, (len(prefix[-50:]) + 1) // 2) + 1))
+        if (prefix == emitted[:index] == greedy[:index] and original == greedy[index]
+                and replacement == emitted[index] and replacement != original
+                and event.get("substituted_token_ids") == [replacement]
+                and original in event.get("suppressed_token_ids", []) and cyclic):
+            return {"kind": "recycling_cycle_escape", "output_token_index": index,
+                    "original_token": original, "replacement_token": replacement,
+                    "round_index": event.get("round_index")}
+    return None
+
+
 def _inherited_differences(method, actual, greedy, differences):
     """Explain only independently replayed guard prefixes and their later history."""
     if method not in INHERITED_GUARDS:
@@ -210,13 +319,14 @@ def _inherited_differences(method, actual, greedy, differences):
                                          "originating_guard_turn": origin})
                     continue
                 event = _guard_event(method, turn)
+                escape = _recycling_prefix_escape(turn, reference) if method == "recycling" else None
                 prefix = (turn["repetition_trim"]["before_trim_token_ids"] if method == "sam" and event
                           else turn["token_ids"])
-                if event and prefix == reference["token_ids"][:len(prefix)]:
+                if escape or event and prefix == reference["token_ids"][:len(prefix)]:
                     origin = index
                     if (key, index) in changed:
                         explained.add((key, index))
-                        evidence.append({"question_id": key, "turn": index, **event})
+                        evidence.append({"question_id": key, "turn": index, **(escape or event)})
     return [row for row in differences if (row["question_id"], row["turn"]) not in explained], evidence
 
 
@@ -277,7 +387,7 @@ def _terminal_rows(rows, stop_ids, maximum, method="greedy"):
             before = row["repetition_trim"]["before_trim_token_ids"] if method == "sam" else tokens
             _require(len(before) <= maximum and not any(token in stop_ids for token in before),
                      "Inherited guard crossed EOS or the output cap")
-            _require(method != "pld" or len(tokens) < maximum, "PLD guard cannot override the output cap")
+            _require(method == "sam" or len(tokens) < maximum, "Repetition stop cannot override the output cap")
             continue
         _require((row["finish_reason"] == "eos" and tokens[-1] in stop_ids)
                  or (row["finish_reason"] == "length" and len(tokens) == maximum and tokens[-1] not in stop_ids),
@@ -286,7 +396,10 @@ def _terminal_rows(rows, stop_ids, maximum, method="greedy"):
 
 def _normal_structure(validation, method, batch_size):
     checks = validation.get("prefill_projection_checks", [])
-    if batch_size <= 2:
+    if method == "recycling":
+        _require(not checks and validation.get("prefill_projection_checks_passed") is None,
+                 "Recycling must preserve full prompt logits; last-token projection audit is inappropriate")
+    elif batch_size <= 2:
         _require(validation.get("prefill_projection_checks_passed") is True, "Projection structural gate failed")
         _require(checks, "Missing projection evidence")
     # Large-B prefill intentionally avoids materializing the full vocabulary head
@@ -370,7 +483,7 @@ def _observed_structure(records, method, batch_size):
              "different_acceptance_lengths_in_shared_forward": any(len({row["accepted"] for row in entry["requests"]}) > 1 for entry in speculative),
              "early_request_retirement_observed": retirement, "prefill_projection_checks": checks,
              "prefill_projection_checks_passed": (bool(checks) and all(c.get("checked") is True and c.get("passed") is True for c in checks))
-             if checks or batch_size <= 2 else None}
+             if checks or batch_size <= 2 and method != "recycling" else None}
     _normal_structure(flags, method, batch_size)
     if batch_size > 2:
         _requested_batch_proof(records, method, batch_size, required=True)
@@ -391,13 +504,16 @@ def _diagnostic_run(run, report, report_path, root, expected_cohorts, turns, ide
     _require(plan.get("cohorts") == expected_cohorts, "Diagnostic cohort plan mismatch")
     planned = plan["identity"]
     expected = {"diagnostic_only": True, "diagnostic_mode": "smoke_cohorts", "method": method,
-                "batch_size": max(map(len, expected_cohorts)), "config": identity["config"], "dtype": "float32",
+                "batch_size": max(map(len, expected_cohorts)), "config": identity["config"], "dtype": report["dtype"],
                 "target": {"repo_id": identity["config"]["target_model"], "revision": identity["model_revision"]},
                 "drafter_checkpoint": checkpoint, "upstream_commit": UPSTREAM,
                 "dataset_sha256": identity["dataset_sha256"], "processor_config": _processor(identity),
                 "expected_turns_by_question": turns}
     for key, value in expected.items():
         _require(planned.get(key) == value, f"Diagnostic planned identity mismatch: {key}")
+    if method in AUDITED_METHODS:
+        _require(planned.get("diagnostic_observers") == [method] and run.get("diagnostic_observers") == [method]
+                 and method in report.get("diagnostic_observers", []), "Mandatory observer is not declared in diagnostic identity")
     for key, value in (("environment", report["environment"]), ("source_sha256", report["source_sha256"]),
                        ("backend_flags", report["backend_flags"]["effective"])):
         _require(planned.get(key) == value, f"Diagnostic plan/report provenance mismatch: {key}")
@@ -407,11 +523,18 @@ def _diagnostic_run(run, report, report_path, root, expected_cohorts, turns, ide
     _records(records, expected_cohorts, turns, 1024, _digest(planned), method)
     _terminal_rows([turn for record in records for row in record["questions"] for turn in row["turns"]],
                    report["stop_ids"], 1024, method)
-    for ref, record in zip(references, records):
+    observer_results = []
+    for index, (ref, record) in enumerate(zip(references, records)):
         _require(ref.get("question_ids") == [row["question_id"] for row in record["questions"]]
                  and ref.get("completed_questions") == len(record["questions"])
                  and ref.get("completed_turns") == sum(len(row["turns"]) for row in record["questions"]),
                  "Diagnostic record reference accounting mismatch")
+        if method in AUDITED_METHODS:
+            observer_results.append(_audit_cohort(ref, record, report, report_path, root, identity, planned, method, index,
+                                                  expected_cohorts[index], turns))
+    if method == "lookahead":
+        _require(sum(item["details"]["observed_post_gather_checks"] for item in observer_results) > 0,
+                 "Lookahead evidence has no observed continuing-request cache gather")
     _observed_structure(records, method, max(map(len, expected_cohorts)))
     if identity["batch_size"] > 2:
         observed = _requested_batch_proof(records, method, requested, required=requested > 2)
@@ -420,11 +543,9 @@ def _diagnostic_run(run, report, report_path, root, expected_cohorts, turns, ide
     return records
 
 
-def _fp32(report, path, root, identity, turns, reference_cohorts):
-    method = identity["method"]
-    _provenance(report, identity, method, "float32")
+def _smoke_report_workload(report, identity, turns, reference_cohorts, precision="FP32"):
     _require(report.get("mode") == "smoke_cohorts" and report.get("max_new_tokens") == 1024,
-             "FP32 evidence must be full-length original smoke, not a short diagnostic")
+             f"{precision} evidence must be full-length original smoke, not a short diagnostic")
     reference_batch = max(map(len, reference_cohorts))
     expected_work = {"batch_size": reference_batch, "cohorts": reference_cohorts, "expected_questions": len(turns),
                      "expected_turns": sum(turns.values()), "expected_turns_by_question": turns}
@@ -435,11 +556,18 @@ def _fp32(report, path, root, identity, turns, reference_cohorts):
         _require(report.get("requested_batch_size") == identity["batch_size"]
                  and report.get("diagnostic_token_cap") == 1024
                  and report.get("short_final_batch_policy") == SHORT_FINAL_BATCH_POLICY,
-                 "FP32 report does not cover the requested batch/cap/short-final policy")
+                 f"{precision} report does not cover the requested batch/cap/short-final policy")
     _require(all(report.get("smoke_workload", {}).get(key) == value for key, value in expected_work.items()),
-             "FP32 smoke workload differs")
+             f"{precision} smoke workload differs")
     single = [[key] for cohort in reference_cohorts for key in cohort]
-    _require(report.get("question_ids") == [key for cohort in reference_cohorts for key in cohort], "FP32 question order mismatch")
+    _require(report.get("question_ids") == [key for cohort in reference_cohorts for key in cohort], f"{precision} question order mismatch")
+    return single
+
+
+def _fp32(report, path, root, identity, turns, reference_cohorts):
+    method = identity["method"]
+    _provenance(report, identity, method, "float32")
+    single = _smoke_report_workload(report, identity, turns, reference_cohorts)
     greedy_b = _diagnostic_run(report["runs"]["greedy_batch"], report, path, root, reference_cohorts, turns, identity, "greedy", None)
     greedy_s = _diagnostic_run(report["runs"]["greedy_serial"], report, path, root, single, turns, identity, "greedy", None)
     _require(not _differences(greedy_b, greedy_s) and report.get("greedy_batch_vs_serial") == [], "FP32 greedy output differs")
@@ -469,6 +597,40 @@ def _fp32(report, path, root, identity, turns, reference_cohorts):
         if method in INHERITED_GUARDS:
             inherited[name] = events
     return inherited if method in INHERITED_GUARDS else None
+
+
+def _execution_signature(records):
+    fields = ("request_id", "turn_index", "token_ids", "new_tokens", "finish_reason", "text",
+              "accepted_draft_tokens", "verification_rounds", "acceptance_lengths", "proposed_lengths",
+              "repetition_trim", "cycle_escapes", "repetition_guard", "raw_acceptance_lengths", "raw_accepted_draft_tokens")
+    return [{"question_id": row["question_id"], "expected_turns": row["expected_turns"],
+             "image_sha256": row.get("image_sha256"),
+             "turns": [{key: turn.get(key) for key in fields} for turn in row["turns"]]}
+            for record in records for row in record["questions"]]
+
+
+def _bf16_method(report, path, root, identity, turns, reference_cohorts, production, original):
+    """Bind observed BF16 state decisions to the actual measured-path outputs."""
+    method = identity["method"]
+    _provenance(report, identity, method, "bfloat16")
+    single = _smoke_report_workload(report, identity, turns, reference_cohorts, "BF16")
+    item = report["methods"][method]
+    _require(item.get("status") == "completed" and item.get("checkpoint") is None
+             and item.get("drafter_parameter_dtypes") == [] and identity["drafter_checkpoint"] is None,
+             "BF16 observed method/checkpoint state incomplete or mismatched")
+    greedy_b = _diagnostic_run(report["runs"]["greedy_batch"], report, path, root, reference_cohorts, turns, identity, "greedy", None)
+    greedy_s = _diagnostic_run(report["runs"]["greedy_serial"], report, path, root, single, turns, identity, "greedy", None)
+    batched = _diagnostic_run(item["runs"]["batch"], report, path, root, reference_cohorts, turns, identity, method, None)
+    serial = _diagnostic_run(item["runs"]["serial"], report, path, root, single, turns, identity, method, None)
+    _require(report.get("greedy_batch_vs_serial") == _differences(greedy_b, greedy_s), "BF16 greedy diagnostic differences mismatch")
+    for name, left, right in (("batch_vs_own_serial", batched, serial), ("batch_vs_greedy_batch", batched, greedy_b),
+                              ("own_serial_vs_greedy_serial", serial, greedy_s)):
+        _require(item["comparisons"].get(name) == _differences(left, right), f"BF16 observed comparison mismatch: {name}")
+    for label, actual, observed in (("production", production, serial if identity["batch_size"] == 1 else batched),
+                                    ("own singleton", original["serial_records"], serial),
+                                    ("greedy singleton", original["greedy_serial_records"], greedy_s)):
+        _require(_execution_signature(actual) == _execution_signature(observed),
+                 f"BF16 observed {label} outputs/history/decisions differ from original performance evidence")
 
 
 def _request_map(run, expected):
@@ -615,6 +777,13 @@ def _verify(identity, validation, certificate, root):
     _require(certificate.get("method") == method and certificate.get("batch_sizes") == [batch], "Certificate method/batch scope mismatch")
     _require(certificate.get("production_identity_sha256") == _digest(identity), "Production identity binding mismatch")
     _require(certificate.get("original_validation_sha256") == _digest(legacy_validation(validation)), "Original validation binding mismatch")
+    if method in AUDITED_METHODS:
+        _require("bf16_method_smoke" in certificate, f"{method} requires a full BF16 observed-method smoke report")
+        _require(certificate.get("observer_verifier_sha256") == _observer_verifier_source(method),
+                 "Observer replay helper source binding mismatch")
+    else:
+        _require("bf16_method_smoke" not in certificate and "observer_verifier_sha256" not in certificate,
+                 "Unexpected unverified observer evidence for this method")
     _normal_structure(validation, method, batch)
     plan, _ = _load(certificate["production_plan"], root)
     _require(plan.get("identity") == identity, "Production plan identity mismatch")
@@ -657,11 +826,13 @@ def _verify(identity, validation, certificate, root):
     unexplained, bf16_inherited = _inherited_differences(method, serial, greedy_serial, greedy_differences)
     _require(differences == validation["token_differences"] and greedy_differences == validation["same_path_method_vs_greedy_differences"]
              and unexplained == validation["unexplained_method_vs_greedy_differences"], "Saved BF16 output differences do not match raw records")
-    _require(method != "lookahead" or not differences and not greedy_differences,
-             "Lookahead numerical exception blocked: accepted storage-order paths lack independent ancestry proof; "
-             "FP32 equality alone cannot classify a BF16 algorithmic divergence")
     fp32, fp32_path = _load(certificate["fp32_smoke"], root)
     fp32_inherited = _fp32(fp32, fp32_path, root, identity, turns, reference_cohorts)
+    if method in AUDITED_METHODS:
+        observed_bf16, observed_path = _load(certificate["bf16_method_smoke"], root)
+        _require(all(observed_bf16.get(key) == fp32.get(key) for key in ("stop_ids", "pad_id")),
+                 "Observed BF16/FP32 tokenizer stop or padding configuration differs")
+        _bf16_method(observed_bf16, observed_path, root, identity, turns, reference_cohorts, records, validation)
     _terminal_rows([turn for record in records + serial for row in record["questions"] for turn in row["turns"]],
                    fp32["stop_ids"], 1024, method)
     _terminal_rows([turn for record in greedy_serial for row in record["questions"] for turn in row["turns"]],
@@ -695,12 +866,18 @@ def _verify(identity, validation, certificate, root):
     # rechecked by equality, and existing certificates must remain usable.
     if method in INHERITED_GUARDS:
         result["inherited_event_evidence"] = {"bf16_own_serial_vs_greedy": bf16_inherited, "fp32": fp32_inherited}
+    if method in AUDITED_METHODS:
+        result["observer_evidence"] = {"passed": True, "bf16_method_report_sha256": certificate["bf16_method_smoke"]["sha256"],
+                                       "observer_verifier_sha256": certificate["observer_verifier_sha256"],
+                                       "production_outputs_history_and_decisions_matched": True}
     if batch > 2:
         result["workload_coverage"] = {"requested_batch_size": batch, "completed_questions": len(turns),
                                        "completed_turns": sum(turns.values()), "cohorts": cohorts,
                                        "dataset_split": expected_split, "fp32_requested_batch_validated": True,
-                                       "singleton_projection_audits_passed": True,
+                                       "singleton_projection_audits_passed": True if method != "recycling" else None,
                                        "short_final_batch_policy": SHORT_FINAL_BATCH_POLICY}
+        if method == "recycling":
+            result["workload_coverage"]["full_prompt_logits_observer_passed"] = True
     return result
 
 
@@ -716,7 +893,7 @@ def verify_numerical_evidence(identity, original_validation, certificate_path, r
 
 
 def build_certificate(identity, original_validation, report_root, *, production_plan,
-                      production_records, fp32_smoke, bf16_oracles, fp32_oracles):
+                      production_records, fp32_smoke, bf16_oracles, fp32_oracles, bf16_method_smoke=None):
     """Build deterministic references only after validating all existing evidence."""
     root = Path(report_root).resolve()
     certificate = {"schema_version": 1, "policy": POLICY, "method": identity["method"],
@@ -727,6 +904,10 @@ def build_certificate(identity, original_validation, report_root, *, production_
                    "fp32_smoke": _reference(fp32_smoke, root),
                    "bf16_oracles": [_reference(path, root) for path in bf16_oracles],
                    "fp32_oracles": [_reference(path, root) for path in fp32_oracles]}
+    if bf16_method_smoke is not None:
+        _require(identity["method"] in AUDITED_METHODS, "BF16 observed-method reference is not supported for this method")
+        certificate["bf16_method_smoke"] = _reference(bf16_method_smoke, root)
+        certificate["observer_verifier_sha256"] = _observer_verifier_source(identity["method"])
     result = verify_numerical_evidence(identity, original_validation, certificate, root)
     _require(result["passed"], "; ".join(result["reasons"]))
     return certificate

@@ -19,7 +19,8 @@ def create(args):
     certificate = build_certificate(
         identity, original, root, production_plan=plan_path,
         production_records=[directory / f"cohort_{index:04d}.json" for index in range(len(plan["cohorts"]))],
-        fp32_smoke=args.fp32_smoke, bf16_oracles=args.bf16_oracles, fp32_oracles=args.fp32_oracles)
+        fp32_smoke=args.fp32_smoke, bf16_oracles=args.bf16_oracles, fp32_oracles=args.fp32_oracles,
+        bf16_method_smoke=getattr(args, "bf16_method_smoke", None))
     output = args.output or (root / "manifests" / "numerical-certificates" / directory.parents[1].name /
                              f"batch_{identity['batch_size']}" / f"{identity['method']}.json")
     if output.exists() and json.loads(output.read_text()) != certificate:
@@ -36,6 +37,8 @@ def parse_args(argv=None):
     parser.add_argument("--fp32-smoke", type=Path, required=True)
     parser.add_argument("--bf16-oracles", nargs=2, type=Path, required=True)
     parser.add_argument("--fp32-oracles", nargs=2, type=Path, required=True)
+    parser.add_argument("--bf16-method-smoke", type=Path,
+                        help="Full BF16 observed-method smoke report; required for Recycling and Lookahead")
     parser.add_argument("--output", type=Path)
     return parser.parse_args(argv)
 

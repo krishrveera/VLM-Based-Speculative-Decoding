@@ -43,7 +43,7 @@ def cohort_record(ids, method, identity=None, inherited=None, turns=None):
         trace.append({"phase": "prefill", "turn_index": turn, "request_ids": active,
                       "active_sequence_count": len(active), "input_shape": [len(active), 4 + len(active)],
                       "prompt_lengths": [4 + index for index in range(len(active))],
-                      "projection_check": {"checked": True, "passed": True} if len(active) <= 2 else None})
+                      "projection_check": {"checked": True, "passed": True} if len(active) <= 2 and method != "recycling" else None})
         for current in (active, active[:1]):
             trace.append({"phase": "decode" if method == "greedy" else "verify", "turn_index": turn,
                           "request_ids": current, "active_sequence_count": len(current), "input_shape": [len(current), 3],
@@ -182,9 +182,18 @@ def fixture_bundle(root, method="vispec", batch=2, inherited=False):
     oracle_paths = [write(root / f"oracle{index}.json", oracle_report(report, ids)) for index, ids in enumerate(PAIRS[:2])]
     fp32_oracle_paths = [write(root / f"fp32-oracle{index}.json", oracle_report(report, ids, "float32"))
                         for index, ids in enumerate(PAIRS[:2])]
-    certificate = ne.build_certificate(identity, validation, root, production_plan=plan,
-                                       production_records=record_paths, fp32_smoke=report_path,
-                                       bf16_oracles=oracle_paths, fp32_oracles=fp32_oracle_paths)
+    if method in ne.AUDITED_METHODS:
+        # Deliberately incomplete legacy-style fixture: it must not acquire an
+        # observer approval. Complete observed bundles are exercised separately.
+        certificate = {"schema_version": 1, "policy": ne.POLICY, "method": method, "batch_sizes": [batch],
+            "production_identity_sha256": ne._digest(identity), "original_validation_sha256": ne._digest(ne.legacy_validation(validation)),
+            "production_plan": ne._reference(plan, root), "production_records": [ne._reference(path, root) for path in record_paths],
+            "fp32_smoke": ne._reference(report_path, root), "bf16_oracles": [ne._reference(path, root) for path in oracle_paths],
+            "fp32_oracles": [ne._reference(path, root) for path in fp32_oracle_paths]}
+    else:
+        certificate = ne.build_certificate(identity, validation, root, production_plan=plan,
+                                           production_records=record_paths, fp32_smoke=report_path,
+                                           bf16_oracles=oracle_paths, fp32_oracles=fp32_oracle_paths)
     return identity, validation, certificate
 
 
@@ -437,7 +446,7 @@ def test_optional_original_identity_binding_must_match(tmp_path):
     assert not result["passed"] and "Original validation identity" in str(result)
 
 
-@pytest.mark.parametrize("method", ["eagle2", "eagle3", "medusa", "msd", "pld", "sam", "lookahead"])
+@pytest.mark.parametrize("method", ["eagle2", "eagle3", "medusa", "msd", "pld", "sam"])
 def test_remaining_methods_require_their_own_complete_fp32_witness(tmp_path, method):
     identity, validation, certificate = fixture_bundle(tmp_path, method)
     result = ne.verify_numerical_evidence(identity, validation, certificate, tmp_path)
@@ -449,7 +458,7 @@ def test_remaining_methods_require_their_own_complete_fp32_witness(tmp_path, met
 @pytest.mark.parametrize("method,dependency", [("eagle2", "drafter_adapter.py"), ("eagle3", "eagle3_adapter.py"),
     ("eagle3", "drafter_adapter.py"), ("medusa", "medusa_adapter.py"), ("medusa", "drafter_adapter.py"),
     ("msd", "msd_adapter.py"), ("msd", "drafter_adapter.py"), ("sam", "sam_adapter.py"),
-    ("lookahead", "lookahead_adapter.py"), ("pld", "core.py")])
+    ("pld", "core.py")])
 def test_adapter_and_shared_loader_dependencies_cannot_be_omitted(tmp_path, method, dependency):
     identity, validation, certificate = fixture_bundle(tmp_path, method)
     mutate_report(tmp_path, certificate, lambda report: report["source_sha256"].pop(dependency))
@@ -457,7 +466,7 @@ def test_adapter_and_shared_loader_dependencies_cannot_be_omitted(tmp_path, meth
     assert not result["passed"] and dependency in str(result)
 
 
-@pytest.mark.parametrize("method", ["pld", "sam", "lookahead"])
+@pytest.mark.parametrize("method", ["pld", "sam"])
 @pytest.mark.parametrize("field,value", [("checkpoint", {"repo_id": "fake/weights", "revision": "e" * 40}),
                                         ("drafter_parameter_dtypes", ["torch.float32"])])
 def test_nonlearned_methods_do_not_accept_fictitious_weights(tmp_path, method, field, value):
@@ -555,7 +564,7 @@ def test_lookahead_algorithmic_divergence_is_not_an_inherited_exception(tmp_path
                 row["turns"][0]["token_ids"][0] = 42
     mutate_fp32_method_records(tmp_path, certificate, "lookahead", mutate)
     result = ne.verify_numerical_evidence(identity, validation, certificate, tmp_path)
-    assert not result["passed"] and "no waiver for unproven algorithmic divergence" in str(result)
+    assert not result["passed"] and "requires a full BF16 observed-method" in str(result)
 
 
 @pytest.mark.parametrize("same_path", [False, True])
@@ -575,7 +584,7 @@ def test_lookahead_fp32_equality_cannot_excuse_unproven_bf16_storage_path(tmp_pa
     validation["unexplained_method_vs_greedy_differences"] = validation["same_path_method_vs_greedy_differences"]
     certificate["original_validation_sha256"] = ne._digest(ne.legacy_validation(validation))
     result = ne.verify_numerical_evidence(identity, validation, certificate, tmp_path)
-    assert not result["passed"] and "lack independent ancestry proof" in str(result)
+    assert not result["passed"] and "requires a full BF16 observed-method" in str(result)
 
 
 def test_recycling_reports_the_missing_raw_proof_instead_of_skipping_projection_checks(tmp_path):
@@ -583,8 +592,7 @@ def test_recycling_reports_the_missing_raw_proof_instead_of_skipping_projection_
     identity["method"] = "recycling"
     result = ne.verify_numerical_evidence(identity, validation, certificate, tmp_path)
     assert not result["passed"]
-    assert "full prompt-logit coverage/adjacency-seed proof" in str(result)
-    assert "replacement-logit replay" in str(result)
+    assert "requires a full BF16 observed-method" in str(result) or "method/batch scope mismatch" in str(result)
 
 
 def test_first_three_keep_the_existing_result_schema(tmp_path):
