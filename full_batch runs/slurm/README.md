@@ -52,15 +52,21 @@ The core runner writes to `$campaign/results/batch_<B>/<hardware-config-id>/<sta
 
 `full_capacity.sbatch CAMPAIGN DIAGNOSTIC_SOURCE CANONICAL_SOURCE --method METHOD --batch-size 32` runs the exact full workload as a capacity diagnostic on one A6000 with four allocated CPUs. Both source directories are immutable committed snapshots; `manifests/<canonical-directory-name>.json` identifies and hashes the benchmark archive. It preserves original full cohorts, warmups and output limits. Its separate diagnostic outputs never enter the throughput table. The attended campaign records exact submissions in `manifests/full_capacity_ledger.json` and `full_capacity_submission_<method>_b32_r1.json`; a nonzero Slurm exit alone does not prove OOM.
 
+The separate `capacity-r2` snapshot also permits `--method recycling --batch-size 16`, recorded in `full_capacity_ledger_b16.json`. Its canonical engine is `source-r16`; the measured execution modules are byte-identical to `source-r15`. A complete capacity diagnostic still does not become a performance measurement.
+
 `offload_reference.sbatch CAMPAIGN REFERENCE_SOURCE CANONICAL_SOURCE` runs the separate FP32 decoder-weight reference. Reserve one A6000 and sufficient host memory; the wrapper records job resources and runs an actual four-CPU Slurm step. Start with `--calibrate --batch-size 2 --methods vispec eagle --offload-layers 24 25 26 27`, then independently build/replay its proof with the verifier from that same frozen reference snapshot. Later references require `--calibration-proof` and matching source, hardware, method group and layer policy. New method groups need their own complete calibration. Record the exact command, source archive, requested environment, job ID and attempt before retrying. Diagnostic reference OOMs and production BF16 capacity OOMs are different outcomes.
+
+`memory_diagnostic.sbatch CAMPAIGN CANONICAL_SOURCE` reserves additional host memory for the unchanged canonical observer, using an actual four-CPU Slurm step within a larger job allocation. The campaign's `memory-wrapper-r1` retry reserves eight job CPUs and 32 GiB host memory. Any allocator environment override is explicit in the submission record. This resource recovery does not change the measured engine or approve a correctness gate.
 
 ## Monitor and recover
 
 ```bash
-python3 "$campaign/source/full_batch runs/tools/monitor_slurm.py" "$campaign"
+python3 "$monitor_source/full_batch runs/tools/monitor_slurm.py" "$campaign"
 tail -n 30 "$campaign/logs/JOB_ID.out"
 scontrol show job JOB_ID
 ```
+
+Use the reviewed current monitoring source, recorded separately from the frozen inference snapshots. It writes a new `manifests/slurm-accounting-*.json` per poll, with exact job membership, input hashes, commands and scheduler responses. It leaves submission manifests and ledgers byte-identical so existing evidence bindings remain valid. Older monitoring versions rewrote ledger/submission files and must not be used on a campaign whose evidence is frozen.
 
 Poll approximately every five minutes during an attended run. After reconnecting, inspect the ledger and `sacct` before submitting anything. An ambiguous submission intent blocks resubmission until reconciled. Retrying a terminal failed/preempted cell uses the same immutable snapshot and output directory. Atomic completed cohorts are reused; an unfinished cohort reruns in full. Only cancel exact job IDs from this campaign.
 
