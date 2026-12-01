@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
   "kind": "campaign_progress_snapshot",
-  "asof_utc": "2026-12-01T16:33:32.128007+00:00",
+  "asof_utc": "2026-12-01T18:20:36.354889+00:00",
   "requested_batch_size": 1,
   "hardware": "NVIDIA RTX A6000",
   "performance_configuration_id": "febc7101e0f1e045",
@@ -25,7 +25,11 @@
       "slurm_job_id": "14201055",
       "slurm_state": "COMPLETED",
       "slurm_exit_code": "0:0",
-      "project_sha": "976c95d99bba292d0684c7725b4d6d4ea64b3f2e"
+      "project_sha": "976c95d99bba292d0684c7725b4d6d4ea64b3f2e",
+      "source": "results/batch_1/5a8ff73d85003be6/full/greedy",
+      "performance_eligible": true,
+      "full_performance_run_completed": true,
+      "coverage_row_status": "completed"
     },
     {
       "method": "vispec",
@@ -39,7 +43,11 @@
       "slurm_job_id": "14201056",
       "slurm_state": "COMPLETED",
       "slurm_exit_code": "0:0",
-      "project_sha": "976c95d99bba292d0684c7725b4d6d4ea64b3f2e"
+      "project_sha": "976c95d99bba292d0684c7725b4d6d4ea64b3f2e",
+      "source": "results/batch_1/5a8ff73d85003be6/full/vispec",
+      "performance_eligible": true,
+      "full_performance_run_completed": true,
+      "coverage_row_status": "completed"
     },
     {
       "method": "eagle",
@@ -53,7 +61,11 @@
       "slurm_job_id": "14201057",
       "slurm_state": "COMPLETED",
       "slurm_exit_code": "0:0",
-      "project_sha": "976c95d99bba292d0684c7725b4d6d4ea64b3f2e"
+      "project_sha": "976c95d99bba292d0684c7725b4d6d4ea64b3f2e",
+      "source": "results/batch_1/5a8ff73d85003be6/full/eagle",
+      "performance_eligible": true,
+      "full_performance_run_completed": true,
+      "coverage_row_status": "completed"
     },
     {
       "method": "eagle2",
@@ -67,7 +79,11 @@
       "slurm_job_id": "14201631",
       "slurm_state": "COMPLETED",
       "slurm_exit_code": "0:0",
-      "project_sha": "b78dd487805a55f97d3b507caf13724b4887cccf"
+      "project_sha": "b78dd487805a55f97d3b507caf13724b4887cccf",
+      "source": "results/batch_1/892fd57d7a4c0cd2/full/eagle2",
+      "performance_eligible": true,
+      "full_performance_run_completed": true,
+      "coverage_row_status": "completed"
     },
     {
       "method": "eagle3",
@@ -81,7 +97,11 @@
       "slurm_job_id": "14202635",
       "slurm_state": "COMPLETED",
       "slurm_exit_code": "0:0",
-      "project_sha": "b78dd487805a55f97d3b507caf13724b4887cccf"
+      "project_sha": "b78dd487805a55f97d3b507caf13724b4887cccf",
+      "source": "results/batch_1/892fd57d7a4c0cd2/full/eagle3",
+      "performance_eligible": true,
+      "full_performance_run_completed": true,
+      "coverage_row_status": "completed"
     },
     {
       "method": "medusa",
@@ -95,7 +115,11 @@
       "slurm_job_id": "14201639",
       "slurm_state": "COMPLETED",
       "slurm_exit_code": "0:0",
-      "project_sha": "b78dd487805a55f97d3b507caf13724b4887cccf"
+      "project_sha": "b78dd487805a55f97d3b507caf13724b4887cccf",
+      "source": "results/batch_1/892fd57d7a4c0cd2/full/medusa",
+      "performance_eligible": true,
+      "full_performance_run_completed": true,
+      "coverage_row_status": "completed"
     },
     {
       "method": "msd",
@@ -109,7 +133,11 @@
       "slurm_job_id": "14201640",
       "slurm_state": "COMPLETED",
       "slurm_exit_code": "0:0",
-      "project_sha": "b78dd487805a55f97d3b507caf13724b4887cccf"
+      "project_sha": "b78dd487805a55f97d3b507caf13724b4887cccf",
+      "source": "results/batch_1/892fd57d7a4c0cd2/full/msd",
+      "performance_eligible": true,
+      "full_performance_run_completed": true,
+      "coverage_row_status": "completed"
     },
     {
       "method": "lookahead",
@@ -163,7 +191,8 @@
           12
         ]
       },
-      "additional_performance_gate": "Content-bound independent full-workload ancestry replay is required before timing can enter the performance table."
+      "additional_performance_gate": "Content-bound independent full-workload ancestry replay is required before timing can enter the performance table.",
+      "coverage_row_status": "correctness_failure"
     },
     {
       "method": "recycling",
@@ -177,7 +206,11 @@
       "slurm_job_id": "14205113",
       "slurm_state": "COMPLETED",
       "slurm_exit_code": "0:0",
-      "project_sha": "b9d2b76099f123f6a1623f8d78d53fc312f8062b"
+      "project_sha": "b9d2b76099f123f6a1623f8d78d53fc312f8062b",
+      "source": "results/batch_1/fdb79e62ea78c449/full/recycling",
+      "performance_eligible": true,
+      "full_performance_run_completed": true,
+      "coverage_row_status": "completed"
     },
     {
       "method": "pld",
@@ -191,7 +224,11 @@
       "slurm_job_id": "14203588",
       "slurm_state": "COMPLETED",
       "slurm_exit_code": "0:0",
-      "project_sha": "b78dd487805a55f97d3b507caf13724b4887cccf"
+      "project_sha": "b78dd487805a55f97d3b507caf13724b4887cccf",
+      "source": "results/batch_1/892fd57d7a4c0cd2/full/pld",
+      "performance_eligible": true,
+      "full_performance_run_completed": true,
+      "coverage_row_status": "completed"
     },
     {
       "method": "sam",
@@ -205,19 +242,30 @@
       "slurm_job_id": "14203589",
       "slurm_state": "COMPLETED",
       "slurm_exit_code": "0:0",
-      "project_sha": "b78dd487805a55f97d3b507caf13724b4887cccf"
+      "project_sha": "b78dd487805a55f97d3b507caf13724b4887cccf",
+      "source": "results/batch_1/892fd57d7a4c0cd2/full/sam",
+      "performance_eligible": true,
+      "full_performance_run_completed": true,
+      "coverage_row_status": "completed"
     }
   ],
   "verified_results_snapshot": {
-    "path": "../campaigns/insomnia-20261130/verified-results-20261201T162919Z.json",
-    "sha256": "6beadc264889f9a1e8e4a42dc04ef7b17ca6f16c5970a1eab870447c748ad121"
-  },
-  "accounting_snapshot": {
-    "path": "manifests/full-job-accounting-snapshot-20261201T162400Z.json",
-    "sha256": "0720cd324130c4a00b61db3d496097a9ef23e91ddf747fc0b59b5b38134b3d4c"
+    "path": "../campaigns/insomnia-20261130/verified-results-20261201T175744Z.json",
+    "sha256": "94e5d20e151db9219054fa28fc7305dd2f071b70074df551b53f1e590360c9b6"
   },
   "campaign_scope": {
     "path": "../campaigns/insomnia-20261130/campaign-scope.json",
     "sha256": "16b5f1a6b5f2d97e688ccd9edbf14af5ae4dba567e678dde7d5bd2fcfc17504c"
-  }
+  },
+  "main_coverage_snapshot": {
+    "path": "../campaigns/insomnia-20261130/main-coverage-20261201T182036Z.json",
+    "sha256": "a612d4fa58ae384cc1ba1c6d555bfeb85e6952e9ed207ec5a02d031295030661"
+  },
+  "historical_accounting_snapshots": [
+    {
+      "path": "manifests/full-job-accounting-snapshot-20261201T162400Z.json",
+      "sha256": "0720cd324130c4a00b61db3d496097a9ef23e91ddf747fc0b59b5b38134b3d4c"
+    }
+  ],
+  "accounting_basis": "Terminal accounting is bound per cell by the immutable verified-results and main-coverage snapshots; prior aggregate accounting is preserved separately."
 }

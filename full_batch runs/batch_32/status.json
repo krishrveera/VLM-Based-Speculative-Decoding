@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
   "kind": "campaign_progress_snapshot",
-  "asof_utc": "2026-12-01T16:33:32.128007+00:00",
+  "asof_utc": "2026-12-01T18:20:36.354889+00:00",
   "requested_batch_size": 32,
   "hardware": "NVIDIA RTX A6000",
   "performance_configuration_id": "febc7101e0f1e045",
@@ -18,70 +18,427 @@
       "split": "test",
       "stage": "full",
       "batch_size": 32,
-      "status": "blocked",
-      "reason": "Full performance awaits a complete numerical reference at the requested batch. Resident FP32 references exceeded A6000 memory; a separately calibrated weight-offload reference is being developed.",
+      "status": "OOM",
+      "reason": "Independently verified OOM on this method's exact BF16 full-test workload; separate diagnostic only. The full performance cell remains unrun; smoke/testmini correctness prerequisites are not approved by this capacity result.",
       "performance_eligible": false,
-      "full_workload_attempted": false
+      "full_workload_attempted": true,
+      "capacity_only": true,
+      "full_performance_run_completed": false,
+      "full_capacity_evidence": {
+        "proof": {
+          "path": "results/analysis/full_capacity/greedy/batch_32.json",
+          "sha256": "705fc7d47e6229968f3f028977fdf7a00eab639b6c489e43efe1806e5a4f290a",
+          "bytes": 11652
+        },
+        "verified": true,
+        "scope": "full_workload_capacity_diagnostic",
+        "performance_eligible": false,
+        "correctness_validated": false,
+        "job_id": "14215737",
+        "workload_phase": "workload",
+        "failure_phase": "prefill",
+        "input_shape": [
+          32,
+          1279
+        ],
+        "completed_questions": 96,
+        "completed_turns": 96,
+        "cuda_memory": {
+          "allocated_bytes": 33969487872,
+          "reserved_bytes": 37553700864,
+          "peak_allocated_bytes": 33969488896,
+          "peak_reserved_bytes": 38830866432
+        },
+        "error": "CUDA out of memory. Tried to allocate 26.07 GiB. GPU 0 has a total capacity of 47.40 GiB of which 12.10 GiB is free. Including non-PyTorch memory, this process has 35.29 GiB memory in use. Of the allocated memory 31.64 GiB is allocated by PyTorch, and 3.34 GiB is reserved by PyTorch but unallocated. If reserved but unallocated memory is large try setting PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True to avoid fragmentation.  See documentation for Memory Management  (https://pytorch.org/docs/stable/notes/cuda.html#environment-variables)",
+        "terminal_accounting": [
+          "14215737",
+          "FAILED",
+          "1:0",
+          "00:02:20",
+          "billing=4,cpu=4,gres/gpu:a6000=1,gres/gpu=1,mem=16G,node=1",
+          "2026-12-01T12:26:19"
+        ]
+      },
+      "previous_snapshots": [
+        {
+          "asof_utc": "2026-12-01T16:33:32.128007+00:00",
+          "method": "greedy",
+          "split": "test",
+          "stage": "full",
+          "batch_size": 32,
+          "status": "blocked",
+          "reason": "Full performance awaits a complete numerical reference at the requested batch. Resident FP32 references exceeded A6000 memory; a separately calibrated weight-offload reference is being developed.",
+          "performance_eligible": false,
+          "full_workload_attempted": false
+        }
+      ],
+      "coverage_row_status": "OOM"
     },
     {
       "method": "vispec",
       "split": "test",
       "stage": "full",
       "batch_size": 32,
-      "status": "blocked",
-      "reason": "Full performance awaits a complete numerical reference at the requested batch. Resident FP32 references exceeded A6000 memory; a separately calibrated weight-offload reference is being developed.",
+      "status": "OOM",
+      "reason": "Independently verified OOM on this method's exact BF16 full-test workload; separate diagnostic only. The full performance cell remains unrun; smoke/testmini correctness prerequisites are not approved by this capacity result.",
       "performance_eligible": false,
-      "full_workload_attempted": false
+      "full_workload_attempted": true,
+      "capacity_only": true,
+      "full_performance_run_completed": false,
+      "full_capacity_evidence": {
+        "proof": {
+          "path": "results/analysis/full_capacity/vispec/batch_32.json",
+          "sha256": "1a2e987027c7d0aa4623785ab6b422def51dbe06c9593c493c8130930be25025",
+          "bytes": 11652
+        },
+        "verified": true,
+        "scope": "full_workload_capacity_diagnostic",
+        "performance_eligible": false,
+        "correctness_validated": false,
+        "job_id": "14215762",
+        "workload_phase": "workload",
+        "failure_phase": "prefill",
+        "input_shape": [
+          32,
+          1279
+        ],
+        "completed_questions": 96,
+        "completed_turns": 96,
+        "cuda_memory": {
+          "allocated_bytes": 35757907456,
+          "reserved_bytes": 39369834496,
+          "peak_allocated_bytes": 35757908480,
+          "peak_reserved_bytes": 40653291520
+        },
+        "error": "CUDA out of memory. Tried to allocate 26.07 GiB. GPU 0 has a total capacity of 47.40 GiB of which 10.41 GiB is free. Including non-PyTorch memory, this process has 36.98 GiB memory in use. Of the allocated memory 33.30 GiB is allocated by PyTorch, and 3.36 GiB is reserved by PyTorch but unallocated. If reserved but unallocated memory is large try setting PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True to avoid fragmentation.  See documentation for Memory Management  (https://pytorch.org/docs/stable/notes/cuda.html#environment-variables)",
+        "terminal_accounting": [
+          "14215762",
+          "FAILED",
+          "1:0",
+          "00:02:58",
+          "billing=4,cpu=4,gres/gpu:a6000=1,gres/gpu=1,mem=16G,node=1",
+          "2026-12-01T12:32:45"
+        ]
+      },
+      "previous_snapshots": [
+        {
+          "asof_utc": "2026-12-01T16:33:32.128007+00:00",
+          "method": "vispec",
+          "split": "test",
+          "stage": "full",
+          "batch_size": 32,
+          "status": "blocked",
+          "reason": "Full performance awaits a complete numerical reference at the requested batch. Resident FP32 references exceeded A6000 memory; a separately calibrated weight-offload reference is being developed.",
+          "performance_eligible": false,
+          "full_workload_attempted": false
+        }
+      ],
+      "coverage_row_status": "OOM"
     },
     {
       "method": "eagle",
       "split": "test",
       "stage": "full",
       "batch_size": 32,
-      "status": "blocked",
-      "reason": "Full performance awaits a complete numerical reference at the requested batch. Resident FP32 references exceeded A6000 memory; a separately calibrated weight-offload reference is being developed.",
+      "status": "OOM",
+      "reason": "Independently verified OOM on this method's exact BF16 full-test workload; separate diagnostic only. The full performance cell remains unrun; smoke/testmini correctness prerequisites are not approved by this capacity result.",
       "performance_eligible": false,
-      "full_workload_attempted": false
+      "full_workload_attempted": true,
+      "capacity_only": true,
+      "full_performance_run_completed": false,
+      "full_capacity_evidence": {
+        "proof": {
+          "path": "results/analysis/full_capacity/eagle/batch_32.json",
+          "sha256": "e46f3aeb4900c8265171c16f4b745765327f33af38cf132ec09842ede2571271",
+          "bytes": 11648
+        },
+        "verified": true,
+        "scope": "full_workload_capacity_diagnostic",
+        "performance_eligible": false,
+        "correctness_validated": false,
+        "job_id": "14215763",
+        "workload_phase": "workload",
+        "failure_phase": "prefill",
+        "input_shape": [
+          32,
+          1279
+        ],
+        "completed_questions": 96,
+        "completed_turns": 96,
+        "cuda_memory": {
+          "allocated_bytes": 35582283264,
+          "reserved_bytes": 39183187968,
+          "peak_allocated_bytes": 35582284288,
+          "peak_reserved_bytes": 40464547840
+        },
+        "error": "CUDA out of memory. Tried to allocate 26.07 GiB. GPU 0 has a total capacity of 47.40 GiB of which 10.58 GiB is free. Including non-PyTorch memory, this process has 36.81 GiB memory in use. Of the allocated memory 33.14 GiB is allocated by PyTorch, and 3.35 GiB is reserved by PyTorch but unallocated. If reserved but unallocated memory is large try setting PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True to avoid fragmentation.  See documentation for Memory Management  (https://pytorch.org/docs/stable/notes/cuda.html#environment-variables)",
+        "terminal_accounting": [
+          "14215763",
+          "FAILED",
+          "1:0",
+          "00:02:48",
+          "billing=4,cpu=4,gres/gpu:a6000=1,gres/gpu=1,mem=16G,node=1",
+          "2026-12-01T12:33:49"
+        ]
+      },
+      "previous_snapshots": [
+        {
+          "asof_utc": "2026-12-01T16:33:32.128007+00:00",
+          "method": "eagle",
+          "split": "test",
+          "stage": "full",
+          "batch_size": 32,
+          "status": "blocked",
+          "reason": "Full performance awaits a complete numerical reference at the requested batch. Resident FP32 references exceeded A6000 memory; a separately calibrated weight-offload reference is being developed.",
+          "performance_eligible": false,
+          "full_workload_attempted": false
+        }
+      ],
+      "coverage_row_status": "OOM"
     },
     {
       "method": "eagle2",
       "split": "test",
       "stage": "full",
       "batch_size": 32,
-      "status": "blocked",
-      "reason": "Full performance awaits a complete numerical reference at the requested batch. Resident FP32 references exceeded A6000 memory; a separately calibrated weight-offload reference is being developed.",
+      "status": "OOM",
+      "reason": "Independently verified OOM on this method's exact BF16 full-test workload; separate diagnostic only. The full performance cell remains unrun; smoke/testmini correctness prerequisites are not approved by this capacity result.",
       "performance_eligible": false,
-      "full_workload_attempted": false
+      "full_workload_attempted": true,
+      "capacity_only": true,
+      "full_performance_run_completed": false,
+      "full_capacity_evidence": {
+        "proof": {
+          "path": "results/analysis/full_capacity/eagle2/batch_32.json",
+          "sha256": "1b50d29aafd7d2962a5fac60ba2c40834899052b83fc6c60453e26195051588e",
+          "bytes": 11652
+        },
+        "verified": true,
+        "scope": "full_workload_capacity_diagnostic",
+        "performance_eligible": false,
+        "correctness_validated": false,
+        "job_id": "14215764",
+        "workload_phase": "workload",
+        "failure_phase": "prefill",
+        "input_shape": [
+          32,
+          1279
+        ],
+        "completed_questions": 96,
+        "completed_turns": 96,
+        "cuda_memory": {
+          "allocated_bytes": 35582283264,
+          "reserved_bytes": 39183187968,
+          "peak_allocated_bytes": 35582284288,
+          "peak_reserved_bytes": 40460353536
+        },
+        "error": "CUDA out of memory. Tried to allocate 26.07 GiB. GPU 0 has a total capacity of 47.40 GiB of which 10.58 GiB is free. Including non-PyTorch memory, this process has 36.81 GiB memory in use. Of the allocated memory 33.14 GiB is allocated by PyTorch, and 3.35 GiB is reserved by PyTorch but unallocated. If reserved but unallocated memory is large try setting PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True to avoid fragmentation.  See documentation for Memory Management  (https://pytorch.org/docs/stable/notes/cuda.html#environment-variables)",
+        "terminal_accounting": [
+          "14215764",
+          "FAILED",
+          "1:0",
+          "00:02:39",
+          "billing=4,cpu=4,gres/gpu:a6000=1,gres/gpu=1,mem=16G,node=1",
+          "2026-12-01T12:36:36"
+        ]
+      },
+      "previous_snapshots": [
+        {
+          "asof_utc": "2026-12-01T16:33:32.128007+00:00",
+          "method": "eagle2",
+          "split": "test",
+          "stage": "full",
+          "batch_size": 32,
+          "status": "blocked",
+          "reason": "Full performance awaits a complete numerical reference at the requested batch. Resident FP32 references exceeded A6000 memory; a separately calibrated weight-offload reference is being developed.",
+          "performance_eligible": false,
+          "full_workload_attempted": false
+        }
+      ],
+      "coverage_row_status": "OOM"
     },
     {
       "method": "eagle3",
       "split": "test",
       "stage": "full",
       "batch_size": 32,
-      "status": "blocked",
-      "reason": "Full performance awaits a complete numerical reference at the requested batch. Resident FP32 references exceeded A6000 memory; a separately calibrated weight-offload reference is being developed.",
+      "status": "OOM",
+      "reason": "Independently verified OOM on this method's exact BF16 full-test workload; separate diagnostic only. The full performance cell remains unrun; smoke/testmini correctness prerequisites are not approved by this capacity result.",
       "performance_eligible": false,
-      "full_workload_attempted": false
+      "full_workload_attempted": true,
+      "capacity_only": true,
+      "full_performance_run_completed": false,
+      "full_capacity_evidence": {
+        "proof": {
+          "path": "results/analysis/full_capacity/eagle3/batch_32.json",
+          "sha256": "b68c22bd38e4314278ac8e0ab41c7667386f4e382369d790089fcd44446e2866",
+          "bytes": 11652
+        },
+        "verified": true,
+        "scope": "full_workload_capacity_diagnostic",
+        "performance_eligible": false,
+        "correctness_validated": false,
+        "job_id": "14215765",
+        "workload_phase": "workload",
+        "failure_phase": "prefill",
+        "input_shape": [
+          32,
+          1279
+        ],
+        "completed_questions": 96,
+        "completed_turns": 96,
+        "cuda_memory": {
+          "allocated_bytes": 34795417600,
+          "reserved_bytes": 38392561664,
+          "peak_allocated_bytes": 34795418624,
+          "peak_reserved_bytes": 39688601600
+        },
+        "error": "CUDA out of memory. Tried to allocate 26.07 GiB. GPU 0 has a total capacity of 47.40 GiB of which 11.32 GiB is free. Including non-PyTorch memory, this process has 36.07 GiB memory in use. Of the allocated memory 32.41 GiB is allocated by PyTorch, and 3.35 GiB is reserved by PyTorch but unallocated. If reserved but unallocated memory is large try setting PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True to avoid fragmentation.  See documentation for Memory Management  (https://pytorch.org/docs/stable/notes/cuda.html#environment-variables)",
+        "terminal_accounting": [
+          "14215765",
+          "FAILED",
+          "1:0",
+          "00:03:56",
+          "billing=4,cpu=4,gres/gpu:a6000=1,gres/gpu=1,mem=16G,node=1",
+          "2026-12-01T12:40:20"
+        ]
+      },
+      "previous_snapshots": [
+        {
+          "asof_utc": "2026-12-01T16:33:32.128007+00:00",
+          "method": "eagle3",
+          "split": "test",
+          "stage": "full",
+          "batch_size": 32,
+          "status": "blocked",
+          "reason": "Full performance awaits a complete numerical reference at the requested batch. Resident FP32 references exceeded A6000 memory; a separately calibrated weight-offload reference is being developed.",
+          "performance_eligible": false,
+          "full_workload_attempted": false
+        }
+      ],
+      "coverage_row_status": "OOM"
     },
     {
       "method": "medusa",
       "split": "test",
       "stage": "full",
       "batch_size": 32,
-      "status": "blocked",
-      "reason": "Full performance awaits a complete numerical reference at the requested batch. Resident FP32 references exceeded A6000 memory; a separately calibrated weight-offload reference is being developed.",
+      "status": "OOM",
+      "reason": "Independently verified OOM on this method's exact BF16 full-test workload; separate diagnostic only. The full performance cell remains unrun; smoke/testmini correctness prerequisites are not approved by this capacity result.",
       "performance_eligible": false,
-      "full_workload_attempted": false
+      "full_workload_attempted": true,
+      "capacity_only": true,
+      "full_performance_run_completed": false,
+      "full_capacity_evidence": {
+        "proof": {
+          "path": "results/analysis/full_capacity/medusa/batch_32.json",
+          "sha256": "3f143b0f064904aaa861fe7d9f69486481311491095410a39d893104646cb18a",
+          "bytes": 11652
+        },
+        "verified": true,
+        "scope": "full_workload_capacity_diagnostic",
+        "performance_eligible": false,
+        "correctness_validated": false,
+        "job_id": "14215766",
+        "workload_phase": "workload",
+        "failure_phase": "prefill",
+        "input_shape": [
+          32,
+          1279
+        ],
+        "completed_questions": 96,
+        "completed_turns": 96,
+        "cuda_memory": {
+          "allocated_bytes": 35137099776,
+          "reserved_bytes": 38726008832,
+          "peak_allocated_bytes": 35137100800,
+          "peak_reserved_bytes": 39994785792
+        },
+        "error": "CUDA out of memory. Tried to allocate 26.07 GiB. GPU 0 has a total capacity of 47.40 GiB of which 11.01 GiB is free. Including non-PyTorch memory, this process has 36.38 GiB memory in use. Of the allocated memory 32.72 GiB is allocated by PyTorch, and 3.34 GiB is reserved by PyTorch but unallocated. If reserved but unallocated memory is large try setting PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True to avoid fragmentation.  See documentation for Memory Management  (https://pytorch.org/docs/stable/notes/cuda.html#environment-variables)",
+        "terminal_accounting": [
+          "14215766",
+          "FAILED",
+          "1:0",
+          "00:03:09",
+          "billing=4,cpu=4,gres/gpu:a6000=1,gres/gpu=1,mem=16G,node=1",
+          "2026-12-01T12:43:49"
+        ]
+      },
+      "previous_snapshots": [
+        {
+          "asof_utc": "2026-12-01T16:33:32.128007+00:00",
+          "method": "medusa",
+          "split": "test",
+          "stage": "full",
+          "batch_size": 32,
+          "status": "blocked",
+          "reason": "Full performance awaits a complete numerical reference at the requested batch. Resident FP32 references exceeded A6000 memory; a separately calibrated weight-offload reference is being developed.",
+          "performance_eligible": false,
+          "full_workload_attempted": false
+        }
+      ],
+      "coverage_row_status": "OOM"
     },
     {
       "method": "msd",
       "split": "test",
       "stage": "full",
       "batch_size": 32,
-      "status": "blocked",
-      "reason": "Full performance awaits a complete numerical reference at the requested batch. Resident FP32 references exceeded A6000 memory; a separately calibrated weight-offload reference is being developed.",
+      "status": "OOM",
+      "reason": "Independently verified OOM on this method's exact BF16 full-test workload; separate diagnostic only. The full performance cell remains unrun; smoke/testmini correctness prerequisites are not approved by this capacity result.",
       "performance_eligible": false,
-      "full_workload_attempted": false
+      "full_workload_attempted": true,
+      "capacity_only": true,
+      "full_performance_run_completed": false,
+      "full_capacity_evidence": {
+        "proof": {
+          "path": "results/analysis/full_capacity/msd/batch_32.json",
+          "sha256": "e25a8f8b555c1604566959f7e5e93ad5489c541eec70a45d36c28d9e2a9be44c",
+          "bytes": 11640
+        },
+        "verified": true,
+        "scope": "full_workload_capacity_diagnostic",
+        "performance_eligible": false,
+        "correctness_validated": false,
+        "job_id": "14215767",
+        "workload_phase": "workload",
+        "failure_phase": "prefill",
+        "input_shape": [
+          32,
+          1279
+        ],
+        "completed_questions": 96,
+        "completed_turns": 96,
+        "cuda_memory": {
+          "allocated_bytes": 35580203008,
+          "reserved_bytes": 39181090816,
+          "peak_allocated_bytes": 35580204032,
+          "peak_reserved_bytes": 40458256384
+        },
+        "error": "CUDA out of memory. Tried to allocate 26.07 GiB. GPU 0 has a total capacity of 47.40 GiB of which 10.59 GiB is free. Including non-PyTorch memory, this process has 36.81 GiB memory in use. Of the allocated memory 33.14 GiB is allocated by PyTorch, and 3.35 GiB is reserved by PyTorch but unallocated. If reserved but unallocated memory is large try setting PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True to avoid fragmentation.  See documentation for Memory Management  (https://pytorch.org/docs/stable/notes/cuda.html#environment-variables)",
+        "terminal_accounting": [
+          "14215767",
+          "FAILED",
+          "1:0",
+          "00:03:12",
+          "billing=4,cpu=4,gres/gpu:a6000=1,gres/gpu=1,mem=16G,node=1",
+          "2026-12-01T12:43:52"
+        ]
+      },
+      "previous_snapshots": [
+        {
+          "asof_utc": "2026-12-01T16:33:32.128007+00:00",
+          "method": "msd",
+          "split": "test",
+          "stage": "full",
+          "batch_size": 32,
+          "status": "blocked",
+          "reason": "Full performance awaits a complete numerical reference at the requested batch. Resident FP32 references exceeded A6000 memory; a separately calibrated weight-offload reference is being developed.",
+          "performance_eligible": false,
+          "full_workload_attempted": false
+        }
+      ],
+      "coverage_row_status": "OOM"
     },
     {
       "method": "lookahead",
@@ -92,49 +449,210 @@
       "reason": "Larger full workloads held after content-bound ancestry failures at B1/B2/B4 and conditional reproduction in the pinned upstream verifier. Released algorithm is preserved; this is not an observed failure at this unrun batch.",
       "performance_eligible": false,
       "evidence": "../campaigns/insomnia-20261130/lookahead-coverage-evidence-r15.json",
-      "additional_performance_gate": "Content-bound independent full-workload ancestry replay is required before timing can enter the performance table."
+      "additional_performance_gate": "Content-bound independent full-workload ancestry replay is required before timing can enter the performance table.",
+      "coverage_row_status": "blocked"
     },
     {
       "method": "recycling",
       "split": "test",
       "stage": "full",
       "batch_size": 32,
-      "status": "blocked",
-      "reason": "Full performance awaits a complete numerical reference at the requested batch. Resident FP32 references exceeded A6000 memory; a separately calibrated weight-offload reference is being developed.",
+      "status": "OOM",
+      "reason": "Independently verified OOM on this method's exact BF16 full-test workload; separate diagnostic only. The full performance cell remains unrun; smoke/testmini correctness prerequisites are not approved by this capacity result.",
       "performance_eligible": false,
-      "full_workload_attempted": false
+      "full_workload_attempted": true,
+      "capacity_only": true,
+      "full_performance_run_completed": false,
+      "full_capacity_evidence": {
+        "proof": {
+          "path": "results/analysis/full_capacity/recycling/batch_32.json",
+          "sha256": "4c7f50082649bca652a2dcc39691c1179426276374f4e9a50d24b3bea6a54945",
+          "bytes": 11664
+        },
+        "verified": true,
+        "scope": "full_workload_capacity_diagnostic",
+        "performance_eligible": false,
+        "correctness_validated": false,
+        "job_id": "14215770",
+        "workload_phase": "workload",
+        "failure_phase": "prefill",
+        "input_shape": [
+          32,
+          1279
+        ],
+        "completed_questions": 96,
+        "completed_turns": 96,
+        "cuda_memory": {
+          "allocated_bytes": 33969487872,
+          "reserved_bytes": 37591449600,
+          "peak_allocated_bytes": 33969488896,
+          "peak_reserved_bytes": 50361008128
+        },
+        "error": "CUDA out of memory. Tried to allocate 26.07 GiB. GPU 0 has a total capacity of 47.40 GiB of which 12.07 GiB is free. Including non-PyTorch memory, this process has 35.33 GiB memory in use. Of the allocated memory 31.64 GiB is allocated by PyTorch, and 3.37 GiB is reserved by PyTorch but unallocated. If reserved but unallocated memory is large try setting PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True to avoid fragmentation.  See documentation for Memory Management  (https://pytorch.org/docs/stable/notes/cuda.html#environment-variables)",
+        "terminal_accounting": [
+          "14215770",
+          "FAILED",
+          "1:0",
+          "00:02:34",
+          "billing=4,cpu=4,gres/gpu:a6000=1,gres/gpu=1,mem=16G,node=1",
+          "2026-12-01T12:50:06"
+        ]
+      },
+      "previous_snapshots": [
+        {
+          "asof_utc": "2026-12-01T16:33:32.128007+00:00",
+          "method": "recycling",
+          "split": "test",
+          "stage": "full",
+          "batch_size": 32,
+          "status": "blocked",
+          "reason": "Full performance awaits a complete numerical reference at the requested batch. Resident FP32 references exceeded A6000 memory; a separately calibrated weight-offload reference is being developed.",
+          "performance_eligible": false,
+          "full_workload_attempted": false
+        }
+      ],
+      "coverage_row_status": "OOM"
     },
     {
       "method": "pld",
       "split": "test",
       "stage": "full",
       "batch_size": 32,
-      "status": "blocked",
-      "reason": "Full performance awaits a complete numerical reference at the requested batch. Resident FP32 references exceeded A6000 memory; a separately calibrated weight-offload reference is being developed.",
+      "status": "OOM",
+      "reason": "Independently verified OOM on this method's exact BF16 full-test workload; separate diagnostic only. The full performance cell remains unrun; smoke/testmini correctness prerequisites are not approved by this capacity result.",
       "performance_eligible": false,
-      "full_workload_attempted": false
+      "full_workload_attempted": true,
+      "capacity_only": true,
+      "full_performance_run_completed": false,
+      "full_capacity_evidence": {
+        "proof": {
+          "path": "results/analysis/full_capacity/pld/batch_32.json",
+          "sha256": "8ff8e076b007c09c4bf640f4c517ffb635259ff2943102b7c2228f42b8d331b2",
+          "bytes": 11640
+        },
+        "verified": true,
+        "scope": "full_workload_capacity_diagnostic",
+        "performance_eligible": false,
+        "correctness_validated": false,
+        "job_id": "14215768",
+        "workload_phase": "workload",
+        "failure_phase": "prefill",
+        "input_shape": [
+          32,
+          1279
+        ],
+        "completed_questions": 96,
+        "completed_turns": 96,
+        "cuda_memory": {
+          "allocated_bytes": 33969487872,
+          "reserved_bytes": 37553700864,
+          "peak_allocated_bytes": 33969488896,
+          "peak_reserved_bytes": 38814089216
+        },
+        "error": "CUDA out of memory. Tried to allocate 26.07 GiB. GPU 0 has a total capacity of 47.40 GiB of which 12.10 GiB is free. Including non-PyTorch memory, this process has 35.29 GiB memory in use. Of the allocated memory 31.64 GiB is allocated by PyTorch, and 3.34 GiB is reserved by PyTorch but unallocated. If reserved but unallocated memory is large try setting PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True to avoid fragmentation.  See documentation for Memory Management  (https://pytorch.org/docs/stable/notes/cuda.html#environment-variables)",
+        "terminal_accounting": [
+          "14215768",
+          "FAILED",
+          "1:0",
+          "00:02:33",
+          "billing=4,cpu=4,gres/gpu:a6000=1,gres/gpu=1,mem=16G,node=1",
+          "2026-12-01T12:46:53"
+        ]
+      },
+      "previous_snapshots": [
+        {
+          "asof_utc": "2026-12-01T16:33:32.128007+00:00",
+          "method": "pld",
+          "split": "test",
+          "stage": "full",
+          "batch_size": 32,
+          "status": "blocked",
+          "reason": "Full performance awaits a complete numerical reference at the requested batch. Resident FP32 references exceeded A6000 memory; a separately calibrated weight-offload reference is being developed.",
+          "performance_eligible": false,
+          "full_workload_attempted": false
+        }
+      ],
+      "coverage_row_status": "OOM"
     },
     {
       "method": "sam",
       "split": "test",
       "stage": "full",
       "batch_size": 32,
-      "status": "blocked",
-      "reason": "Full performance awaits a complete numerical reference at the requested batch. Resident FP32 references exceeded A6000 memory; a separately calibrated weight-offload reference is being developed.",
+      "status": "OOM",
+      "reason": "Independently verified OOM on this method's exact BF16 full-test workload; separate diagnostic only. The full performance cell remains unrun; smoke/testmini correctness prerequisites are not approved by this capacity result.",
       "performance_eligible": false,
-      "full_workload_attempted": false
+      "full_workload_attempted": true,
+      "capacity_only": true,
+      "full_performance_run_completed": false,
+      "full_capacity_evidence": {
+        "proof": {
+          "path": "results/analysis/full_capacity/sam/batch_32.json",
+          "sha256": "6dd090768d6212f175fde827c40753b48e8308528ed50f05a3686d0c170172cc",
+          "bytes": 11640
+        },
+        "verified": true,
+        "scope": "full_workload_capacity_diagnostic",
+        "performance_eligible": false,
+        "correctness_validated": false,
+        "job_id": "14215769",
+        "workload_phase": "workload",
+        "failure_phase": "prefill",
+        "input_shape": [
+          32,
+          1279
+        ],
+        "completed_questions": 96,
+        "completed_turns": 96,
+        "cuda_memory": {
+          "allocated_bytes": 33969487872,
+          "reserved_bytes": 37553700864,
+          "peak_allocated_bytes": 33969488896,
+          "peak_reserved_bytes": 38807797760
+        },
+        "error": "CUDA out of memory. Tried to allocate 26.07 GiB. GPU 0 has a total capacity of 47.40 GiB of which 12.10 GiB is free. Including non-PyTorch memory, this process has 35.29 GiB memory in use. Of the allocated memory 31.64 GiB is allocated by PyTorch, and 3.34 GiB is reserved by PyTorch but unallocated. If reserved but unallocated memory is large try setting PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True to avoid fragmentation.  See documentation for Memory Management  (https://pytorch.org/docs/stable/notes/cuda.html#environment-variables)",
+        "terminal_accounting": [
+          "14215769",
+          "FAILED",
+          "1:0",
+          "00:02:35",
+          "billing=4,cpu=4,gres/gpu:a6000=1,gres/gpu=1,mem=16G,node=1",
+          "2026-12-01T12:46:55"
+        ]
+      },
+      "previous_snapshots": [
+        {
+          "asof_utc": "2026-12-01T16:33:32.128007+00:00",
+          "method": "sam",
+          "split": "test",
+          "stage": "full",
+          "batch_size": 32,
+          "status": "blocked",
+          "reason": "Full performance awaits a complete numerical reference at the requested batch. Resident FP32 references exceeded A6000 memory; a separately calibrated weight-offload reference is being developed.",
+          "performance_eligible": false,
+          "full_workload_attempted": false
+        }
+      ],
+      "coverage_row_status": "OOM"
     }
   ],
   "verified_results_snapshot": {
-    "path": "../campaigns/insomnia-20261130/verified-results-20261201T162919Z.json",
-    "sha256": "6beadc264889f9a1e8e4a42dc04ef7b17ca6f16c5970a1eab870447c748ad121"
-  },
-  "accounting_snapshot": {
-    "path": "manifests/full-job-accounting-snapshot-20261201T162400Z.json",
-    "sha256": "0720cd324130c4a00b61db3d496097a9ef23e91ddf747fc0b59b5b38134b3d4c"
+    "path": "../campaigns/insomnia-20261130/verified-results-20261201T175744Z.json",
+    "sha256": "94e5d20e151db9219054fa28fc7305dd2f071b70074df551b53f1e590360c9b6"
   },
   "campaign_scope": {
     "path": "../campaigns/insomnia-20261130/campaign-scope.json",
     "sha256": "16b5f1a6b5f2d97e688ccd9edbf14af5ae4dba567e678dde7d5bd2fcfc17504c"
-  }
+  },
+  "main_coverage_snapshot": {
+    "path": "../campaigns/insomnia-20261130/main-coverage-20261201T182036Z.json",
+    "sha256": "a612d4fa58ae384cc1ba1c6d555bfeb85e6952e9ed207ec5a02d031295030661"
+  },
+  "historical_accounting_snapshots": [
+    {
+      "path": "manifests/full-job-accounting-snapshot-20261201T162400Z.json",
+      "sha256": "0720cd324130c4a00b61db3d496097a9ef23e91ddf747fc0b59b5b38134b3d4c"
+    }
+  ],
+  "accounting_basis": "Terminal accounting is bound per cell by the immutable verified-results and main-coverage snapshots; prior aggregate accounting is preserved separately."
 }
