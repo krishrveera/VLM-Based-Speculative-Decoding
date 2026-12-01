@@ -45,7 +45,7 @@
       "reason": "Pending allocation replaced with smaller setup CPU-memory request"
     }
   ],
-  "completed_full_cells": 2,
+  "completed_full_cells": 3,
   "completed_gpu_pilot_cells": 12,
   "local_artifact_directory": "D:/SpecVLM-experiments/specvlm-20261130T072137Z",
   "pilot_attempts": [
@@ -395,9 +395,10 @@
       "method": "greedy",
       "batch_size": 2,
       "job_id": "14200564",
-      "status": "submitted",
-      "completion_claimed": false,
-      "source_sha": "976c95d99bba292d0684c7725b4d6d4ea64b3f2e"
+      "status": "completed_independently_verified",
+      "completion_claimed": true,
+      "source_sha": "976c95d99bba292d0684c7725b4d6d4ea64b3f2e",
+      "evidence": "verified-full-r10-b2.json"
     },
     {
       "method": "vispec",
@@ -420,9 +421,10 @@
   ],
   "main_hardware_decision": "Proceed on A6000 because live H100 queue estimate moved to roughly seven hours. H100 diagnostic jobs remain queued and hardware results stay separate.",
   "latest_verified_progress": {
-    "asof_utc": "2026-12-01T02:26:39.005019+00:00",
+    "asof_utc": "2026-12-01T02:40:21.131251+00:00",
     "full_evidence": "verified-full-r10-b2.json",
     "completed_full_methods_batch_2": [
+      "greedy",
       "vispec",
       "eagle"
     ],
@@ -452,7 +454,7 @@
       "questions": 600,
       "turns": 723
     },
-    "greedy_full_control": "running; no full-test speedups yet",
+    "greedy_full_control": "completed independently verified; matched full-test speedups available",
     "higher_batch_fp32_witnesses": {
       "4": [
         "greedy",
