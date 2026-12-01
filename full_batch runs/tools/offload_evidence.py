@@ -24,6 +24,21 @@ import numerical_evidence as ne
 POLICY = "decoder_offload_calibration_v1"
 SUCCESS = "completed_external_validation_required"
 METHODS = ("vispec", "eagle")
+# Frozen reference-offload-r1/r2 verifier pair, reviewed before adding the
+# separate B32 admission plumbing. Accept this exact tuple, never independent
+# per-file allowlists that could authorize an unreviewed mixed implementation.
+REVIEWED_VERIFIER_TUPLES = ({
+    "offload_evidence.py": "63c16539f55cc0288e3bf0a03e91304ab0fb1aa59017f81a2dee7da976aae03b",
+    "numerical_evidence.py": "dac1c2a6b13f5f724f3402b4f5cb5b1bee82cc6785bfc021b0af06019626b794",
+},)
+# Paired producer revisions: only checkout EOL differs within these two r2
+# representations. Do not accept the Cartesian product of per-file hashes.
+REVIEWED_PRODUCER_TUPLES = (
+    {"diagnose_offload.py": "626be27dedf2578591ade7e33b64bbe82312312ebb6ab86b8b8cc466db083a0c",
+     "offload_runtime.py": "360826fe076347fa5091871a0907c195baf30649effec2c1cc4f67841e76e037"},
+    {"diagnose_offload.py": "e8cf76b94656ff94e7ed0c03c32606a4d257065aefcbb852ef8006e6e9ea417f",
+     "offload_runtime.py": "3171fc48c0e0792350928f6bffde961cfbe93d54ec9a0cedcae942559f9df018"},
+)
 RESIDENT_ANCHORS = {
     "vispec": {"job_id": "14200183", "sha256": "1bb25e196c32e9c87a0bf62ac6846d1ab9f325bf055b56e08a6ad144b672e52b"},
     "eagle": {"job_id": "14200184", "sha256": "d304d2089a2d643f4dcf53e12ec97901c8ef9b56871077323aa1e6792044ef7f"},
@@ -56,6 +71,15 @@ def verifier_sources():
             for path in (Path(__file__), Path(ne.__file__))}
 
 
+def reviewed_producer_tuples():
+    raw = {name: Path(__file__).with_name(name).read_bytes() for name in REFERENCE_MODULES}
+    lf = {name: value.replace(b"\r\n", b"\n") for name, value in raw.items()}
+    crlf = {name: value.replace(b"\n", b"\r\n") for name, value in lf.items()}
+    return (*REVIEWED_PRODUCER_TUPLES,
+            *({name: hashlib.sha256(value).hexdigest() for name, value in variant.items()}
+              for variant in (raw, lf, crlf)))
+
+
 def _tensor(value, *, dtype=None, device=None, shape=None):
     require(isinstance(value, dict), "Missing tensor descriptor")
     dimensions, strides = value.get("shape"), value.get("stride")
@@ -85,9 +109,7 @@ def _weight_shapes():
 def _memory_policy(report):
     policy, sources = report["reference_memory_policy"], report["reference_sources"]
     require(set(sources) == REFERENCE_MODULES, "Missing or extra offload reference source modules")
-    for name, sha in sources.items():
-        require(sha in ne._source_eol_hashes(Path(__file__).with_name(name)),
-                f"Unreviewed offload source: {name}")
+    require(sources in reviewed_producer_tuples(), "Unreviewed offload source tuple")
     expected = {"schema_version": 1, "kind": "decoder_weight_cpu_offload_v1", "execution_device": "cuda:0",
                 "compute_dtype": "torch.float32", "offload_buffers": False,
                 "materialization": "complete_decoder_block", "decoder_layer_count": 28,
@@ -260,11 +282,15 @@ def _identity(report, method):
             "drafter_checkpoint": report["methods"][method]["checkpoint"]}
 
 
-def _signature(record):
+def _signature(record, audited=False):
     # Keep all output/history/trace fields, including proposals, accepted paths,
     # early retirement and projection audits. Only measurement and identity
     # fields differ legitimately when weight transfers are observed.
     result = {key: copy.deepcopy(value) for key, value in record.items() if key not in RECORD_MEASUREMENTS}
+    if audited:
+        # Callers must independently replay both observers and compare their
+        # semantic events before excluding this inherently run-specific ref.
+        result.pop("diagnostic_audit", None)
     for question in result["questions"]:
         for turn in question["turns"]:
             for name in TURN_TIMINGS:
@@ -297,7 +323,7 @@ def _short_matches_full(short, batched, serial):
                     "Short output differs from the full calibrated greedy prefix")
 
 
-def _records(run, report_path, root, policy, phase=None):
+def _records(run, report_path, root, policy, phase=None, group=None, producer_sources=None):
     plan, _ = ne._load(run["plan"], root, report_path.parent)
     require(("reference_memory_policy" in plan["identity"]) == (policy is not None)
             and plan["identity"].get("reference_memory_policy") == policy,
@@ -305,20 +331,33 @@ def _records(run, report_path, root, policy, phase=None):
     require(("reference_memory_phase" in plan["identity"]) == (phase is not None)
             and plan["identity"].get("reference_memory_phase") == phase,
             "RunStore identity does not bind the exact residency phase")
+    for key, expected in (("reference_calibration_group", group), ("reference_producer_sources", producer_sources)):
+        require((key in plan["identity"]) == (expected is not None) and plan["identity"].get(key) == expected,
+                f"RunStore identity does not bind {key}")
     return [ne._load(ref, root, report_path.parent)[0] for ref in run["records"]]
 
 
-def _replay(proof, root):
-    require(proof.get("schema_version") == 1 and proof.get("kind") == POLICY,
+def _replay(proof, root, *, methods=METHODS, anchors=None, kind=POLICY, group=None,
+            accepted_verifiers=None, audited_comparison=None):
+    anchors = RESIDENT_ANCHORS if anchors is None else anchors
+    require(proof.get("schema_version") == 1 and proof.get("kind") == kind,
             "Unknown offload calibration proof schema")
-    require(proof.get("verifier_sources") == verifier_sources(), "Offload verifier source binding differs")
+    current_verifiers = verifier_sources()
+    produced_verifiers = proof.get("verifier_sources")
+    allowed = (*REVIEWED_VERIFIER_TUPLES, current_verifiers) if accepted_verifiers is None else accepted_verifiers
+    require(produced_verifiers in allowed,
+            "Offload verifier source binding differs")
+    if accepted_verifiers is not None:
+        current_verifiers = accepted_verifiers[-1]
     report, path = ne._load(proof["calibration_report"], root)
     require(report.get("status") == SUCCESS and report.get("diagnostic_only") is True
             and report.get("certificate_eligible") is False and report.get("external_validation_required") is True,
             "Offloaded evidence is not explicitly quarantined from ordinary performance admission")
     require(report.get("requested_batch_size") == 2 and report.get("diagnostic_token_cap") == 1024
-            and report.get("methods_requested") == list(METHODS) and set(report["methods"]) == set(METHODS)
+            and report.get("methods_requested") == list(methods) and set(report["methods"]) == set(methods)
             and report.get("split") == "testmini", "Calibration must cover both methods at B2/full original smoke")
+    require(("calibration_group" in report) == (group is not None) and report.get("calibration_group") == group,
+            "Calibration belongs to a different producer/group policy")
     require(report.get("calibration_proof") is None, "Calibration cannot recursively rely on another offload proof")
     policy = _memory_policy(report)
     short, short_path = ne._load(report["short_calibration"], root, path.parent)
@@ -327,14 +366,14 @@ def _replay(proof, root):
     lifecycle_calls = _lifecycle(report["offload_checks"], policy)
     phases = [(_phase("short_offloaded", "greedy", "short", "offloaded"), short_calls)]
     refs = proof["resident_reports"]
-    require(isinstance(refs, dict) and set(refs) == set(METHODS), "Both archived resident calibration anchors are required")
+    require(isinstance(refs, dict) and set(refs) == set(methods), "Every archived resident calibration anchor is required")
     ordinary = {**report, "status": "completed"}  # local view only, never saved or returned as a certificate
     checked_runs, checked_records, target_calls, offloaded_calls = {}, 0, 0, short_calls
-    for method in METHODS:
-        anchor = RESIDENT_ANCHORS[method]
+    for method in methods:
+        anchor = anchors[method]
         require(refs[method].get("sha256") == anchor["sha256"], "Resident report is not the reviewed immutable calibration anchor")
         resident, resident_path = ne._load(refs[method], root)
-        require(resident.get("slurm_job_id") == anchor["job_id"] and resident.get("methods_requested") == [method]
+        require(resident.get("slurm_job_id") == anchor["job_id"] and method in resident.get("methods_requested", [])
                 and not any(key in resident for key in ("reference_memory_policy", "external_validation_required", "reference_sources")),
                 "Resident anchor is not the original resident diagnostic")
         identity = _identity(resident, method)
@@ -347,9 +386,13 @@ def _replay(proof, root):
         for label, run in _runs(report, method).items():
             run_method, run_label = label.rsplit("_", 1)
             phase = _phase(label, run_method, run_label, "offloaded" if run_label == "batch" else "resident")
-            actual = _records(run, path, root, policy, phase)
+            actual = _records(run, path, root, policy, phase, group, report["reference_sources"] if group else None)
             expected = _records(_runs(resident, method)[label], resident_path, root, None)
-            require([_signature(row) for row in actual] == [_signature(row) for row in expected],
+            audited = run_method in ne.AUDITED_METHODS
+            if audited:
+                require(audited_comparison is not None, "Audited calibration requires independent observer comparison")
+                audited_comparison(run, path, _runs(resident, method)[label], resident_path, root)
+            require([_signature(row, audited) for row in actual] == [_signature(row, audited) for row in expected],
                     f"Full resident/offloaded outputs, history, or target decisions differ: {label}")
             if label not in checked_runs:
                 checked_runs[label] = actual
@@ -368,12 +411,120 @@ def _replay(proof, root):
     _phase_proof(report["offload_checks"], policy, phases)
     _lifecycle(report["offload_checks"], policy, _unique_shapes(shapes))
     return {"classification": "calibrated_reference_only", "calibration_batch_size": 2,
-            "methods": ["greedy", *METHODS], "questions_per_path": 6, "turns_per_path": 9,
+            "produced_verifier_sources": produced_verifiers, "replayed_verifier_sources": current_verifiers,
+            "verifier_compatibility": "current" if produced_verifiers == current_verifiers else "reviewed_original_r1_r2",
+            "methods": ["greedy", *methods], "questions_per_path": 6, "turns_per_path": 9,
             "full_output_limit": 1024, "checked_runs": sorted(checked_runs), "checked_cohort_records": checked_records,
             "short_target_calls": short_calls, "full_target_calls": target_calls,
             "materialized_decoder_calls": offloaded_calls, "checked_residency_phases": len(phases),
             "residency_policy_sha256": ne._digest(policy), "larger_batch_admitted": False,
             "ordinary_certificate_eligible": False, "performance_eligible": False}
+
+
+def verify_offload_reference(report, report_path, root, identity, turns, cohorts, calibration_reference):
+    """Replay a full requested-B32 FP32 reference and its B2 calibration.
+
+    The ordinary numerical consumer must separately bind actual BF16 production
+    cohorts, independent HF oracles, and all its structural gates. This helper
+    returns evidence details and never changes or emits production status.
+    """
+    try:
+        proof, _ = ne._load(calibration_reference, Path(root).resolve())
+        if proof.get("kind") == "decoder_offload_method_group_calibration_v1":
+            from offload_methods_evidence import verify_offload_reference as verify_group_reference
+            return verify_group_reference(report, report_path, root, identity, turns, cohorts, calibration_reference)
+        return _verify_reference(report, report_path, root, identity, turns, cohorts, calibration_reference)
+    except (ValueError, KeyError, TypeError, OSError, IndexError, AttributeError, ImportError) as error:
+        return {"passed": False, "reasons": [str(error)], "details": {
+            "production_gates_still_required": True, "performance_eligible": False}}
+
+
+def _verify_reference(report, report_path, root, identity, turns, cohorts, calibration_reference,
+                      *, methods=METHODS, batches=(32,), replay=_replay, group=None):
+    try:
+        root, report_path = Path(root).resolve(), Path(report_path).resolve()
+        require(report_path.is_relative_to(root) and ne._json(report_path) == report,
+                "Offload reference differs from its bound report bytes")
+        size = identity.get("batch_size")
+        require(size in batches and identity.get("stage") == "smoke" and identity.get("method") in {"greedy", *methods},
+                "Offloaded numerical evidence is unsupported for this requested batch/method group")
+        require(report.get("status") == SUCCESS and report.get("diagnostic_only") is True
+                and report.get("certificate_eligible") is False and report.get("external_validation_required") is True,
+                "Offloaded reference lacks explicit quarantined status")
+        requested = report.get("methods_requested")
+        require(isinstance(requested, list) and requested and len(set(requested)) == len(requested)
+                and set(requested) <= set(methods) and set(report.get("methods", {})) == set(requested)
+                and (identity["method"] == "greedy" or identity["method"] in requested)
+                and report.get("requested_batch_size") == size and report.get("diagnostic_token_cap") == 1024
+                and report.get("split") == "testmini" and "short_calibration" not in report,
+                "Offloaded reference method/batch/full-length scope differs")
+        proof, proof_path = ne._load(calibration_reference, root)
+        declared, declared_path = ne._load(report["calibration_proof"], root)
+        require(declared_path == proof_path and declared == proof
+                and report["calibration_proof"].get("bytes") == proof_path.stat().st_size,
+                "Reference report and certificate do not bind the same calibration proof")
+        calibration_details = replay(proof, root)
+        calibration, _ = ne._load(proof["calibration_report"], root)
+        require(("calibration_group" in report) == (group is not None)
+                and report.get("calibration_group") == calibration.get("calibration_group") == group,
+                "Reference/calibration method group differs")
+        for key in ("reference_memory_policy", "reference_sources", "source_sha256", "processor_config",
+                    "config", "backend_flags", "dataset_sha256", "stop_ids", "pad_id",
+                    "attention_implementation", "repetition_penalty"):
+            require(report.get(key) == calibration.get(key), f"Calibrated B32 reference changed: {key}")
+        require(ne._pin(report["target"]) == ne._pin(calibration["target"]), "Calibrated B32 target changed")
+        for key in RUNTIME_KEYS:
+            require(report["environment"].get(key) == calibration["environment"].get(key),
+                    f"Calibrated B32 runtime/hardware changed: {key}")
+        for method in requested:
+            actual, original = report["methods"][method], calibration["methods"][method]
+            checkpoint_matches = (ne._pin(actual["checkpoint"]) == ne._pin(original["checkpoint"])) if method in ne.LEARNED else (
+                actual.get("checkpoint") is original.get("checkpoint") is None)
+            require(checkpoint_matches
+                    and actual.get("adapter") == original.get("adapter")
+                    and actual.get("drafter_parameter_dtypes") == original.get("drafter_parameter_dtypes")
+                    == (["torch.float32"] if method in ne.LEARNED else []),
+                    f"Calibrated B32 drafter changed: {method}")
+        policy = _memory_policy(report)
+        ordinary = {**report, "status": "completed"}  # local validation view; never persisted
+        # Replay the actual full workload, including requested-size tensor proof,
+        # exact own-serial/greedy comparisons, output limits and every raw hash.
+        for method in ("greedy", *requested):
+            scoped = {**identity, "method": method, "drafter_checkpoint": None if method not in ne.LEARNED
+                      else ne._pin(report["methods"][method]["checkpoint"])}
+            ne._fp32(ordinary, report_path, root, scoped, turns, cohorts)
+        phases, shapes, records_checked, offloaded_calls, full_calls = [], [], 0, 0, 0
+        seen = set()
+        for method in requested:
+            for label, run in _runs(report, method).items():
+                if label in seen:
+                    continue
+                seen.add(label)
+                run_method, run_label = label.rsplit("_", 1)
+                phase = _phase(label, run_method, run_label, "offloaded" if run_label == "batch" else "resident")
+                records = _records(run, report_path, root, policy, phase, group, report["reference_sources"] if group else None)
+                calls = sum(len(record["trace"]) for record in records)
+                phases.append((phase, calls))
+                full_calls += calls
+                records_checked += len(records)
+                if phase["mode"] == "offloaded":
+                    offloaded_calls += calls
+                    shapes.extend([*entry["input_shape"], 3584] for record in records for entry in record["trace"])
+        require(_lifecycle(report["offload_checks"], policy, _unique_shapes(shapes)) == offloaded_calls,
+                "B32 lifecycle does not cover every full target forward")
+        _phase_proof(report["offload_checks"], policy, phases)
+        return {"passed": True, "reasons": [], "details": {
+            "classification": "validated_offloaded_fp32_reference", "requested_batch_size": size,
+            "method": identity["method"], "completed_questions_per_path": len(turns),
+            "completed_turns_per_path": sum(turns.values()), "output_limit": 1024,
+            "checked_runs": sorted(seen), "checked_cohort_records": records_checked,
+            "full_target_calls": full_calls, "materialized_decoder_calls": offloaded_calls,
+            "checked_residency_phases": len(phases), "calibration_proof": ne._reference(proof_path, root),
+            "calibration_replay": calibration_details, "residency_policy_sha256": ne._digest(policy),
+            "production_gates_still_required": True, "performance_eligible": False}}
+    except (ValueError, KeyError, TypeError, OSError, IndexError, AttributeError) as error:
+        return {"passed": False, "reasons": [str(error)], "details": {
+            "production_gates_still_required": True, "performance_eligible": False}}
 
 
 def verify_offload_calibration(proof_path, evidence_root):

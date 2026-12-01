@@ -2,6 +2,7 @@
 import copy
 import json
 from pathlib import Path
+import tempfile
 
 import pytest
 
@@ -205,6 +206,255 @@ def mutate_report(root, certificate, mutate, role="fp32_smoke"):
     mutate(report)
     write(path, report)
     reference["sha256"] = ne._reference(path, root)["sha256"]
+
+
+@pytest.mark.parametrize("marker", ["reference_memory_policy", "reference_sources", "offload_checks",
+                                     "calibration_proof", "external_validation_required", "calibration_group",
+                                     "reference_calibration_group", "reference_producer_sources"])
+def test_offload_markers_require_explicit_certificate_proof(tmp_path, marker):
+    identity, validation, certificate = fixture_bundle(tmp_path, batch=32)
+    mutate_report(tmp_path, certificate, lambda report: report.update({marker: {"passed": True}}))
+    result = ne.verify_numerical_evidence(identity, validation, certificate, tmp_path)
+    assert not result["passed"] and "explicit calibrated-proof reference" in str(result)
+
+
+@pytest.mark.parametrize("method,batch", [("vispec", 2), ("vispec", 16), ("vispec", 64)])
+def test_offload_reference_scope_cannot_expand_implicitly(tmp_path, method, batch):
+    identity, validation, certificate = fixture_bundle(tmp_path, method=method, batch=batch)
+    mutate_report(tmp_path, certificate, lambda report: report.update(kind="decoder_offload_reference"))
+    result = ne.verify_numerical_evidence(identity, validation, certificate, tmp_path)
+    assert not result["passed"] and "only for B32" in str(result)
+
+
+@pytest.mark.parametrize("marker", ["reference_memory_phase", "reference_calibration_group", "reference_producer_sources"])
+def test_offload_plan_markers_cannot_be_hidden_by_relabeling_report(tmp_path, marker):
+    identity, validation, certificate = fixture_bundle(tmp_path, batch=32)
+    def mark_plan(report):
+        run = report["runs"]["greedy_batch"]
+        path = tmp_path / "fp32" / run["plan"]["path"]
+        plan = json.loads(path.read_text())
+        plan["identity"][marker] = {"mode": "offloaded"}
+        write(path, plan)
+        run["plan"] = ne._reference(path, tmp_path / "fp32")
+        # Keep record identities internally consistent so only the stripped
+        # residency metadata, not a stale outer digest, explains the rejection.
+        for reference in run["records"]:
+            raw_path = tmp_path / "fp32" / reference["path"]
+            record = json.loads(raw_path.read_text())
+            record["identity_hash"] = ne._digest(plan["identity"])
+            write(raw_path, record)
+            reference.update(ne._reference(raw_path, tmp_path / "fp32"))
+    mutate_report(tmp_path, certificate, mark_plan)
+    result = ne.verify_numerical_evidence(identity, validation, certificate, tmp_path)
+    assert not result["passed"] and "explicit calibrated-proof reference" in str(result)
+
+
+def test_offload_proof_cannot_relabel_an_ordinary_resident_report(tmp_path):
+    identity, validation, certificate = fixture_bundle(tmp_path, batch=32)
+    certificate["fp32_offload_calibration"] = ne._reference(write(tmp_path / "proof.json", {"passed": True}), tmp_path)
+    result = ne.verify_numerical_evidence(identity, validation, certificate, tmp_path)
+    assert not result["passed"] and "ordinary resident" in str(result)
+
+
+@pytest.mark.parametrize("marker", ["reference_memory_policy", "reference_memory_phase", "reference_calibration_group"])
+def test_reference_residency_fields_never_authorize_measured_offload(tmp_path, marker):
+    identity, validation, certificate = fixture_bundle(tmp_path, batch=32)
+    report, path = ne._load(certificate["fp32_smoke"], tmp_path)
+    # Even a resident reference cannot authorize changing measured residency.
+    with pytest.raises(ValueError, match="measured production residency"):
+        ne._fp32_certificate_reference(report, path, tmp_path, {**identity, marker: "unapproved"},
+                                        report["smoke_workload"]["expected_turns_by_question"],
+                                        report["smoke_workload"]["cohorts"], certificate)
+
+
+def test_offload_proof_path_is_explicitly_confined_before_replay(tmp_path):
+    identity, validation, certificate = fixture_bundle(tmp_path, batch=32)
+    mutate_report(tmp_path, certificate, lambda report: report.update(kind="decoder_offload_reference"))
+    certificate["fp32_offload_calibration"] = {"path": "../outside.json", "sha256": "a" * 64}
+    result = ne.verify_numerical_evidence(identity, validation, certificate, tmp_path)
+    assert not result["passed"] and "confined" in str(result)
+
+
+@pytest.mark.parametrize("method,batch", [("greedy", 1), ("vispec", 2), ("eagle", 32)])
+def test_ordinary_certificate_result_schema_remains_unchanged(tmp_path, method, batch):
+    identity, validation, certificate = fixture_bundle(tmp_path, method=method, batch=batch)
+    result = ne.verify_numerical_evidence(identity, validation, certificate, tmp_path)
+    expected = {"passed", "classification", "policy", "bitwise_equivalent", "token_difference_count",
+                "method_vs_greedy_difference_count", "certificate_sha256", "fp32_report_sha256",
+                "bf16_oracle_sha256", "fp32_oracle_sha256", "oracle_diagnostics",
+                "isolation_same_geometry_steps", "reasons"}
+    if batch > 2:
+        expected.add("workload_coverage")
+    assert result["passed"] and set(result) == expected
+    assert "fp32_offload_calibration" not in certificate
+
+
+@pytest.fixture
+def offload_consumer_root():
+    # Keep nested synthetic calibration/report paths below Windows MAX_PATH.
+    parent = Path(__file__).resolve().parents[2] / "third_party"
+    parent.mkdir(exist_ok=True)
+    with tempfile.TemporaryDirectory(prefix="offload-consumer-", dir=parent) as directory:
+        yield Path(directory)
+
+
+def _refresh_offload_proof(bundle):
+    report = json.loads(bundle["report_path"].read_text())
+    report["calibration_proof"] = {**ne._reference(bundle["proof_path"], bundle["root"]),
+                                   "bytes": bundle["proof_path"].stat().st_size}
+    write(bundle["report_path"], report)
+    bundle["certificate"]["fp32_smoke"] = ne._reference(bundle["report_path"], bundle["root"])
+    bundle["certificate"]["fp32_offload_calibration"] = ne._reference(bundle["proof_path"], bundle["root"])
+
+
+@pytest.mark.parametrize("method", ["greedy", "vispec", "eagle"])
+def test_offloaded_b32_reference_requires_real_calibration_and_all_ordinary_gates(offload_consumer_root, monkeypatch, method):
+    from test_offload_evidence import reference_fixture
+    root = offload_consumer_root
+    bundle = reference_fixture(root, monkeypatch, method)
+    before = copy.deepcopy((bundle["identity"], bundle["validation"], bundle["certificate"]))
+    bytes_before = {path: path.read_bytes() for path in (bundle["report_path"], bundle["proof_path"])}
+    result = ne.verify_numerical_evidence(*before, root)
+    assert result["passed"] and result["token_difference_count"] == 1
+    evidence = result["fp32_reference_memory_evidence"]
+    assert evidence["raw_report_status"] == "completed_external_validation_required"
+    assert evidence["details"]["requested_batch_size"] == 32
+    assert evidence["details"]["completed_questions_per_path"] == 32
+    assert evidence["details"]["completed_turns_per_path"] == 35
+    assert not evidence["details"]["performance_eligible"]
+    assert evidence["measured_production_residency_unchanged"]
+    certificate = bundle["certificate"]
+    rebuilt = ne.build_certificate(bundle["identity"], bundle["validation"], root,
+        production_plan=root / certificate["production_plan"]["path"],
+        production_records=[root / ref["path"] for ref in certificate["production_records"]],
+        fp32_smoke=bundle["report_path"], bf16_oracles=[root / ref["path"] for ref in certificate["bf16_oracles"]],
+        fp32_oracles=[root / ref["path"] for ref in certificate["fp32_oracles"]],
+        fp32_offload_calibration=bundle["proof_path"])
+    assert rebuilt == certificate
+    assert (bundle["identity"], bundle["validation"], bundle["certificate"]) == before
+    assert all(path.read_bytes() == value for path, value in bytes_before.items())
+
+
+@pytest.mark.parametrize("change,reason", [("tokens", "FP32 method equality"),
+                                            ("geometry", "Trace"), ("oracle", "HF batch parity")])
+def test_offload_calibration_cannot_waive_existing_raw_checks(offload_consumer_root, monkeypatch, change, reason):
+    from test_offload_evidence import reference_fixture
+    bundle = reference_fixture(offload_consumer_root, monkeypatch)
+    root, certificate = bundle["root"], bundle["certificate"]
+    if change == "oracle":
+        mutate_report(root, certificate,
+                      lambda report: report["runs"]["hf_batch"]["requests"][0]["token_ids"].__setitem__(0, 42), "oracle")
+    else:
+        report = json.loads(bundle["report_path"].read_text())
+        ref = report["methods"]["vispec"]["runs"]["batch"]["records"][0]
+        path = bundle["report_path"].parent / ref["path"]
+        record = json.loads(path.read_text())
+        if change == "tokens":
+            record["questions"][0]["turns"][0]["token_ids"][0] = 42
+        else:
+            record["trace"][0]["input_shape"][0] = 16
+        write(path, record)
+        ref.update(ne._reference(path, bundle["report_path"].parent))
+        write(bundle["report_path"], report)
+        certificate["fp32_smoke"] = ne._reference(bundle["report_path"], root)
+    result = ne.verify_numerical_evidence(bundle["identity"], bundle["validation"], certificate, root)
+    assert not result["passed"] and reason in str(result)
+
+
+def test_offload_cached_success_cannot_hide_rehashed_bad_calibration(offload_consumer_root, monkeypatch):
+    from test_offload_evidence import reference_fixture, mutate_short
+    bundle = reference_fixture(offload_consumer_root, monkeypatch)
+    mutate_short(bundle["root"], bundle["calibration_report_path"], bundle["proof_path"],
+                 lambda short: short["offloaded"]["runs"][0]["calls"][0]["logits"].update(sha256="e" * 64))
+    proof = json.loads(bundle["proof_path"].read_text())
+    proof["passed"] = True
+    write(bundle["proof_path"], proof)
+    _refresh_offload_proof(bundle)
+    result = ne.verify_numerical_evidence(bundle["identity"], bundle["validation"], bundle["certificate"], bundle["root"])
+    assert not result["passed"] and "differ bitwise" in str(result)
+
+
+def test_offload_certificate_must_name_the_report_bound_calibration_path(offload_consumer_root, monkeypatch):
+    import shutil
+    from test_offload_evidence import reference_fixture
+    bundle = reference_fixture(offload_consumer_root, monkeypatch)
+    other = bundle["root"] / "identical-proof-other-path.json"
+    shutil.copyfile(bundle["proof_path"], other)
+    bundle["certificate"]["fp32_offload_calibration"] = ne._reference(other, bundle["root"])
+    result = ne.verify_numerical_evidence(bundle["identity"], bundle["validation"], bundle["certificate"], bundle["root"])
+    assert not result["passed"] and "same calibration proof" in str(result)
+
+
+def test_offload_first3_calibration_cannot_authorize_another_method(offload_consumer_root, monkeypatch):
+    from test_offload_evidence import reference_fixture
+    bundle = reference_fixture(offload_consumer_root, monkeypatch, method="eagle2")
+    result = ne.verify_numerical_evidence(bundle["identity"], bundle["validation"], bundle["certificate"], bundle["root"])
+    assert not result["passed"] and "independent replay" in str(result)
+
+
+def test_offload_reviewed_original_verifier_pair_is_explicit_not_per_file(offload_consumer_root, monkeypatch):
+    import offload_evidence as oe
+    from test_offload_evidence import reference_fixture
+    bundle = reference_fixture(offload_consumer_root, monkeypatch)
+    proof = json.loads(bundle["proof_path"].read_text())
+    proof["verifier_sources"] = copy.deepcopy(oe.REVIEWED_VERIFIER_TUPLES[0])
+    write(bundle["proof_path"], proof)
+    _refresh_offload_proof(bundle)
+    result = ne.verify_numerical_evidence(bundle["identity"], bundle["validation"], bundle["certificate"], bundle["root"])
+    assert result["passed"]
+    assert result["fp32_reference_memory_evidence"]["details"]["calibration_replay"]["verifier_compatibility"] == "reviewed_original_r1_r2"
+    proof["verifier_sources"]["numerical_evidence.py"] = oe.verifier_sources()["numerical_evidence.py"]
+    write(bundle["proof_path"], proof)
+    _refresh_offload_proof(bundle)
+    result = ne.verify_numerical_evidence(bundle["identity"], bundle["validation"], bundle["certificate"], bundle["root"])
+    assert not result["passed"] and "source binding" in str(result)
+
+
+@pytest.mark.parametrize("group,method,batch", [
+    ("first3", "vispec", 32), ("eagle23", "eagle2", 32), ("eagle23", "eagle3", 32),
+    ("heads", "medusa", 32), ("heads", "msd", 32), ("lookup", "pld", 32), ("lookup", "sam", 32),
+    ("recycling", "recycling", 16), ("recycling", "recycling", 32),
+])
+def test_fresh_calibrated_method_groups_pass_all_consumer_checks(offload_consumer_root, monkeypatch, group, method, batch):
+    from test_offload_methods_evidence import group_fixture
+    import offload_methods_evidence as policy
+    bundle = group_fixture(offload_consumer_root, monkeypatch, group=group, method=method, batch=batch)
+    before = copy.deepcopy((bundle["identity"], bundle["validation"], bundle["certificate"]))
+    result = ne.verify_numerical_evidence(*before, bundle["root"])
+    assert result["passed"], result
+    details = result["fp32_reference_memory_evidence"]["details"]
+    assert details["requested_batch_size"] == batch
+    assert details["completed_questions_per_path"] == batch
+    assert details["completed_turns_per_path"] == batch + 3
+    calibration = details["calibration_replay"]
+    assert calibration["calibration_group"] == group
+    assert calibration["produced_verifier_sources"] == policy.verifier_sources(group)
+    assert calibration["replayed_verifier_sources"] == policy.verifier_sources(group)
+    assert (bundle["identity"], bundle["validation"], bundle["certificate"]) == before
+    assert not details["performance_eligible"]
+    if method == "recycling":
+        # Both the FP32 reference and the production-bound BF16 observer must
+        # survive their complete independent state/ancestry replay.
+        assert result["observer_evidence"]["passed"]
+        assert result["observer_evidence"]["bf16_method_report_sha256"]
+
+
+def test_fresh_group_calibration_does_not_expand_b16_consumer_scope(offload_consumer_root, monkeypatch):
+    from test_offload_methods_evidence import group_fixture
+    bundle = group_fixture(offload_consumer_root, monkeypatch, group="eagle23", method="eagle2", batch=16)
+    result = ne.verify_numerical_evidence(bundle["identity"], bundle["validation"], bundle["certificate"], bundle["root"])
+    assert not result["passed"] and "only for B32 methods or B16 Recycling" in str(result)
+
+
+def test_group_calibration_cannot_transfer_to_a_different_method_group(offload_consumer_root, monkeypatch):
+    from test_offload_methods_evidence import group_fixture
+    bundle = group_fixture(offload_consumer_root, monkeypatch, group="heads", method="medusa")
+    report = json.loads(bundle["report_path"].read_text())
+    report["calibration_group"] = "eagle23"
+    write(bundle["report_path"], report)
+    bundle["certificate"]["fp32_smoke"] = ne._reference(bundle["report_path"], bundle["root"])
+    result = ne.verify_numerical_evidence(bundle["identity"], bundle["validation"], bundle["certificate"], bundle["root"])
+    assert not result["passed"] and "independent replay" in str(result)
 
 
 @pytest.mark.parametrize("method,batch", [("greedy", 1), ("greedy", 2), ("vispec", 1), ("vispec", 2), ("eagle", 2)])

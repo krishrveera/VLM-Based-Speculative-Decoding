@@ -16,7 +16,8 @@ from test_qwen_batch import model, text_inputs
 
 
 def make_recycling_fixture(request_ids=("q0", "q1"), turn_counts=(1, 2), max_new_tokens=8,
-                           dtype=torch.float32, scope="recycling:batch:cohort_0000"):
+                           dtype=torch.float32, scope="recycling:batch:cohort_0000", early_by_request=None,
+                           prompt_prefix_by_request=None):
     """Real pinned-port lifecycle, synthetic deterministic target; no mock pass.
 
     Output depends on request ID, never its batch position. Even character sums
@@ -27,7 +28,8 @@ def make_recycling_fixture(request_ids=("q0", "q1"), turn_counts=(1, 2), max_new
     assert len(request_ids) == len(turn_counts)
     adapter, trace, questions = make_adapter(), [], []
     turns = {key: [] for key in request_ids}
-    early = {key: sum(map(ord, key)) % 2 == 0 for key in request_ids}
+    early = {key: (sum(map(ord, key)) % 2 == 0 if early_by_request is None else bool(early_by_request[key]))
+             for key in request_ids}
     def scores(key, tokens):
         result = -torch.arange(64, dtype=dtype).expand(len(tokens), 64).clone()
         result[:, 63] = 50
@@ -38,7 +40,8 @@ def make_recycling_fixture(request_ids=("q0", "q1"), turn_counts=(1, 2), max_new
         for turn in range(max(turn_counts)):
             ids = [key for key, count in zip(request_ids, turn_counts) if turn < count]
             adapter.reset()
-            prompts = {key: [40 + sum(map(ord, key)) % 14, 30 + turn] +
+            prompts = {key: (list(prompt_prefix_by_request[key]) if prompt_prefix_by_request is not None
+                             else [40 + sum(map(ord, key)) % 14]) + [30 + turn] +
                        ([1, 2, 3] if early[key] else [10, 11, 12, 13]) for key in ids}
             width = max(map(len, prompts.values()))
             input_ids = torch.tensor([[0] * (width - len(prompts[key])) + prompts[key] for key in ids])
@@ -154,6 +157,23 @@ def test_full_cap_fixture_exercises_actual_inherited_repetition_guard():
     row = record["questions"][0]["turns"][0]
     assert row["finish_reason"] == "upstream_recycling_repetition_guard"
     assert row["repetition_guard"]["generated_token_ids"] == row["token_ids"]
+
+
+@pytest.mark.parametrize("batch", [2, 16, 32])
+def test_offload_fixture_builds_a_real_replayed_requested_batch_certificate(tmp_path, batch):
+    import json
+    from offload_recycling_fixture import recycling_resident_fixture
+    result = recycling_resident_fixture(tmp_path, batch)
+    report = json.loads(result["report_path"].read_text())
+    expected = max(6, batch)
+    assert report["smoke_workload"]["expected_questions"] == expected
+    assert report["smoke_workload"]["expected_turns"] == expected + 3
+    assert report["methods"]["recycling"]["runs"]["batch"]["completed_questions"] == expected
+    assert result["certificate"]["method"] == "recycling"
+    assert result["certificate"]["batch_sizes"] == [batch]
+    # build_certificate, called by the helper, independently replayed every
+    # actual observer event and both precisions; no mocked pass is involved.
+    assert result["validation"]["early_request_retirement_observed"]
 
 
 def test_replays_actual_tiny_qwen_two_image_engine_trace(model):

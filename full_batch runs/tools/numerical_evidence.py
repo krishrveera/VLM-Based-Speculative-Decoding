@@ -9,6 +9,10 @@ must include complete content-bound observer sidecars and event journals. The
 BF16 observed outputs and method decisions must match the original production
 and singleton evidence exactly; observer timings never become performance data.
 References are {path: <relative to report_root>, sha256: <file-byte digest>}.
+For B32, and B16 Recycling, fp32_offload_calibration may explicitly bind a decoder-
+weight residency reference for its actually calibrated method group. Its quarantine status,
+full raw checks, and independent calibration/lifecycle replay remain mandatory;
+the measured BF16 production path is not offloaded or rewritten by this gate.
 Nested diagnostic references are relative to their report directory. All paths
 must resolve inside report_root. This is integrity/provenance checking, not a
 digital signature or a claim that arbitrary JSON cannot be fabricated.
@@ -46,6 +50,9 @@ INHERITED_GUARDS = {"pld": "upstream_pld_repetition_guard", "sam": "upstream_sam
                     "recycling": "upstream_recycling_repetition_guard"}
 AUDITED_METHODS = {"recycling", "lookahead"}
 BLOCKED_METHODS = {}
+OFFLOAD_REPORT_FIELDS = {"reference_memory_policy", "reference_sources", "offload_checks", "calibration_proof",
+                         "short_calibration", "external_validation_required", "certificate_eligible",
+                         "calibration_group", "reference_calibration_group", "reference_producer_sources"}
 LEGACY_FIELDS = (
     "token_differences", "same_path_method_vs_greedy_differences",
     "unexplained_method_vs_greedy_differences", "shared_decode_forward",
@@ -621,6 +628,48 @@ def _fp32(report, path, root, identity, turns, reference_cohorts):
     return inherited if method in INHERITED_GUARDS else None
 
 
+def _fp32_certificate_reference(report, path, root, identity, turns, cohorts, certificate):
+    """An explicitly calibrated residency witness must still pass every FP32 check.
+
+    Calibration is checked only here, never inside _fp32, because the independent
+    calibration verifier itself uses _fp32 to replay its original resident pair.
+    The persisted report stays quarantined; only this local view changes status.
+    """
+    marked = (bool(OFFLOAD_REPORT_FIELDS.intersection(report))
+              or report.get("kind") == "decoder_offload_reference"
+              or report.get("status") == "completed_external_validation_required")
+    # Also detect partially stripped metadata. Plans are independently hashed;
+    # their residency fields cannot silently become an ordinary resident witness.
+    runs = [report["runs"][name] for name in ("greedy_batch", "greedy_serial")]
+    if identity["method"] != "greedy":
+        runs.extend(report["methods"][identity["method"]]["runs"][name] for name in ("batch", "serial"))
+    for run in runs:
+        plan, _ = _load(run["plan"], root, path.parent)
+        marked = marked or any(key in plan["identity"] for key in (
+            "reference_memory_policy", "reference_memory_phase", "reference_calibration_group", "reference_producer_sources"))
+    reference = certificate.get("fp32_offload_calibration")
+    _require(not (OFFLOAD_REPORT_FIELDS | {"reference_memory_phase"}).intersection(identity),
+             "Reference offload must not alter the measured production residency identity")
+    if not marked:
+        _require(reference is None, "Offload calibration supplied for an ordinary resident FP32 report")
+        return _fp32(report, path, root, identity, turns, cohorts), None
+    _require((identity["batch_size"] == 32 and identity["method"] in SUPPORTED)
+             or (identity["batch_size"] == 16 and identity["method"] == "recycling"),
+             "Offloaded FP32 references are supported only for B32 methods or B16 Recycling with explicit calibration")
+    _require(reference is not None, "Offloaded FP32 evidence requires an explicit calibrated-proof reference")
+    # Resolve/rehash the explicit certificate reference before asking the pure
+    # verifier to replay both its original calibration and this larger witness.
+    _load(reference, root)
+    from offload_evidence import verify_offload_reference
+    checked = verify_offload_reference(report, path, root, identity, turns, cohorts, reference)
+    _require(checked.get("passed") is True,
+             "Offloaded FP32 reference failed independent replay: " + "; ".join(checked.get("reasons", [])))
+    inherited = _fp32({**report, "status": "completed"}, path, root, identity, turns, cohorts)
+    return inherited, {"calibration_reference": reference, "details": checked["details"],
+                       "raw_report_status": report.get("status"),
+                       "measured_production_residency_unchanged": True}
+
+
 def _execution_signature(records):
     fields = ("request_id", "turn_index", "token_ids", "new_tokens", "finish_reason", "text",
               "accepted_draft_tokens", "verification_rounds", "acceptance_lengths", "proposed_lengths",
@@ -849,7 +898,8 @@ def _verify(identity, validation, certificate, root):
     _require(differences == validation["token_differences"] and greedy_differences == validation["same_path_method_vs_greedy_differences"]
              and unexplained == validation["unexplained_method_vs_greedy_differences"], "Saved BF16 output differences do not match raw records")
     fp32, fp32_path = _load(certificate["fp32_smoke"], root)
-    fp32_inherited = _fp32(fp32, fp32_path, root, identity, turns, reference_cohorts)
+    fp32_inherited, offload_evidence = _fp32_certificate_reference(
+        fp32, fp32_path, root, identity, turns, reference_cohorts, certificate)
     if method in AUDITED_METHODS:
         observed_bf16, observed_path = _load(certificate["bf16_method_smoke"], root)
         _require(all(observed_bf16.get(key) == fp32.get(key) for key in ("stop_ids", "pad_id")),
@@ -888,6 +938,8 @@ def _verify(identity, validation, certificate, root):
     # rechecked by equality, and existing certificates must remain usable.
     if method in INHERITED_GUARDS:
         result["inherited_event_evidence"] = {"bf16_own_serial_vs_greedy": bf16_inherited, "fp32": fp32_inherited}
+    if offload_evidence is not None:
+        result["fp32_reference_memory_evidence"] = offload_evidence
     if method in AUDITED_METHODS:
         result["observer_evidence"] = {"passed": True, "bf16_method_report_sha256": certificate["bf16_method_smoke"]["sha256"],
                                        "observer_verifier_sha256": certificate["observer_verifier_sha256"],
@@ -909,13 +961,14 @@ def verify_numerical_evidence(identity, original_validation, certificate_path, r
         root = Path(report_root).resolve()
         certificate = certificate_path if isinstance(certificate_path, dict) else _json(Path(certificate_path))
         return _verify(identity, original_validation, certificate, root)
-    except (ValueError, KeyError, TypeError, IndexError, AttributeError, OSError) as error:
+    except (ValueError, KeyError, TypeError, IndexError, AttributeError, OSError, ImportError) as error:
         return {"passed": False, "classification": "unvalidated", "policy": POLICY,
                 "reasons": [f"{type(error).__name__}: {error}"]}
 
 
 def build_certificate(identity, original_validation, report_root, *, production_plan,
-                      production_records, fp32_smoke, bf16_oracles, fp32_oracles, bf16_method_smoke=None):
+                      production_records, fp32_smoke, bf16_oracles, fp32_oracles, bf16_method_smoke=None,
+                      fp32_offload_calibration=None):
     """Build deterministic references only after validating all existing evidence."""
     root = Path(report_root).resolve()
     certificate = {"schema_version": 1, "policy": POLICY, "method": identity["method"],
@@ -930,6 +983,8 @@ def build_certificate(identity, original_validation, report_root, *, production_
         _require(identity["method"] in AUDITED_METHODS, "BF16 observed-method reference is not supported for this method")
         certificate["bf16_method_smoke"] = _reference(bf16_method_smoke, root)
         certificate["observer_verifier_sha256"] = _observer_verifier_source(identity["method"])
+    if fp32_offload_calibration is not None:
+        certificate["fp32_offload_calibration"] = _reference(fp32_offload_calibration, root)
     result = verify_numerical_evidence(identity, original_validation, certificate, root)
     _require(result["passed"], "; ".join(result["reasons"]))
     return certificate

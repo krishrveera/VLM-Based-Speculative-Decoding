@@ -29,8 +29,7 @@ def descriptor(shape, dtype="torch.float32", device="cuda:0", label="fixture"):
 
 
 def policy_fixture():
-    sources = {name: hashlib.sha256(Path(oe.__file__).with_name(name).read_bytes()).hexdigest()
-               for name in oe.REFERENCE_MODULES}
+    sources = dict(oe.REVIEWED_PRODUCER_TUPLES[0])
     shapes = oe._weight_shapes()
     indices = [24, 25, 26, 27]
     resident = ["model.embed_tokens.weight", "model.norm.weight", "lm_head.weight", "visual.patch_embed.proj.weight"]
@@ -44,6 +43,14 @@ def policy_fixture():
               "cpu_backing_weights": {f"model.layers.{i}": {name: descriptor(shape, device="cpu", label=f"{i}:{name}")
                                       for name, shape in shapes.items()} for i in indices}}
     return policy, sources
+
+
+def test_reviewed_producer_files_cannot_be_mixed_across_eol_variants():
+    policy, sources = policy_fixture()
+    sources["offload_runtime.py"] = oe.REVIEWED_PRODUCER_TUPLES[1]["offload_runtime.py"]
+    policy["runtime_source_sha256"] = sources["offload_runtime.py"]
+    with pytest.raises(ValueError, match="Unreviewed offload source tuple"):
+        oe._memory_policy({"reference_sources": sources, "reference_memory_policy": policy})
 
 
 def lifecycle(policy, phases, shapes):
@@ -176,6 +183,84 @@ def mutate_short(root, report_path, proof_path, change):
         write(path, short)
         report["short_calibration"] = {**ne._reference(path, report_path.parent), "bytes": path.stat().st_size}
     mutate_report(root, report_path, proof_path, update)
+
+
+def reference_fixture(root, monkeypatch, method="vispec"):
+    """Real pure replay of synthetic B2+B32 manifests, for consumer integration."""
+    calibration_path, _, proof_path = fixture_bundle(root, monkeypatch)
+    original = ne._json(calibration_path)
+    identity, validation, certificate = fixtures.fixture_bundle(root / "b32", method=method, batch=32)
+    report_path = root / "b32" / certificate["fp32_smoke"]["path"]
+    report = ne._json(report_path)
+    if method == "greedy":
+        # The real driver always includes a speculative method plus greedy.
+        # Obtain independently validated synthetic ViSpec paths with identical
+        # config/data and copy their files into this diagnostic directory.
+        other_root = root / "b32-spec"
+        fixtures.fixture_bundle(other_root, method="vispec", batch=32)
+        other_path = other_root / "fp32/report.json"
+        other = ne._json(other_path)
+        report["methods"] = copy.deepcopy(other["methods"])
+        for run in report["methods"]["vispec"]["runs"].values():
+            for ref in [run["plan"], *run["records"]]:
+                # References may stay root-confined without copying raw files.
+                import shutil
+                source = other_path.parent / ref["path"]
+                destination = report_path.parent / "vispec-extra" / ref["path"]
+                destination.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copyfile(source, destination)
+                ref.update(ne._reference(destination, report_path.parent))
+    requested = list(report["methods"])
+    policy = copy.deepcopy(original["reference_memory_policy"])
+    report.update(status=oe.SUCCESS, methods_requested=requested, reference_memory_policy=policy,
+                  reference_sources=original["reference_sources"], certificate_eligible=False,
+                  external_validation_required=True, calibration_proof={**ne._reference(proof_path, root),
+                                                                       "bytes": proof_path.stat().st_size})
+    phases, shapes, seen = [], [], set()
+    for actual_method in requested:
+        for label, run in oe._runs(report, actual_method).items():
+            if label in seen:
+                continue
+            seen.add(label)
+            run_method, run_label = label.rsplit("_", 1)
+            phase = oe._phase(label, run_method, run_label, "offloaded" if run_label == "batch" else "resident")
+            plan_path = report_path.parent / run["plan"]["path"]
+            plan = ne._json(plan_path)
+            plan["identity"].update(reference_memory_policy=policy, reference_memory_phase=phase)
+            write(plan_path, plan)
+            run["plan"] = ne._reference(plan_path, report_path.parent)
+            calls = 0
+            for ref in run["records"]:
+                path = report_path.parent / ref["path"]
+                raw = ne._json(path)
+                raw["identity_hash"] = ne._digest(plan["identity"])
+                write(path, raw)
+                ref.update(ne._reference(path, report_path.parent))
+                calls += len(raw["trace"])
+                if phase["mode"] == "offloaded":
+                    shapes.extend([*row["input_shape"], 3584] for row in raw["trace"])
+            phases.append((phase, calls))
+    report["offload_checks"] = lifecycle(policy, phases, shapes)
+    write(report_path, report)
+    # The ordinary fixture's references were relative to b32/. Rebind only the
+    # outer certificate to the common campaign root; nested diagnostic refs
+    # remain relative to their own report directory.
+    for role in ("production_plan", "fp32_smoke"):
+        path = root / "b32" / certificate[role]["path"]
+        certificate[role] = ne._reference(path, root)
+    for role in ("production_records", "bf16_oracles", "fp32_oracles"):
+        certificate[role] = [ne._reference(root / "b32" / ref["path"], root) for ref in certificate[role]]
+    certificate["fp32_offload_calibration"] = ne._reference(proof_path, root)
+    return {"identity": identity, "validation": validation, "certificate": certificate,
+            "report_path": report_path, "proof_path": proof_path,
+            "calibration_report_path": calibration_path, "root": root}
+
+
+def check_reference(bundle):
+    report = ne._json(bundle["report_path"])
+    return oe.verify_offload_reference(report, bundle["report_path"], bundle["root"], bundle["identity"],
+            report["smoke_workload"]["expected_turns_by_question"], report["smoke_workload"]["cohorts"],
+            bundle["certificate"]["fp32_offload_calibration"])
 
 
 def test_complete_content_bound_replay_never_admits_performance(tmp_path, monkeypatch):
@@ -367,3 +452,48 @@ def test_pure_verifier_does_not_import_inference_packages():
     code = "import sys; import offload_evidence; assert not any(n in sys.modules for n in ('torch','transformers','accelerate'))"
     result = subprocess.run([sys.executable, "-c", code], cwd=Path(oe.__file__).parent, capture_output=True, text=True)
     assert result.returncode == 0, result.stderr
+
+
+@pytest.mark.parametrize("method", ["greedy", "vispec", "eagle"])
+def test_requested_b32_reference_requires_full_calibration_and_raw_replay(tmp_path, monkeypatch, method):
+    bundle = reference_fixture(tmp_path, monkeypatch, method)
+    result = check_reference(bundle)
+    assert result["passed"], result
+    assert result["details"]["completed_questions_per_path"] == 32
+    assert result["details"]["completed_turns_per_path"] == 35
+    assert result["details"]["production_gates_still_required"]
+    assert not result["details"]["performance_eligible"]
+
+
+@pytest.mark.parametrize("change,reason", [
+    (lambda r: r.update(status="completed"), "quarantined"),
+    (lambda r: r.update(requested_batch_size=16), "scope"),
+    (lambda r: r.update(max_new_tokens=16), "full-length"),
+    (lambda r: r.update(dataset_sha256="e" * 64), "dataset_sha256"),
+    (lambda r: r["environment"]["hardware"].update(name="H100"), "hardware"),
+    (lambda r: r["methods"]["vispec"]["checkpoint"].update(revision="e" * 40), "drafter"),
+    (lambda r: r["runs"]["greedy_batch"].update(completed_questions=2), "coverage"),
+    (lambda r: r["methods"]["vispec"]["runs"]["serial"]["records"].pop(), "indices"),
+    (lambda r: r["offload_checks"]["phases"][0].update(target_calls=1), "raw target forwards"),
+    (lambda r: r["calibration_proof"].update(sha256="e" * 64), "hash mismatch"),
+])
+def test_b32_reference_tampering_fails_closed(tmp_path, monkeypatch, change, reason):
+    bundle = reference_fixture(tmp_path, monkeypatch)
+    report = ne._json(bundle["report_path"])
+    change(report)
+    write(bundle["report_path"], report)
+    result = check_reference(bundle)
+    assert not result["passed"] and reason in " ".join(result["reasons"])
+
+
+def test_only_exact_reviewed_original_verifier_tuple_is_compatible(tmp_path, monkeypatch):
+    _, _, proof = fixture_bundle(tmp_path, monkeypatch)
+    value = ne._json(proof)
+    value["verifier_sources"] = copy.deepcopy(oe.REVIEWED_VERIFIER_TUPLES[0])
+    write(proof, value)
+    result = oe.verify_offload_calibration(proof, tmp_path)
+    assert result["passed"] and result["details"]["verifier_compatibility"] == "reviewed_original_r1_r2"
+    value["verifier_sources"]["numerical_evidence.py"] = "e" * 64
+    write(proof, value)
+    result = oe.verify_offload_calibration(proof, tmp_path)
+    assert not result["passed"] and "source binding" in " ".join(result["reasons"])
