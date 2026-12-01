@@ -208,7 +208,7 @@
     "limitations": "Full original smoke conversations now pass FP32 equality and scoped numerical verification for greedy, ViSpec, and EAGLE-1 on A6000. This does not establish completed 60-question pilots, 600-question full cells, other methods, larger batches, or H100 results.",
     "full_smoke_audit": {
       "path": "full_smoke_audit.json",
-      "sha256": "aefdb8b219b6246c789ef0b2b9f6e5469a24ee547977ce5f040a6de751f5e63d",
+      "sha256": "ec43169d903e8b853906a663524429dd5f16369212cf31eb4ab462e509d5d4b9",
       "methods": [
         "greedy",
         "vispec",
