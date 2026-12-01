@@ -1,0 +1,385 @@
+{
+  "schema_version": 1,
+  "kind": "lookahead_execution_block",
+  "created_at_utc": "2026-12-01T16:24:42.816968+00:00",
+  "method": "lookahead",
+  "diagnostic_only": true,
+  "blocked_batches": [
+    8,
+    16,
+    32,
+    64
+  ],
+  "execution_identity": {
+    "config": {
+      "schema_version": 1,
+      "target_model": "Qwen/Qwen2.5-VL-7B-Instruct",
+      "upstream_repository": "https://github.com/killthefullmoon/MMSpec.git",
+      "upstream_commit": "290486861eabd746075ca776adb66175636c1fc0",
+      "dtype": "bfloat16",
+      "temperature": 0,
+      "repetition_penalty": 1.0,
+      "max_new_tokens": 1024,
+      "min_pixels": 200704,
+      "max_pixels": 1003520,
+      "batch_sizes": [
+        1,
+        2,
+        4,
+        8,
+        16,
+        32,
+        64
+      ],
+      "methods": [
+        "greedy",
+        "vispec",
+        "eagle",
+        "eagle2",
+        "eagle3",
+        "medusa",
+        "msd",
+        "lookahead",
+        "recycling",
+        "pld",
+        "sam"
+      ],
+      "policy": "fixed_cohort_no_replacement",
+      "splits": {
+        "testmini": 60,
+        "test": 600
+      },
+      "timing_boundary": "processor_and_vision_through_output_detokenization",
+      "hardware": null,
+      "resource_limit": null
+    },
+    "environment": {
+      "python": "3.11.5",
+      "torch": "2.7.0+cu126",
+      "transformers": "4.51.3",
+      "cuda": "12.6",
+      "hardware": {
+        "name": "NVIDIA RTX A6000",
+        "memory_bytes": 50897289216,
+        "compute_capability": [
+          8,
+          6
+        ],
+        "driver": "575.57.08"
+      },
+      "cpu_threads": {
+        "torch_intraop": 4,
+        "torch_interop": 1,
+        "slurm_cpus_per_task": "4"
+      }
+    },
+    "model_revision": "cc594898137f460bfe9f0759e9844b3ce807cfb5",
+    "engine": "hf_qwen_ragged_cache_v2",
+    "source": {
+      "run_cell.py": "bf0009d23fee63eff64ab74d1e701948cc4edbb79f776bb213d277957ae61782",
+      "engine.py": "4725192501cbc09050e604210b86e7518ff868cd2d5af86e04f30adfbea2034e",
+      "core.py": "2a156241ce6fc87079f36a9cef7f3f5586f78e7fa2253fb82deaf35bd0561450",
+      "artifacts.py": "86d1f72b1a009a62206f77ca0afba58a094ffaf6885c931e0830e94a2df0eaf7",
+      "tree_engine.py": "9d170aa561ab5f6308a671389c78bebaaa444f34a949a03117f655518e62c977",
+      "drafter_adapter.py": "d667c13dccd445bbabdb385ce82d1d040b2a5008d591ce9f4cc1e2ceb5111fa3",
+      "medusa_adapter.py": "ac8d4a8660eab4fce677bbe5bc0a42f5b090a3930a881ae61bf316a16cb539cb",
+      "sam_adapter.py": "7ba7a392ff215b0126b1e82a2246aa56c014a9ee3cb00dcfb30f847c5aa540b1",
+      "eagle3_adapter.py": "46800d5c37091a2bac8864f6dd7c7e11dfed598c489cfa001cff92cead0685ee",
+      "msd_adapter.py": "ca1565a0d81d920ce237615d5825ddb6a570f2721817ebf954961ede3cac35ad",
+      "lookahead_adapter.py": "8f2bb9168c2419307fa0a61f94e6696fc340cb0e94159c9b7ffa9092426dc158",
+      "recycling_adapter.py": "7e7d5eeb905d05d10c20d7a9a728f34a59db61d428f62d48d7a8c284fd659528",
+      "target_forward.py": "64bae3c694936295a4676018b57d9bdde76603c5dc7bfd3040a2b15d4f8d1054",
+      "runtime.py": "0ec6cbd74f6ba1fe06faed7dfb61e55d2586522b67f335fe371a56dbff9a2f70"
+    },
+    "attention": "sdpa",
+    "prefill_logits_policy": "last_token_except_recycling",
+    "backend_flags": {
+      "float32_matmul_precision": "highest",
+      "deterministic_algorithms": false,
+      "cuda_matmul.allow_tf32": false,
+      "cuda_matmul.allow_bf16_reduced_precision_reduction": true,
+      "cuda_matmul.allow_fp16_reduced_precision_reduction": true,
+      "cuda_matmul.allow_fp16_accumulation": false,
+      "cudnn.allow_tf32": true,
+      "cudnn.deterministic": false,
+      "cudnn.benchmark": false,
+      "flash_sdp_enabled": true,
+      "mem_efficient_sdp_enabled": true,
+      "math_sdp_enabled": true,
+      "cudnn_sdp_enabled": true
+    },
+    "parameter_dtypes": [
+      "torch.bfloat16"
+    ]
+  },
+  "full_dataset_sha256": "92125389a997e21305b214ee58fad7809f4b8812b35731be77753f49324d5093",
+  "performance_configuration_id": "febc7101e0f1e045",
+  "lookahead_adapter_sha256": "8f2bb9168c2419307fa0a61f94e6696fc340cb0e94159c9b7ffa9092426dc158",
+  "upstream_revision": "290486861eabd746075ca776adb66175636c1fc0",
+  "failure_proofs": [
+    {
+      "batch_size": 1,
+      "cell": "results/batch_1/fdb79e62ea78c449/full/lookahead",
+      "proof": "results/analysis/lookahead_ancestry/fdb79e62ea78c449/batch_1/full.json",
+      "proof_sha256": "d8f6d3bc524d722d70e98ba6fd6bb69ebc312872a6f08860215da7458bc2b5d0"
+    },
+    {
+      "batch_size": 2,
+      "cell": "results/batch_2/fdb79e62ea78c449/full/lookahead",
+      "proof": "results/analysis/lookahead_ancestry/fdb79e62ea78c449/batch_2/full.json",
+      "proof_sha256": "26d5c3a9dbbc7add1769d8102dcba99c71348e43e84b4610b74ea413599cb10c"
+    },
+    {
+      "batch_size": 4,
+      "cell": "results/batch_4/fdb79e62ea78c449/full/lookahead",
+      "proof": "results/analysis/lookahead_ancestry/fdb79e62ea78c449/batch_4/full.json",
+      "proof_sha256": "696202fd42557503320bbd864bb7b5b44e479a9db2650f8a3d3eaedc16a8e8f1"
+    }
+  ],
+  "rows": [
+    {
+      "batch_size": 1,
+      "status": "correctness_failure",
+      "observed_full_run": true,
+      "raw_full_status": "completed",
+      "eligible_for_performance": false,
+      "tokens_per_second": null,
+      "reason": [
+        "Used storage-order node does not follow its actual tree ancestry"
+      ],
+      "proof": {
+        "batch_size": 1,
+        "cell": "results/batch_1/fdb79e62ea78c449/full/lookahead",
+        "proof": "results/analysis/lookahead_ancestry/fdb79e62ea78c449/batch_1/full.json",
+        "proof_sha256": "d8f6d3bc524d722d70e98ba6fd6bb69ebc312872a6f08860215da7458bc2b5d0"
+      },
+      "plan_sha256": "8475c98e2f72b501f2364724885dfb6fc61c1389c6df1f37bd29ec18445c1b4b",
+      "failure": {
+        "request_id": "mmspec_414",
+        "turn_index": 0,
+        "round_index": 475,
+        "offending_node": 12,
+        "used_path": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12
+        ],
+        "visible_ancestors": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          12
+        ],
+        "expected_ancestors": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12
+        ]
+      }
+    },
+    {
+      "batch_size": 2,
+      "status": "correctness_failure",
+      "observed_full_run": true,
+      "raw_full_status": "completed",
+      "eligible_for_performance": false,
+      "tokens_per_second": null,
+      "reason": [
+        "Used storage-order node does not follow its actual tree ancestry"
+      ],
+      "proof": {
+        "batch_size": 2,
+        "cell": "results/batch_2/fdb79e62ea78c449/full/lookahead",
+        "proof": "results/analysis/lookahead_ancestry/fdb79e62ea78c449/batch_2/full.json",
+        "proof_sha256": "26d5c3a9dbbc7add1769d8102dcba99c71348e43e84b4610b74ea413599cb10c"
+      },
+      "plan_sha256": "fc6894f61fc76e0a709edb65af67289a10deb858b6d4e9cc09cc5401162b66e1",
+      "failure": {
+        "request_id": "mmspec_418",
+        "turn_index": 0,
+        "round_index": 73,
+        "offending_node": 12,
+        "used_path": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          13,
+          14,
+          15,
+          16,
+          17,
+          18,
+          19
+        ],
+        "visible_ancestors": [
+          0,
+          1,
+          2,
+          3,
+          12
+        ],
+        "expected_ancestors": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12
+        ]
+      }
+    },
+    {
+      "batch_size": 4,
+      "status": "correctness_failure",
+      "observed_full_run": true,
+      "raw_full_status": "completed",
+      "eligible_for_performance": false,
+      "tokens_per_second": null,
+      "reason": [
+        "Used storage-order node does not follow its actual tree ancestry"
+      ],
+      "proof": {
+        "batch_size": 4,
+        "cell": "results/batch_4/fdb79e62ea78c449/full/lookahead",
+        "proof": "results/analysis/lookahead_ancestry/fdb79e62ea78c449/batch_4/full.json",
+        "proof_sha256": "696202fd42557503320bbd864bb7b5b44e479a9db2650f8a3d3eaedc16a8e8f1"
+      },
+      "plan_sha256": "c97b605ee8e01d4dd8db8b3fe5117022d7aaa3f9cb7035b64d788e687c5887fe",
+      "failure": {
+        "request_id": "mmspec_502",
+        "turn_index": 2,
+        "round_index": 214,
+        "offending_node": 11,
+        "used_path": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11
+        ],
+        "visible_ancestors": [
+          0,
+          1,
+          2,
+          3,
+          11
+        ],
+        "expected_ancestors": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11
+        ]
+      }
+    },
+    {
+      "batch_size": 8,
+      "status": "blocked",
+      "observed_full_run": false,
+      "raw_full_status": "unattempted",
+      "eligible_for_performance": false,
+      "tokens_per_second": null,
+      "reason": "Full workload intentionally withheld for the unchanged implementation after three bound ancestry failures and two conditional pinned-verifier reproductions; no measured failure is claimed at this batch size."
+    },
+    {
+      "batch_size": 16,
+      "status": "blocked",
+      "observed_full_run": false,
+      "raw_full_status": "unattempted",
+      "eligible_for_performance": false,
+      "tokens_per_second": null,
+      "reason": "Full workload intentionally withheld for the unchanged implementation after three bound ancestry failures and two conditional pinned-verifier reproductions; no measured failure is claimed at this batch size."
+    },
+    {
+      "batch_size": 32,
+      "status": "blocked",
+      "observed_full_run": false,
+      "raw_full_status": "unattempted",
+      "eligible_for_performance": false,
+      "tokens_per_second": null,
+      "reason": "Full workload intentionally withheld for the unchanged implementation after three bound ancestry failures and two conditional pinned-verifier reproductions; no measured failure is claimed at this batch size."
+    },
+    {
+      "batch_size": 64,
+      "status": "blocked",
+      "observed_full_run": false,
+      "raw_full_status": "unattempted",
+      "eligible_for_performance": false,
+      "tokens_per_second": null,
+      "reason": "Full workload intentionally withheld for the unchanged implementation after three bound ancestry failures and two conditional pinned-verifier reproductions; no measured failure is claimed at this batch size."
+    }
+  ],
+  "checker_sha256": "6061b2b75ac1ecf98e5359a1d1d9655727f086daa789f6686400682766f63ce6",
+  "generator_script_sha256": "3ff352a716b81717c40059a1f7a23faa682d9f57d3321006ab7fbc5f76e80c78",
+  "reproduction": {
+    "path": "full_batch runs/campaigns/insomnia-20261130/lookahead-upstream-verifier-repro.json",
+    "sha256": "257d45afae6c4e28d2d14c7bcbd54d488ec7138ed7f144c8f9e17641bf470cc8",
+    "script_path": "full_batch runs/campaigns/insomnia-20261130/lookahead-upstream-verifier-repro.py",
+    "script_sha256": "f0b8d82a8e182295bb69867950f8731002fea6f2bafafb2a370c22606e59ba7c",
+    "upstream_source_sha256": "55b5cb8b2d0b783d72ec24ca25cc6ea607ca5d139a4413587451b9cc6cc1ff69",
+    "conditional_cases": 2,
+    "independent_full_ancestry_failures": 3,
+    "scope": "Pinned upstream verification selects the same invalid storage-order path for the same proposal and argmax sequence.",
+    "limitation": "A separately executed upstream model/global-cache run reproduces these exact logits or proposals.",
+    "logits_origin": "synthetic CPU logits consistent with saved committed argmax tokens; original logits were not recorded"
+  }
+}

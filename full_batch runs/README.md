@@ -2,11 +2,11 @@
 
 This directory holds the new experiment. Historical measurements in `../mmspec_repro/` remain unchanged.
 
-Requested sizes: 2, 4, 8, 16, 32, 64. `batch_1/` holds fresh references for the new execution path. Each batch directory has its own machine-readable status; raw measurements must be associated with a hardware and configuration fingerprint.
+Active requested sizes: 2, 4, 8, 16, 32. The user retired batch 64 on 2026-12-01; its existing capacity evidence remains archived. `batch_1/` holds fresh references for the new execution path. Each batch directory has its own machine-readable status; raw measurements must be associated with a hardware and configuration fingerprint. The [campaign scope](campaigns/insomnia-20261130/campaign-scope.json) records this change without altering frozen execution configurations.
 
 ## Current state
 
-Greedy and all ten speculative methods have shared-target-forward implementations. Real 7B GPU runs are in progress, with completed full-test cells independently checked against their raw outputs, validation evidence, and terminal Slurm accounting. The complete 66-cell sweep and fresh batch-1 anchors are still in progress; the [verified campaign artifacts](campaigns/insomnia-20261130/) distinguish completed results from pending or blocked work. CPU tests exercise tiny random Qwen2.5-VL weights and the pinned upstream drafters separately from these measurements.
+Greedy and all ten speculative methods have shared-target-forward implementations. Real 7B GPU runs are in progress, with completed full-test cells independently checked against their raw outputs, validation evidence, and terminal Slurm accounting. The active 55-cell sweep and 11 fresh batch-1 anchors are still in progress; the [verified campaign artifacts](campaigns/insomnia-20261130/) distinguish completed results from pending or blocked work. Lookahead's completed batch-1, batch-2, and batch-4 workloads have independently verified tree-ancestry failures and are excluded from performance comparisons; larger Lookahead workloads are held under the released algorithm. CPU tests exercise tiny random Qwen2.5-VL weights and the pinned upstream drafters separately from these measurements.
 
 The authorized target is Columbia Insomnia through Ubuntu WSL, with the main campaign running on NVIDIA RTX A6000 GPUs. Independent cells run concurrently on separate GPUs. Execution state and retries are recorded in [campaign metadata](campaigns/insomnia-20261130/campaign.json). See [Insomnia instructions](slurm/README.md) and [implementation limits](IMPLEMENTATION.md).
 

@@ -167,6 +167,141 @@ def test_bound_lookahead_sibling_failure_is_a_correctness_failure(lookahead_camp
     assert _canonical_cell(build_performance_coverage(root), "lookahead")["status"] == "correctness_failure"
 
 
+def _lookahead_block_fixture(campaign):
+    import hashlib
+    from analyze import performance_family_identity
+    from test_lookahead_full_replay import BranchCache, turn, valid_proof
+    from lookahead_full_replay import AncestryFailure, replay_turn, reference
+    root, refs = campaign / "results", []
+    for size in (1, 2, 4):
+        cell = write_run(root, "lookahead", 2, size=size, cohorts=[["a"]] if size == 1 else None)
+        proof_path = valid_proof(cell, campaign)
+        path = cell / "cohort_0000.json"
+        record = json.loads(path.read_text())
+        bad = turn((10, 11, 12, 13, 99), (3,))
+        bad["request_id"] = record["questions"][0]["question_id"]
+        record["questions"][0]["turns"] = [bad]
+        atomic_json(path, record)
+        with pytest.raises(AncestryFailure) as raised:
+            replay_turn(BranchCache, [1, 2], bad, {99}, 1024)
+        proof = json.loads(proof_path.read_text())
+        proof.update(status="correctness_failure", passed=False, records=[], checked_questions=0,
+                     checked_turns=0, checked_rounds=0, failing_cohort=reference(path, campaign),
+                     failure=raised.value.witness, error=str(raised.value))
+        atomic_json(proof_path, proof)
+        refs.append({"batch_size": size, "cell": cell.relative_to(campaign).as_posix(),
+                     "proof": proof_path.relative_to(campaign).as_posix(),
+                     "proof_sha256": hashlib.sha256(proof_path.read_bytes()).hexdigest()})
+    identity = json.loads((cell / "plan.json").read_text())["identity"]
+    block = {"schema_version": 1, "kind": "lookahead_execution_block", "method": "lookahead",
+             "blocked_batches": [8, 16, 32, 64], "execution_identity": performance_family_identity(identity),
+             "full_dataset_sha256": identity["dataset_sha256"],
+             "lookahead_adapter_sha256": identity["source"]["lookahead_adapter.py"],
+             "upstream_revision": identity["config"]["upstream_commit"], "failure_proofs": refs}
+    path = root / "analysis/lookahead_ancestry/block-unrun.json"
+    atomic_json(path, block)
+    return root, path, identity
+
+
+def test_lookahead_execution_hold_distinguishes_observed_failure_from_unrun(lookahead_campaign):
+    root, _, _ = _lookahead_block_fixture(lookahead_campaign)
+    rows = build_coverage(root)
+    for size in (1, 2, 4):
+        row = next(r for r in rows if r["method"] == "lookahead" and r["batch_size"] == size)
+        assert row["status"] == "correctness_failure"
+    for size in (8, 16, 32, 64):
+        row = next(r for r in rows if r["method"] == "lookahead" and r["batch_size"] == size)
+        assert row["status"] == "blocked" and row["tokens_per_second"] is None
+        assert row["stage_gate_evidence"]["full"]["status"] == "unattempted"
+        assert row["lookahead_execution_block"]["valid"] is True
+        assert "not an observed correctness failure" in row["reason"]
+    assert next(r for r in rows if r["method"] == "greedy" and r["batch_size"] == 8)["status"] == "unattempted"
+    canonical = build_performance_coverage(root, rows)
+    assert next(r for r in canonical if r["method"] == "lookahead" and r["batch_size"] == 8)["status"] == "blocked"
+
+
+@pytest.mark.parametrize("rebind", [False, True])
+def test_lookahead_execution_hold_rejects_tampered_failure_proof(lookahead_campaign, rebind):
+    import hashlib
+    from analyze import lookahead_execution_block
+    root, block_path, _ = _lookahead_block_fixture(lookahead_campaign)
+    block = json.loads(block_path.read_text())
+    ref = block["failure_proofs"][0]
+    proof_path = lookahead_campaign / ref["proof"]
+    proof = json.loads(proof_path.read_text())
+    proof["failure"]["tree_mask"][3] = [1, 1, 1, 1]
+    proof["failure"]["tree_depths"][3] = 3
+    atomic_json(proof_path, proof)
+    if rebind:
+        ref["proof_sha256"] = hashlib.sha256(proof_path.read_bytes()).hexdigest()
+        atomic_json(block_path, block)
+    assert lookahead_execution_block(root)["valid"] is False
+    row = next(r for r in build_coverage(root) if r["method"] == "lookahead" and r["batch_size"] == 8)
+    assert row["status"] == "unattempted" and "lookahead_execution_block" not in row
+
+
+@pytest.mark.parametrize("change", ["adapter", "hardware", "dataset"])
+def test_lookahead_execution_hold_excludes_other_implementation_or_workload(lookahead_campaign, change):
+    root, _, identity = _lookahead_block_fixture(lookahead_campaign)
+    cell = write_run(root, "greedy", 2, hardware="other")
+    other = {**identity, "method": "greedy", "batch_size": 2, "source": dict(identity["source"])}
+    if change == "adapter":
+        other["source"]["lookahead_adapter.py"] = "b" * 64
+    elif change == "hardware":
+        other["hardware"] = "another GPU"
+    else:
+        other["dataset_sha256"] = "another full dataset"
+    plan = json.loads((cell / "plan.json").read_text())
+    plan["identity"] = other
+    atomic_json(cell / "plan.json", plan)
+    raw = json.loads((cell / "cohort_0000.json").read_text())
+    raw["identity_hash"] = digest(other)
+    atomic_json(cell / "cohort_0000.json", raw)
+    row = next(r for r in build_coverage(root) if r["method"] == "lookahead"
+               and r["batch_size"] == 8 and r["hardware_config_id"] == "other")
+    assert row["status"] == "unattempted" and "lookahead_execution_block" not in row
+
+
+def test_campaign_scope_retires_b64_without_changing_saved_evidence(tmp_path, monkeypatch):
+    import analyze
+    root = tmp_path / "results"
+    retained = write_run(root, "greedy", 2, size=64)
+    write_run(root, "greedy", 3, size=32)
+    raw_status = (retained / "status.json").read_bytes()
+    scope = {"schema_version": 1, "requested_batch_sizes": [2, 4, 8, 16, 32],
+             "anchor_batch_sizes": [1], "retired_batch_sizes": [64],
+             "reason": "User capped the main sweep at batch32", "effective_at_utc": "2026-12-01T16:30:00Z"}
+    atomic_json(root / "analysis/campaign_scope.json", scope)
+    rows = build_coverage(root)
+    retired = next(r for r in rows if r["method"] == "greedy" and r["batch_size"] == 64)
+    assert retired["status"] == "out_of_scope" and retired["tokens_per_second"] is None
+    assert retired["status_before_scope_change"] == "completed"
+    assert retired["stage_gate_evidence"]["full"]["status"] == "completed"
+    assert (retained / "status.json").read_bytes() == raw_status
+    assert next(r for r in rows if r["method"] == "greedy" and r["batch_size"] == 32)["status"] == "completed"
+    canonical = build_performance_coverage(root, rows)
+    assert all(r["status"] == "out_of_scope" for r in canonical if r["batch_size"] == 64)
+    calls = []
+    monkeypatch.setattr(analyze, "make_plots", lambda rows, directory, batch_sizes: calls.append(batch_sizes) or [])
+    monkeypatch.setattr("sys.argv", ["analyze", "--root", str(root), "--plots"])
+    analyze.main()
+    saved = json.loads((root / "analysis/performance_coverage.json").read_text())
+    assert saved["requested_full_cells_per_performance_family"] == 55
+    assert saved["batch_1_anchors_per_performance_family"] == 11
+    assert calls == [[1, 2, 4, 8, 16, 32]]
+    assert b"\r\n" not in (root / "analysis/coverage.csv").read_bytes()
+
+
+def test_invalid_campaign_scope_cannot_silently_hide_cells(tmp_path):
+    from analyze import campaign_scope
+    atomic_json(tmp_path / "analysis/campaign_scope.json", {
+        "schema_version": 1, "requested_batch_sizes": [2, 4, 8, 16, 32, 64],
+        "anchor_batch_sizes": [1], "retired_batch_sizes": [64],
+        "reason": "invalid overlap", "effective_at_utc": "2026-12-01T16:30:00Z"})
+    with pytest.raises(ValueError, match="reporting-scope"):
+        campaign_scope(tmp_path)
+
+
 def test_plot_identifies_model_precision_gpu_and_measured_workload(tmp_path):
     row = {"status": "completed", "method": "greedy", "batch_size": 2,
            "performance_configuration_id": "family123", "target_model": "Qwen/Qwen2.5-VL-7B-Instruct",
@@ -389,7 +524,7 @@ def test_cli_preserves_raw_artifacts_and_uses_canonical_rows_for_plots(tmp_path,
     _execution_metadata(write_run(tmp_path, "greedy", 4, hardware="r10"), "old")
     _execution_metadata(write_run(tmp_path, "vispec", 2, hardware="r13"), "new")
     plotted = []
-    monkeypatch.setattr(analyze, "make_plots", lambda rows, directory: plotted.extend(rows) or [])
+    monkeypatch.setattr(analyze, "make_plots", lambda rows, directory, batch_sizes=None: plotted.extend(rows) or [])
     monkeypatch.setattr("sys.argv", ["analyze.py", "--root", str(tmp_path), "--plots"])
     analyze.main()
     folder = tmp_path / "analysis"

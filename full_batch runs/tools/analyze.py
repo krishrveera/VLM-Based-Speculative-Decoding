@@ -53,6 +53,41 @@ def performance_family_id(execution_identity, full_dataset_sha256):
     return digest({"execution": execution_identity, "full_dataset_sha256": full_dataset_sha256})[:16]
 
 
+def campaign_scope(root):
+    """Read reporting scope separately from immutable inference configurations."""
+    path = Path(root) / "analysis/campaign_scope.json"
+    if not path.exists():
+        return {"schema_version": 1, "requested_batch_sizes": BATCHES[1:], "anchor_batch_sizes": [1],
+                "retired_batch_sizes": [], "reason": "Original requested workload", "source": None}
+    scope = _read(path)
+    requested, anchors, retired = (scope.get(key) for key in
+                                    ("requested_batch_sizes", "anchor_batch_sizes", "retired_batch_sizes"))
+    if (scope.get("schema_version") != 1 or not isinstance(requested, list) or not requested
+            or requested != sorted(set(requested)) or not set(requested) <= set(BATCHES[1:])
+            or anchors != [1] or not isinstance(retired, list) or retired != sorted(set(retired))
+            or set(requested) & set(retired) or set(requested) | set(retired) != set(BATCHES[1:])
+            or not isinstance(scope.get("reason"), str) or not scope["reason"].strip()
+            or not scope.get("effective_at_utc")):
+        raise ValueError("Invalid campaign reporting-scope manifest")
+    return {**scope, "source": str(path), "sha256": hashlib.sha256(path.read_bytes()).hexdigest()}
+
+
+def _apply_campaign_scope(rows, scope):
+    active = set(scope["requested_batch_sizes"] + scope["anchor_batch_sizes"])
+    for row in rows:
+        row["requested_in_campaign"] = row["batch_size"] in active
+        row["scope_manifest_sha256"] = scope.get("sha256")
+        if not row["requested_in_campaign"]:
+            if row["status"] != "out_of_scope":
+                row["status_before_scope_change"] = row["status"]
+                row["reason_before_scope_change"] = row["reason"]
+            row.update(status="out_of_scope", reason="Retained historical/capacity evidence outside current sweep: "
+                       + scope["reason"])
+            for field in PERFORMANCE_METRICS:
+                row[field] = None
+    return rows
+
+
 VALIDATION_FIELDS = ("validation_status", "validation_scope", "bitwise_equivalent", "numerical_evidence_passed",
                      "token_difference_count", "same_path_method_vs_greedy_difference_count",
                      "unexplained_method_vs_greedy_difference_count", "certificate_sha256")
@@ -170,6 +205,62 @@ def lookahead_full_evidence(directory):
             result["reason"] += ": " + "; ".join(checked.get("reasons", []) or ["Replay is incomplete or invalid"])
     except (ImportError, OSError, ValueError, KeyError, TypeError) as error:
         result["reason"] += f": Invalid or unavailable replay proof: {error}"
+    return result
+
+
+def lookahead_execution_block(root):
+    """Validate an explicit hold on unrun cells of one defective implementation.
+
+    This is a scheduling decision backed by three independently replayed failures,
+    not an observation that any unrun workload itself failed.
+    """
+    root = Path(root)
+    path = root / "analysis/lookahead_ancestry/block-unrun.json"
+    if not path.is_file():
+        return None
+    result = {"valid": False, "path": str(path)}
+    try:
+        from lookahead_full_replay import validate_proof
+        block = _read(path)
+        if (block.get("schema_version") != 1 or block.get("kind") != "lookahead_execution_block"
+                or block.get("method") != "lookahead" or block.get("blocked_batches") != [8, 16, 32, 64]):
+            raise ValueError("Unsupported Lookahead execution-block scope")
+        campaign = root.parent.resolve()
+        family = block["execution_identity"]
+        if (family.get("source", {}).get("lookahead_adapter.py") != block["lookahead_adapter_sha256"]
+                or not block["lookahead_adapter_sha256"]
+                or family.get("config", {}).get("upstream_commit") != block["upstream_revision"]
+                or not block["upstream_revision"]):
+            raise ValueError("Execution block lacks adapter/upstream bindings")
+        refs = block["failure_proofs"]
+        if len(refs) != 3 or {ref["batch_size"] for ref in refs} != {1, 2, 4}:
+            raise ValueError("Execution block requires B1, B2 and B4 failure proofs")
+        checked = []
+        for ref in refs:
+            cell, proof = ((campaign / ref[key]).resolve() for key in ("cell", "proof"))
+            if not all(value.is_relative_to(campaign) for value in (cell, proof)):
+                raise ValueError("Execution-block reference escapes campaign")
+            if hashlib.sha256(proof.read_bytes()).hexdigest() != ref["proof_sha256"]:
+                raise ValueError("Execution-block proof hash changed")
+            identity = _read(cell / "plan.json")["identity"]
+            if (identity.get("method") != "lookahead" or identity.get("stage") != "full"
+                    or identity.get("batch_size") != ref["batch_size"]
+                    or identity.get("dataset_sha256") != block["full_dataset_sha256"]
+                    or performance_family_identity(identity) != family):
+                raise ValueError("Failure proof belongs to another workload or implementation")
+            verified = validate_proof(cell, proof, campaign)
+            if verified.get("passed") is not False or verified.get("status") != "correctness_failure":
+                raise ValueError("Referenced failure proof no longer independently validates")
+            checked.append({"batch_size": ref["batch_size"], "proof": ref["proof"],
+                            "proof_sha256": ref["proof_sha256"], "status": "correctness_failure"})
+        result.update(valid=True, manifest_sha256=hashlib.sha256(path.read_bytes()).hexdigest(),
+                      execution_identity=family, full_dataset_sha256=block["full_dataset_sha256"],
+                      blocked_batches=block["blocked_batches"], failure_proofs=checked,
+                      reason="Full workload intentionally not run: the same pinned Lookahead implementation "
+                             "has independently verified tree-ancestry failures at B1, B2 and B4; "
+                             "this unrun cell is blocked, not an observed correctness failure")
+    except (ImportError, OSError, ValueError, KeyError, TypeError) as error:
+        result["reason"] = f"Invalid Lookahead execution-block evidence: {error}"
     return result
 
 
@@ -325,7 +416,9 @@ def build_coverage(root):
     precise OOM/correctness classification. Pilot timings never enter this table.
     """
     root = Path(root)
+    scope = campaign_scope(root)
     observed = {}
+    execution_families, full_datasets = {}, {}
     for directory in sorted(root.glob("batch_*/*/*/*")):
         if not directory.is_dir() or directory.parent.name not in {"smoke", "testmini", "full"}:
             continue
@@ -335,6 +428,10 @@ def build_coverage(root):
         if plan_path.exists():
             try:
                 identity = _read(plan_path)["identity"]
+                execution_families.setdefault(hardware_id, set()).add(digest(performance_family_identity(identity)))
+                if identity.get("stage") == "full" or (identity.get("stage") == "smoke"
+                                                        and identity.get("batch_size", 0) > 60):
+                    full_datasets.setdefault(hardware_id, set()).add(identity.get("dataset_sha256"))
                 hardware = identity.get("environment", {}).get("hardware", identity.get("hardware"))
                 if observed[hardware_id] is not None and hardware is not None and observed[hardware_id] != hardware:
                     raise ValueError(f"Conflicting hardware identities under configuration {hardware_id}")
@@ -348,6 +445,7 @@ def build_coverage(root):
     errors = {}
     performance = {(r["hardware_config_id"], r["batch_size"], r["method"]): r for r in _collect(root, errors)}
     rows = []
+    execution_block = lookahead_execution_block(root)
     for hardware_id, hardware in observed.items():
         for size in BATCHES:
             for method in METHODS:
@@ -385,6 +483,13 @@ def build_coverage(root):
                         missing = [name for name, gate in (("smoke", smoke), ("testmini", mini)) if gate["status"] != "completed"]
                         row["reason"] = ("Full test not run; pending prerequisites: " + ", ".join(missing)
                                          if missing else "Prerequisites complete; full test not run")
+                if (method == "lookahead" and full["status"] == "unattempted"
+                        and execution_block and execution_block["valid"]
+                        and size in execution_block["blocked_batches"]
+                        and execution_families.get(hardware_id) == {digest(execution_block["execution_identity"])}
+                        and full_datasets.get(hardware_id) == {execution_block["full_dataset_sha256"]}):
+                    row.update(status="blocked", reason=execution_block["reason"],
+                               lookahead_execution_block=execution_block)
                 if row["status"] == "completed" and metrics is not None:
                     row.update(metrics)
                 else:
@@ -395,6 +500,7 @@ def build_coverage(root):
                                   "output_length_ratio", "exact_token_match_turn_fraction", "exact_text_match_turn_fraction"):
                         row[field] = None
                 rows.append(row)
+    _apply_campaign_scope(rows, scope)
     # A comparison must not use a greedy cell excluded by the coverage gates.
     valid_greedy = {r.get("comparison_key") for r in rows if r["method"] == "greedy" and r["status"] == "completed"}
     for row in rows:
@@ -543,6 +649,7 @@ def build_performance_coverage(root, raw_coverage=None):
                                for row in failures or candidates]
                     result.update(status=status, reason="; ".join(reasons))
                 output.append(result)
+    _apply_campaign_scope(output, campaign_scope(root))
     controls = {(row["performance_configuration_id"], row["batch_size"]): row
                 for row in output if row["method"] == "greedy"}
     for row in output:
@@ -563,14 +670,14 @@ def build_performance_coverage(root, raw_coverage=None):
 def write_csv(path, rows):
     keys = list(dict.fromkeys(key for row in rows for key in row))
     with path.open("w", newline="", encoding="utf-8") as stream:
-        writer = csv.DictWriter(stream, fieldnames=keys)
+        writer = csv.DictWriter(stream, fieldnames=keys, lineterminator="\n")
         writer.writeheader()
         for row in rows:
             writer.writerow({key: json.dumps(value, sort_keys=True) if isinstance(value, (dict, list)) else value
                              for key, value in row.items()})
 
 
-def make_plots(rows, directory):
+def make_plots(rows, directory, batch_sizes=None):
     """Optional standalone scientific figures; incomplete cells are never plotted."""
     rows = [row for row in rows if row.get("status", "completed") == "completed" and row.get("tokens_per_second") is not None]
     group_key = lambda row: row.get("performance_configuration_id") or row["hardware_config_id"]
@@ -614,7 +721,8 @@ def make_plots(rows, directory):
                 if points:
                     axis.plot(*zip(*points), marker="o", label=LABELS[method])
             axis.set_xscale("log", base=2)
-            axis.set_xticks(BATCHES, [str(size) for size in BATCHES])
+            ticks = BATCHES if batch_sizes is None else batch_sizes
+            axis.set_xticks(ticks, [str(size) for size in ticks])
             axis.set_xlabel("Requested batch size")
             axis.set_ylabel(label)
             axis.set_title(f"{model} • {precision}\n{gpu} • MMSpec test: {workload}", fontsize=10)
@@ -636,24 +744,27 @@ def main():
     parser.add_argument("--root", type=Path, default=Path(__file__).resolve().parents[1])
     parser.add_argument("--plots", action="store_true", help="Render optional Matplotlib figures for completed full cells")
     args = parser.parse_args()
+    scope = campaign_scope(args.root)
+    requested_cells = len(scope["requested_batch_sizes"]) * len(METHODS)
+    anchor_cells = len(scope["anchor_batch_sizes"]) * len(METHODS)
     coverage = build_coverage(args.root)
     rows = [row for row in coverage if row["status"] == "completed"]
     performance_coverage = build_performance_coverage(args.root, coverage)
     canonical = [row for row in performance_coverage if row["status"] == "completed"]
     output = args.root / "analysis"
-    atomic_json(output / "coverage.json", {"requested_full_cells_per_hardware": 66,
-                "batch_1_anchors_per_hardware": 11, "rows": coverage})
+    atomic_json(output / "coverage.json", {"requested_full_cells_per_hardware": requested_cells,
+                "batch_1_anchors_per_hardware": anchor_cells, "scope": scope, "rows": coverage})
     write_csv(output / "coverage.csv", coverage)
     atomic_json(output / "matrix.json", {"complete_cells": len(rows), "rows": rows})
     write_csv(output / "matrix.csv", rows)
-    atomic_json(output / "performance_coverage.json", {"requested_full_cells_per_performance_family": 66,
-                "batch_1_anchors_per_performance_family": 11, "rows": performance_coverage})
+    atomic_json(output / "performance_coverage.json", {"requested_full_cells_per_performance_family": requested_cells,
+                "batch_1_anchors_per_performance_family": anchor_cells, "scope": scope, "rows": performance_coverage})
     write_csv(output / "performance_coverage.csv", performance_coverage)
     atomic_json(output / "performance_matrix.json", {"complete_unambiguous_cells": len(canonical), "rows": canonical})
     write_csv(output / "performance_matrix.csv", canonical)
     if args.plots:
         try:
-            plots = make_plots(canonical, output / "plots")
+            plots = make_plots(canonical, output / "plots", scope["anchor_batch_sizes"] + scope["requested_batch_sizes"])
             print(f"Rendered {len(plots)} full-test figures.")
         except ImportError:
             print("Matplotlib is unavailable; coverage and performance files were saved without plots.")

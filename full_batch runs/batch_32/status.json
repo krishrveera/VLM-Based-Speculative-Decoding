@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
   "kind": "campaign_progress_snapshot",
-  "asof_utc": "2026-12-01T05:35:18.874019+00:00",
+  "asof_utc": "2026-12-01T16:33:32.128007+00:00",
   "requested_batch_size": 32,
   "hardware": "NVIDIA RTX A6000",
   "performance_configuration_id": "febc7101e0f1e045",
@@ -18,67 +18,80 @@
       "split": "test",
       "stage": "full",
       "batch_size": 32,
-      "status": "unattempted",
-      "reason": "BF16 32-request smoke workload completed. Full performance is gated on a same-hardware FP32 numerical witness: native allocation failed in vision prefill, expandable segments failed later in language prefill; a bounded alternate-allocator probe is pending.",
-      "capacity_evidence": "../campaigns/insomnia-20261130/capacity-evidence-r15-b32.json"
+      "status": "blocked",
+      "reason": "Full performance awaits a complete numerical reference at the requested batch. Resident FP32 references exceeded A6000 memory; a separately calibrated weight-offload reference is being developed.",
+      "performance_eligible": false,
+      "full_workload_attempted": false
     },
     {
       "method": "vispec",
       "split": "test",
       "stage": "full",
       "batch_size": 32,
-      "status": "unattempted",
-      "reason": "BF16 32-request smoke workload completed. Full performance is gated on a same-hardware FP32 numerical witness: native allocation failed in vision prefill, expandable segments failed later in language prefill; a bounded alternate-allocator probe is pending.",
-      "capacity_evidence": "../campaigns/insomnia-20261130/capacity-evidence-r15-b32.json"
+      "status": "blocked",
+      "reason": "Full performance awaits a complete numerical reference at the requested batch. Resident FP32 references exceeded A6000 memory; a separately calibrated weight-offload reference is being developed.",
+      "performance_eligible": false,
+      "full_workload_attempted": false
     },
     {
       "method": "eagle",
       "split": "test",
       "stage": "full",
       "batch_size": 32,
-      "status": "unattempted",
-      "reason": "BF16 32-request smoke workload completed. Full performance is gated on a same-hardware FP32 numerical witness: native allocation failed in vision prefill, expandable segments failed later in language prefill; a bounded alternate-allocator probe is pending.",
-      "capacity_evidence": "../campaigns/insomnia-20261130/capacity-evidence-r15-b32.json"
+      "status": "blocked",
+      "reason": "Full performance awaits a complete numerical reference at the requested batch. Resident FP32 references exceeded A6000 memory; a separately calibrated weight-offload reference is being developed.",
+      "performance_eligible": false,
+      "full_workload_attempted": false
     },
     {
       "method": "eagle2",
       "split": "test",
       "stage": "full",
       "batch_size": 32,
-      "status": "unattempted",
-      "reason": "No full-test job recorded yet; preceding capacity/correctness work is tracked in the campaign ledger."
+      "status": "blocked",
+      "reason": "Full performance awaits a complete numerical reference at the requested batch. Resident FP32 references exceeded A6000 memory; a separately calibrated weight-offload reference is being developed.",
+      "performance_eligible": false,
+      "full_workload_attempted": false
     },
     {
       "method": "eagle3",
       "split": "test",
       "stage": "full",
       "batch_size": 32,
-      "status": "unattempted",
-      "reason": "No full-test job recorded yet; preceding capacity/correctness work is tracked in the campaign ledger."
+      "status": "blocked",
+      "reason": "Full performance awaits a complete numerical reference at the requested batch. Resident FP32 references exceeded A6000 memory; a separately calibrated weight-offload reference is being developed.",
+      "performance_eligible": false,
+      "full_workload_attempted": false
     },
     {
       "method": "medusa",
       "split": "test",
       "stage": "full",
       "batch_size": 32,
-      "status": "unattempted",
-      "reason": "No full-test job recorded yet; preceding capacity/correctness work is tracked in the campaign ledger."
+      "status": "blocked",
+      "reason": "Full performance awaits a complete numerical reference at the requested batch. Resident FP32 references exceeded A6000 memory; a separately calibrated weight-offload reference is being developed.",
+      "performance_eligible": false,
+      "full_workload_attempted": false
     },
     {
       "method": "msd",
       "split": "test",
       "stage": "full",
       "batch_size": 32,
-      "status": "unattempted",
-      "reason": "No full-test job recorded yet; preceding capacity/correctness work is tracked in the campaign ledger."
+      "status": "blocked",
+      "reason": "Full performance awaits a complete numerical reference at the requested batch. Resident FP32 references exceeded A6000 memory; a separately calibrated weight-offload reference is being developed.",
+      "performance_eligible": false,
+      "full_workload_attempted": false
     },
     {
       "method": "lookahead",
       "split": "test",
       "stage": "full",
       "batch_size": 32,
-      "status": "unattempted",
-      "reason": "No full-test job recorded yet; preceding capacity/correctness work is tracked in the campaign ledger.",
+      "status": "blocked",
+      "reason": "Larger full workloads held after content-bound ancestry failures at B1/B2/B4 and conditional reproduction in the pinned upstream verifier. Released algorithm is preserved; this is not an observed failure at this unrun batch.",
+      "performance_eligible": false,
+      "evidence": "../campaigns/insomnia-20261130/lookahead-coverage-evidence-r15.json",
       "additional_performance_gate": "Content-bound independent full-workload ancestry replay is required before timing can enter the performance table."
     },
     {
@@ -86,32 +99,42 @@
       "split": "test",
       "stage": "full",
       "batch_size": 32,
-      "status": "unattempted",
-      "reason": "No full-test job recorded yet; preceding capacity/correctness work is tracked in the campaign ledger."
+      "status": "blocked",
+      "reason": "Full performance awaits a complete numerical reference at the requested batch. Resident FP32 references exceeded A6000 memory; a separately calibrated weight-offload reference is being developed.",
+      "performance_eligible": false,
+      "full_workload_attempted": false
     },
     {
       "method": "pld",
       "split": "test",
       "stage": "full",
       "batch_size": 32,
-      "status": "unattempted",
-      "reason": "No full-test job recorded yet; preceding capacity/correctness work is tracked in the campaign ledger."
+      "status": "blocked",
+      "reason": "Full performance awaits a complete numerical reference at the requested batch. Resident FP32 references exceeded A6000 memory; a separately calibrated weight-offload reference is being developed.",
+      "performance_eligible": false,
+      "full_workload_attempted": false
     },
     {
       "method": "sam",
       "split": "test",
       "stage": "full",
       "batch_size": 32,
-      "status": "unattempted",
-      "reason": "No full-test job recorded yet; preceding capacity/correctness work is tracked in the campaign ledger."
+      "status": "blocked",
+      "reason": "Full performance awaits a complete numerical reference at the requested batch. Resident FP32 references exceeded A6000 memory; a separately calibrated weight-offload reference is being developed.",
+      "performance_eligible": false,
+      "full_workload_attempted": false
     }
   ],
   "verified_results_snapshot": {
-    "path": "../campaigns/insomnia-20261130/verified-results-20261201T053308Z.json",
-    "sha256": "ad048a942e314c671af8cbd7e411ca9d90e43a78fb11293d1981099703dbd8a7"
+    "path": "../campaigns/insomnia-20261130/verified-results-20261201T162919Z.json",
+    "sha256": "6beadc264889f9a1e8e4a42dc04ef7b17ca6f16c5970a1eab870447c748ad121"
   },
   "accounting_snapshot": {
-    "path": "manifests/full-job-accounting-snapshot-20261201T053518Z.json",
-    "sha256": "2c72884bec8c60d6ccdcfb24481668780be9d9f0416c83fd544ebb2b6447dd74"
+    "path": "manifests/full-job-accounting-snapshot-20261201T162400Z.json",
+    "sha256": "0720cd324130c4a00b61db3d496097a9ef23e91ddf747fc0b59b5b38134b3d4c"
+  },
+  "campaign_scope": {
+    "path": "../campaigns/insomnia-20261130/campaign-scope.json",
+    "sha256": "16b5f1a6b5f2d97e688ccd9edbf14af5ae4dba567e678dde7d5bd2fcfc17504c"
   }
 }

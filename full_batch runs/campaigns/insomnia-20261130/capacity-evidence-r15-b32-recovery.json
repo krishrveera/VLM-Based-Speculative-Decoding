@@ -1,0 +1,597 @@
+{
+  "schema_version": 1,
+  "kind": "allocator_recovery_evidence_snapshot",
+  "observed_at_utc": "2026-12-01T16:04:54.887522+00:00",
+  "created_at_utc": "2026-12-01T16:06:23.638241+00:00",
+  "campaign": "specvlm-20261130T072137Z",
+  "remote_campaign_root": "/insomnia001/depts/edu/users/srk2211/specvlm-20261130T072137Z",
+  "local_evidence_root": "D:/SpecVLM-experiments/specvlm-20261130T072137Z",
+  "scope": "Diagnostic-only attempts to recover the B32 FP32 numerical witness. All four attempts failed; no certificate or full-performance approval is produced. The original BF16 capacity observations remain separate.",
+  "initial_capacity_snapshot": {
+    "repository_path": "full_batch runs/campaigns/insomnia-20261130/capacity-evidence-r15-b32.json",
+    "sha256": "5c524d9b9c6c7d3b8efa50b90edd0ba86f1bc249b987ec975c4ac9eb74e0bdcf",
+    "unchanged": true
+  },
+  "runtime": {
+    "source_directory": "source-r15",
+    "project_sha": "b9d2b76099f123f6a1623f8d78d53fc312f8062b",
+    "archive_sha256": "7fcf7467094f845a4fd03bfd48024d7b1d5777b033f3e3ee24b2910335acd2d9",
+    "upstream_sha": "290486861eabd746075ca776adb66175636c1fc0",
+    "hardware_config_id": "fdb79e62ea78c449"
+  },
+  "requested_batch_size": 32,
+  "reference_semantics": "All path references are relative to campaign root. Submission metadata uses immutable content-addressed copies and retains original_path; SHA256 does not promise current bytes at the live original_path.",
+  "terminal_accounting": {
+    "path": "manifests/evidence-snapshots/f339ecf6b9f19547f19443af27fd69291675c8d7d659eb19743264b718c936af/b32-recovery-accounting.json",
+    "sha256": "f339ecf6b9f19547f19443af27fd69291675c8d7d659eb19743264b718c936af",
+    "bytes": 633
+  },
+  "initial_vision_oom_report": {
+    "path": "results/diagnostics/methods-job-14201815-float32-1796098581287881540/report.json",
+    "sha256": "abf2804586470dc2bddd0d6f2e2646081b89101e1f1d30fd1276f74b00d1b308",
+    "bytes": 28745
+  },
+  "attempts": [
+    {
+      "job_id": "14205100",
+      "intended_methods": [
+        "vispec"
+      ],
+      "executing_method_at_failure": "greedy",
+      "method_adapter_loaded": false,
+      "dtype": "float32",
+      "max_new_tokens": 1024,
+      "diagnostic_only": true,
+      "certificate_eligible": false,
+      "performance_eligible": false,
+      "full_workload_token_cap_requested": true,
+      "slurm_accounting": {
+        "state": "FAILED",
+        "exit_code": "1:0",
+        "elapsed": "00:01:43",
+        "node": "ins084",
+        "start_utc": "2026-12-01T05:17:00Z",
+        "end_utc": "2026-12-01T05:18:43Z"
+      },
+      "report_started_at_utc": "2026-12-01T05:17:10.763307+00:00",
+      "report_finished_at_utc": "2026-12-01T05:18:40.955776+00:00",
+      "status": "observed_fp32_reference_oom",
+      "hardware": {
+        "name": "NVIDIA RTX A6000",
+        "memory_bytes": 50897289216,
+        "compute_capability": [
+          8,
+          6
+        ],
+        "driver": "575.57.08"
+      },
+      "selected_gpu_uuid": "GPU-f1e25854-6046-617b-48bf-e79ab4b336b9",
+      "allocator_environment_override": {
+        "PYTORCH_CUDA_ALLOC_CONF": "expandable_segments:True",
+        "PYTORCH_ALLOC_CONF": null
+      },
+      "arithmetic_and_initial_inputs_match_original_attempt": true,
+      "dataset_sha256": "fc550b2991ecf415adc8d167770df0837cc4ebefa9a86e65096c88805fab086d",
+      "split": "testmini",
+      "failure_phase": "greedy_batch_failed",
+      "failure_operation": "Qwen2_5_VLMLP.forward elementwise product act_fn(gate_proj(x)) * up_proj(x)",
+      "vision_prefill_returned": true,
+      "vision_progress_basis": "Traceback reached the language decoder MLP after the image feature preparation call; this is not a completed target prefill.",
+      "last_operation": {
+        "phase": "prefill",
+        "input_shape": [
+          32,
+          1281
+        ],
+        "request_ids": [
+          "mmspec_459",
+          "mmspec_565",
+          "mmspec_509",
+          "mmspec_437",
+          "mmspec_401",
+          "mmspec_236",
+          "mmspec_096",
+          "mmspec_450",
+          "mmspec_413",
+          "mmspec_479",
+          "mmspec_414",
+          "mmspec_220",
+          "mmspec_006",
+          "mmspec_090",
+          "mmspec_241",
+          "mmspec_292",
+          "mmspec_048",
+          "mmspec_050",
+          "mmspec_098",
+          "mmspec_266",
+          "mmspec_469",
+          "mmspec_286",
+          "mmspec_084",
+          "mmspec_201",
+          "mmspec_247",
+          "mmspec_257",
+          "mmspec_268",
+          "mmspec_097",
+          "mmspec_039",
+          "mmspec_389",
+          "mmspec_031",
+          "mmspec_340"
+        ],
+        "active_sequence_count": 32
+      },
+      "completed_questions": 0,
+      "completed_turns": 0,
+      "shared_target_decode_or_verify_observed": false,
+      "decoder_layer_index": null,
+      "memory": {
+        "native_allocator_quantities_available": true,
+        "inactive_split_bytes": null,
+        "inactive_split_measurement_available": false,
+        "source": "Rounded values in saved PyTorch OOM message",
+        "attempted_allocation_GiB": 2.89,
+        "device_capacity_GiB": 47.4,
+        "device_free_GiB": 2.74,
+        "process_in_use_GiB": 44.65,
+        "pytorch_allocated_GiB": 43.66,
+        "pytorch_reserved_but_unallocated_MiB": 701.76
+      },
+      "error_message": "CUDA out of memory. Tried to allocate 2.89 GiB. GPU 0 has a total capacity of 47.40 GiB of which 2.74 GiB is free. Including non-PyTorch memory, this process has 44.65 GiB memory in use. Of the allocated memory 43.66 GiB is allocated by PyTorch, and 701.76 MiB is reserved by PyTorch but unallocated. If reserved but unallocated memory is large try setting PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True to avoid fragmentation.  See documentation for Memory Management  (https://pytorch.org/docs/stable/notes/cuda.html#environment-variables)",
+      "references": {
+        "report": {
+          "path": "results/diagnostics/methods-job-14205100-float32-1796102230761287340/report.json",
+          "sha256": "460ddc15269ce2e1515c3dea9a39f4915e72cec22a0529f7db72ce151d916681",
+          "bytes": 28387
+        },
+        "greedy_plan": {
+          "path": "results/diagnostics/methods-job-14205100-float32-1796102230761287340/records/greedy/batch/plan.json",
+          "sha256": "0d55b9da99e22f73e3063dab770cf6c19ea96d34114df2886fbb6fe843a4f272",
+          "bytes": 7951
+        },
+        "frozen_submission": {
+          "path": "manifests/evidence-snapshots/c8acfa66d0e02069500fa7e5065c8522ec04e807d4e2c1faa4c5e313995a67da/diagnostic_submission_r15_b32-vispec-fp32-expandable.json",
+          "sha256": "c8acfa66d0e02069500fa7e5065c8522ec04e807d4e2c1faa4c5e313995a67da",
+          "bytes": 2292,
+          "original_path": "manifests/diagnostic_submission_r15_b32-vispec-fp32-expandable.json",
+          "reference_kind": "frozen_metadata"
+        },
+        "stdout": {
+          "path": "logs/14205100.out",
+          "sha256": "a0623a773ccf462595483d3575e82ea5aa27c9cc6359a32184c88bfac99e7f4f",
+          "bytes": 947
+        },
+        "stderr": {
+          "path": "logs/14205100.err",
+          "sha256": "ca428fed64af0cb1aae56f25c74f7b307bfdd9a8f901704e21f11aaaf0046dd5",
+          "bytes": 6618
+        }
+      }
+    },
+    {
+      "job_id": "14205101",
+      "intended_methods": [
+        "eagle"
+      ],
+      "executing_method_at_failure": "greedy",
+      "method_adapter_loaded": false,
+      "dtype": "float32",
+      "max_new_tokens": 1024,
+      "diagnostic_only": true,
+      "certificate_eligible": false,
+      "performance_eligible": false,
+      "full_workload_token_cap_requested": true,
+      "slurm_accounting": {
+        "state": "FAILED",
+        "exit_code": "1:0",
+        "elapsed": "00:01:34",
+        "node": "ins083",
+        "start_utc": "2026-12-01T05:19:16Z",
+        "end_utc": "2026-12-01T05:20:50Z"
+      },
+      "report_started_at_utc": "2026-12-01T05:19:24.138681+00:00",
+      "report_finished_at_utc": "2026-12-01T05:20:49.189609+00:00",
+      "status": "observed_fp32_reference_oom",
+      "hardware": {
+        "name": "NVIDIA RTX A6000",
+        "memory_bytes": 50897289216,
+        "compute_capability": [
+          8,
+          6
+        ],
+        "driver": "575.57.08"
+      },
+      "selected_gpu_uuid": "GPU-156f7399-4100-e58d-35ad-152dac424ea0",
+      "allocator_environment_override": {
+        "PYTORCH_CUDA_ALLOC_CONF": "expandable_segments:True",
+        "PYTORCH_ALLOC_CONF": null
+      },
+      "arithmetic_and_initial_inputs_match_original_attempt": true,
+      "dataset_sha256": "fc550b2991ecf415adc8d167770df0837cc4ebefa9a86e65096c88805fab086d",
+      "split": "testmini",
+      "failure_phase": "greedy_batch_failed",
+      "failure_operation": "Qwen2_5_VLMLP.forward elementwise product act_fn(gate_proj(x)) * up_proj(x)",
+      "vision_prefill_returned": true,
+      "vision_progress_basis": "Traceback reached the language decoder MLP after the image feature preparation call; this is not a completed target prefill.",
+      "last_operation": {
+        "phase": "prefill",
+        "input_shape": [
+          32,
+          1281
+        ],
+        "request_ids": [
+          "mmspec_459",
+          "mmspec_565",
+          "mmspec_509",
+          "mmspec_437",
+          "mmspec_401",
+          "mmspec_236",
+          "mmspec_096",
+          "mmspec_450",
+          "mmspec_413",
+          "mmspec_479",
+          "mmspec_414",
+          "mmspec_220",
+          "mmspec_006",
+          "mmspec_090",
+          "mmspec_241",
+          "mmspec_292",
+          "mmspec_048",
+          "mmspec_050",
+          "mmspec_098",
+          "mmspec_266",
+          "mmspec_469",
+          "mmspec_286",
+          "mmspec_084",
+          "mmspec_201",
+          "mmspec_247",
+          "mmspec_257",
+          "mmspec_268",
+          "mmspec_097",
+          "mmspec_039",
+          "mmspec_389",
+          "mmspec_031",
+          "mmspec_340"
+        ],
+        "active_sequence_count": 32
+      },
+      "completed_questions": 0,
+      "completed_turns": 0,
+      "shared_target_decode_or_verify_observed": false,
+      "decoder_layer_index": null,
+      "memory": {
+        "native_allocator_quantities_available": true,
+        "inactive_split_bytes": null,
+        "inactive_split_measurement_available": false,
+        "source": "Rounded values in saved PyTorch OOM message",
+        "attempted_allocation_GiB": 2.89,
+        "device_capacity_GiB": 47.4,
+        "device_free_GiB": 2.74,
+        "process_in_use_GiB": 44.65,
+        "pytorch_allocated_GiB": 43.66,
+        "pytorch_reserved_but_unallocated_MiB": 701.76
+      },
+      "error_message": "CUDA out of memory. Tried to allocate 2.89 GiB. GPU 0 has a total capacity of 47.40 GiB of which 2.74 GiB is free. Including non-PyTorch memory, this process has 44.65 GiB memory in use. Of the allocated memory 43.66 GiB is allocated by PyTorch, and 701.76 MiB is reserved by PyTorch but unallocated. If reserved but unallocated memory is large try setting PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True to avoid fragmentation.  See documentation for Memory Management  (https://pytorch.org/docs/stable/notes/cuda.html#environment-variables)",
+      "references": {
+        "report": {
+          "path": "results/diagnostics/methods-job-14205101-float32-1796102364112524989/report.json",
+          "sha256": "c93fde6e38cd89942728ec3a501e24aa1c9752c7073356751f3e82e63c373708",
+          "bytes": 28383
+        },
+        "greedy_plan": {
+          "path": "results/diagnostics/methods-job-14205101-float32-1796102364112524989/records/greedy/batch/plan.json",
+          "sha256": "71afb7cd2e455a0e576abbee5b20a15cbe0348cb81a2cae04acf8e379b5ce8d8",
+          "bytes": 7950
+        },
+        "frozen_submission": {
+          "path": "manifests/evidence-snapshots/af6d497cc036a425acf19aac935e3606cf37d94c8c4ae92a9ba94f4976d81450/diagnostic_submission_r15_b32-eagle-fp32-expandable.json",
+          "sha256": "af6d497cc036a425acf19aac935e3606cf37d94c8c4ae92a9ba94f4976d81450",
+          "bytes": 2290,
+          "original_path": "manifests/diagnostic_submission_r15_b32-eagle-fp32-expandable.json",
+          "reference_kind": "frozen_metadata"
+        },
+        "stdout": {
+          "path": "logs/14205101.out",
+          "sha256": "49d43395bdbf99af51e16f59120ccabc325d5e8fb68e8ca0f72f968bdeffb966",
+          "bytes": 947
+        },
+        "stderr": {
+          "path": "logs/14205101.err",
+          "sha256": "2440bd0e63eb8d856c3d91c8f311ac518e909b0841d6bc4b028ae0b53f8444fc",
+          "bytes": 6618
+        }
+      }
+    },
+    {
+      "job_id": "14206290",
+      "intended_methods": [
+        "vispec"
+      ],
+      "executing_method_at_failure": "greedy",
+      "method_adapter_loaded": false,
+      "dtype": "float32",
+      "max_new_tokens": 16,
+      "diagnostic_only": true,
+      "certificate_eligible": false,
+      "performance_eligible": false,
+      "full_workload_token_cap_requested": false,
+      "slurm_accounting": {
+        "state": "FAILED",
+        "exit_code": "1:0",
+        "elapsed": "00:01:38",
+        "node": "ins092",
+        "start_utc": "2026-12-01T05:17:00Z",
+        "end_utc": "2026-12-01T05:18:38Z"
+      },
+      "report_started_at_utc": "2026-12-01T05:17:07.579694+00:00",
+      "report_finished_at_utc": "2026-12-01T05:18:34.773801+00:00",
+      "status": "observed_fp32_reference_oom",
+      "hardware": {
+        "name": "NVIDIA RTX A6000",
+        "memory_bytes": 50897289216,
+        "compute_capability": [
+          8,
+          6
+        ],
+        "driver": "575.57.08"
+      },
+      "selected_gpu_uuid": "GPU-7b21d7cd-0c17-7f2c-0238-853a6a05b9be",
+      "allocator_environment_override": {
+        "PYTORCH_CUDA_ALLOC_CONF": "expandable_segments:True",
+        "PYTORCH_ALLOC_CONF": null
+      },
+      "arithmetic_and_initial_inputs_match_original_attempt": true,
+      "dataset_sha256": "fc550b2991ecf415adc8d167770df0837cc4ebefa9a86e65096c88805fab086d",
+      "split": "testmini",
+      "failure_phase": "greedy_batch_failed",
+      "failure_operation": "Qwen2_5_VLMLP.forward elementwise product act_fn(gate_proj(x)) * up_proj(x)",
+      "vision_prefill_returned": true,
+      "vision_progress_basis": "Traceback reached the language decoder MLP after the image feature preparation call; this is not a completed target prefill.",
+      "last_operation": {
+        "phase": "prefill",
+        "input_shape": [
+          32,
+          1281
+        ],
+        "request_ids": [
+          "mmspec_459",
+          "mmspec_565",
+          "mmspec_509",
+          "mmspec_437",
+          "mmspec_401",
+          "mmspec_236",
+          "mmspec_096",
+          "mmspec_450",
+          "mmspec_413",
+          "mmspec_479",
+          "mmspec_414",
+          "mmspec_220",
+          "mmspec_006",
+          "mmspec_090",
+          "mmspec_241",
+          "mmspec_292",
+          "mmspec_048",
+          "mmspec_050",
+          "mmspec_098",
+          "mmspec_266",
+          "mmspec_469",
+          "mmspec_286",
+          "mmspec_084",
+          "mmspec_201",
+          "mmspec_247",
+          "mmspec_257",
+          "mmspec_268",
+          "mmspec_097",
+          "mmspec_039",
+          "mmspec_389",
+          "mmspec_031",
+          "mmspec_340"
+        ],
+        "active_sequence_count": 32
+      },
+      "completed_questions": 0,
+      "completed_turns": 0,
+      "shared_target_decode_or_verify_observed": false,
+      "decoder_layer_index": null,
+      "memory": {
+        "native_allocator_quantities_available": true,
+        "inactive_split_bytes": null,
+        "inactive_split_measurement_available": false,
+        "source": "Rounded values in saved PyTorch OOM message",
+        "attempted_allocation_GiB": 2.89,
+        "device_capacity_GiB": 47.4,
+        "device_free_GiB": 2.74,
+        "process_in_use_GiB": 44.65,
+        "pytorch_allocated_GiB": 43.66,
+        "pytorch_reserved_but_unallocated_MiB": 701.76
+      },
+      "error_message": "CUDA out of memory. Tried to allocate 2.89 GiB. GPU 0 has a total capacity of 47.40 GiB of which 2.74 GiB is free. Including non-PyTorch memory, this process has 44.65 GiB memory in use. Of the allocated memory 43.66 GiB is allocated by PyTorch, and 701.76 MiB is reserved by PyTorch but unallocated. If reserved but unallocated memory is large try setting PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True to avoid fragmentation.  See documentation for Memory Management  (https://pytorch.org/docs/stable/notes/cuda.html#environment-variables)",
+      "references": {
+        "report": {
+          "path": "results/diagnostics/methods-job-14206290-float32-1796102227577557704/report.json",
+          "sha256": "681f5ff35d543f99e6f2dfa17f68a220d0458154d16e99e59bd55984295f4abf",
+          "bytes": 28377
+        },
+        "greedy_plan": {
+          "path": "results/diagnostics/methods-job-14206290-float32-1796102227577557704/records/greedy/batch/plan.json",
+          "sha256": "edba33c7e8d155e14675fde18c2df0559552b344c0c58d5f79e2c689bda12297",
+          "bytes": 7949
+        },
+        "frozen_submission": {
+          "path": "manifests/evidence-snapshots/757540c451021276a5ff3200b8bea4d961e710699da3542cb3f00c8538e27d46/diagnostic_submission_r15_b32-vispec-fp32-expandable-cap16.json",
+          "sha256": "757540c451021276a5ff3200b8bea4d961e710699da3542cb3f00c8538e27d46",
+          "bytes": 2036,
+          "original_path": "manifests/diagnostic_submission_r15_b32-vispec-fp32-expandable-cap16.json",
+          "reference_kind": "frozen_metadata"
+        },
+        "stdout": {
+          "path": "logs/14206290.out",
+          "sha256": "b2e45472b0c1e1fcd0ebd45077ccefdc29deb76533f761d858e238e0b46e4dfc",
+          "bytes": 947
+        },
+        "stderr": {
+          "path": "logs/14206290.err",
+          "sha256": "f57e592244acf9305f421337f2ddc2f40ddce7bc76a6f92ea150ef488eb0effb",
+          "bytes": 6618
+        }
+      }
+    },
+    {
+      "job_id": "14206370",
+      "intended_methods": [
+        "vispec"
+      ],
+      "executing_method_at_failure": "greedy",
+      "method_adapter_loaded": false,
+      "dtype": "float32",
+      "max_new_tokens": 16,
+      "diagnostic_only": true,
+      "certificate_eligible": false,
+      "performance_eligible": false,
+      "full_workload_token_cap_requested": false,
+      "slurm_accounting": {
+        "state": "FAILED",
+        "exit_code": "1:0",
+        "elapsed": "00:01:14",
+        "node": "ins092",
+        "start_utc": "2026-12-01T05:50:27Z",
+        "end_utc": "2026-12-01T05:51:41Z"
+      },
+      "report_started_at_utc": "2026-12-01T05:50:34.460525+00:00",
+      "report_finished_at_utc": "2026-12-01T05:51:35.238894+00:00",
+      "status": "observed_fp32_reference_oom",
+      "hardware": {
+        "name": "NVIDIA RTX A6000",
+        "memory_bytes": 50897289216,
+        "compute_capability": [
+          8,
+          6
+        ],
+        "driver": "575.57.08"
+      },
+      "selected_gpu_uuid": "GPU-7b21d7cd-0c17-7f2c-0238-853a6a05b9be",
+      "allocator_environment_override": {
+        "PYTORCH_CUDA_ALLOC_CONF": "backend:cudaMallocAsync",
+        "PYTORCH_ALLOC_CONF": null
+      },
+      "arithmetic_and_initial_inputs_match_original_attempt": true,
+      "dataset_sha256": "fc550b2991ecf415adc8d167770df0837cc4ebefa9a86e65096c88805fab086d",
+      "split": "testmini",
+      "failure_phase": "greedy_batch_failed",
+      "failure_operation": "Qwen2_5_VLMLP.forward elementwise product act_fn(gate_proj(x)) * up_proj(x)",
+      "vision_prefill_returned": true,
+      "vision_progress_basis": "Traceback reached the language decoder MLP after the image feature preparation call; this is not a completed target prefill.",
+      "last_operation": {
+        "phase": "prefill",
+        "input_shape": [
+          32,
+          1281
+        ],
+        "request_ids": [
+          "mmspec_459",
+          "mmspec_565",
+          "mmspec_509",
+          "mmspec_437",
+          "mmspec_401",
+          "mmspec_236",
+          "mmspec_096",
+          "mmspec_450",
+          "mmspec_413",
+          "mmspec_479",
+          "mmspec_414",
+          "mmspec_220",
+          "mmspec_006",
+          "mmspec_090",
+          "mmspec_241",
+          "mmspec_292",
+          "mmspec_048",
+          "mmspec_050",
+          "mmspec_098",
+          "mmspec_266",
+          "mmspec_469",
+          "mmspec_286",
+          "mmspec_084",
+          "mmspec_201",
+          "mmspec_247",
+          "mmspec_257",
+          "mmspec_268",
+          "mmspec_097",
+          "mmspec_039",
+          "mmspec_389",
+          "mmspec_031",
+          "mmspec_340"
+        ],
+        "active_sequence_count": 32
+      },
+      "completed_questions": 0,
+      "completed_turns": 0,
+      "shared_target_decode_or_verify_observed": false,
+      "decoder_layer_index": null,
+      "memory": {
+        "native_allocator_quantities_available": false,
+        "inactive_split_bytes": null,
+        "inactive_split_measurement_available": false,
+        "source": "Async OOM message contains no numeric allocation/free/reserved values; native allocator counters are not substituted.",
+        "attempted_allocation_GiB": null,
+        "device_free_GiB": null,
+        "pytorch_allocated_GiB": null,
+        "pytorch_reserved_but_unallocated_MiB": null
+      },
+      "error_message": "Allocation on device ",
+      "references": {
+        "report": {
+          "path": "results/diagnostics/methods-job-14206370-float32-1796104234458331475/report.json",
+          "sha256": "422f2daaa146f099c36995cac2d644e637105a15a5f08aa280e03fee1b0cc696",
+          "bytes": 26287
+        },
+        "greedy_plan": {
+          "path": "results/diagnostics/methods-job-14206370-float32-1796104234458331475/records/greedy/batch/plan.json",
+          "sha256": "edba33c7e8d155e14675fde18c2df0559552b344c0c58d5f79e2c689bda12297",
+          "bytes": 7949
+        },
+        "frozen_submission": {
+          "path": "manifests/evidence-snapshots/dedaf813af1945536915182ec670c44912789f6cc1f35ab4483552d3edc47493/diagnostic_submission_r15_b32-vispec-fp32-cudamallocasync-cap16.json",
+          "sha256": "dedaf813af1945536915182ec670c44912789f6cc1f35ab4483552d3edc47493",
+          "bytes": 2411,
+          "original_path": "manifests/diagnostic_submission_r15_b32-vispec-fp32-cudamallocasync-cap16.json",
+          "reference_kind": "frozen_metadata"
+        },
+        "stdout": {
+          "path": "logs/14206370.out",
+          "sha256": "f73616d138a01cb616649edf88f2b961fb247740e5f13610b79416b8b89c04e1",
+          "bytes": 947
+        },
+        "stderr": {
+          "path": "logs/14206370.err",
+          "sha256": "bf1ace49b003fc194c54b2e538b9a9b902014acabcf9fb49bcb25f7b97580c3d",
+          "bytes": 6096
+        }
+      }
+    }
+  ],
+  "shape_derived_estimate": {
+    "scope": "Derived tensor size from pinned config and captured prefill shape, not an observed async allocation counter or proof of a hard memory floor.",
+    "pinned_target_config": {
+      "path": "assets/processor-cc594898137f460bfe9f0759e9844b3ce807cfb5/config.json",
+      "sha256": "77d9ec7321cc572e3579e2c84799c9cadaded63c49ce93b101733349fc330c43",
+      "bytes": 1374
+    },
+    "prefill_input_ids_shape": [
+      32,
+      1281
+    ],
+    "mlp_intermediate_shape": [
+      32,
+      1281,
+      18944
+    ],
+    "dtype_bytes": 4,
+    "mlp_intermediate_bytes": 3106209792,
+    "mlp_intermediate_GiB": 2.89288330078125
+  },
+  "interpretation": [
+    "Expandable segments moved the first observed failure from vision SDPA to the language MLP, without completing a question or loading a method adapter.",
+    "The async allocator probe also failed at the same MLP expression; no further capacity success is inferred.",
+    "The large live-tensor demand is real, but these reports do not measure inactive split blocks or identify the failing decoder layer, so they do not prove an allocator-independent hard memory limit.",
+    "The cap16 probes are ineligible for the required1024-token numerical witness even if they had completed. The full-cap attempts also failed, leaving B32 numerical approval blocked.",
+    "BF16 capacity success is neither revoked nor promoted by these FP32 diagnostic failures. No diagnostic timings enter performance results."
+  ]
+}
