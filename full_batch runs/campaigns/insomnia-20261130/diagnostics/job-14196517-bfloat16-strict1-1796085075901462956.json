@@ -1,0 +1,5990 @@
+{
+  "diagnostic_only": true,
+  "status": "completed",
+  "slurm_job_id": "14196517",
+  "source": "/insomnia001/depts/edu/users/srk2211/specvlm-20261130T072137Z/source-r6",
+  "dtype": "bfloat16",
+  "strict_accumulation": true,
+  "target": {
+    "repo_id": "Qwen/Qwen2.5-VL-7B-Instruct",
+    "revision": "cc594898137f460bfe9f0759e9844b3ce807cfb5",
+    "status": "ready",
+    "snapshot_path": "/insomnia001/depts/edu/users/srk2211/specvlm-20261130T072137Z/assets/hf/hub/models--Qwen--Qwen2.5-VL-7B-Instruct/snapshots/cc594898137f460bfe9f0759e9844b3ce807cfb5"
+  },
+  "question_ids": [
+    "mmspec_401",
+    "mmspec_236"
+  ],
+  "max_new_tokens": 16,
+  "attention_implementation": "sdpa",
+  "repetition_penalty": 1.0,
+  "config": {
+    "schema_version": 1,
+    "target_model": "Qwen/Qwen2.5-VL-7B-Instruct",
+    "upstream_repository": "https://github.com/killthefullmoon/MMSpec.git",
+    "upstream_commit": "290486861eabd746075ca776adb66175636c1fc0",
+    "dtype": "bfloat16",
+    "temperature": 0,
+    "repetition_penalty": 1.0,
+    "max_new_tokens": 1024,
+    "min_pixels": 200704,
+    "max_pixels": 1003520,
+    "batch_sizes": [
+      1,
+      2,
+      4,
+      8,
+      16,
+      32,
+      64
+    ],
+    "methods": [
+      "greedy",
+      "vispec",
+      "eagle",
+      "eagle2",
+      "eagle3",
+      "medusa",
+      "msd",
+      "lookahead",
+      "recycling",
+      "pld",
+      "sam"
+    ],
+    "policy": "fixed_cohort_no_replacement",
+    "splits": {
+      "testmini": 60,
+      "test": 600
+    },
+    "timing_boundary": "processor_and_vision_through_output_detokenization",
+    "hardware": null,
+    "resource_limit": null
+  },
+  "backend_environment": {
+    "NVIDIA_TF32_OVERRIDE": null,
+    "TORCH_ALLOW_TF32_CUBLAS_OVERRIDE": null,
+    "CUBLAS_WORKSPACE_CONFIG": null,
+    "PYTORCH_CUDA_ALLOC_CONF": null,
+    "CUDA_VISIBLE_DEVICES": "0"
+  },
+  "source_sha256": {
+    "diagnose_batch.py": "4088b09d25efb99f735b3939f0d7e9614ed62ab2b4232549ccd29c7e2e75eec3",
+    "engine.py": "4725192501cbc09050e604210b86e7518ff868cd2d5af86e04f30adfbea2034e",
+    "target_forward.py": "64bae3c694936295a4676018b57d9bdde76603c5dc7bfd3040a2b15d4f8d1054",
+    "run_cell.py": "e40a9a26a910767da9b36f3069b6b1bda4dd22f8c23e415d1116a418370b018a"
+  },
+  "runs": {
+    "engine_batch": {
+      "implementation": "BatchedTarget",
+      "diagnostic_only": true,
+      "elapsed_s": 1.01096944604069,
+      "peak_allocated_bytes": 16958895104,
+      "peak_reserved_bytes": 17326669824,
+      "requests": [
+        {
+          "request_id": "mmspec_401",
+          "token_ids": [
+            28715,
+            389,
+            279,
+            2168,
+            11,
+            279,
+            4396,
+            4226,
+            374,
+            1447,
+            334,
+            6,
+            34797,
+            9292,
+            374,
+            7025
+          ],
+          "new_tokens": 16,
+          "finish_reason": "length",
+          "accepted_draft_tokens": null,
+          "verification_rounds": null,
+          "acceptance_lengths": null,
+          "proposed_lengths": null,
+          "repetition_trim": null,
+          "cycle_escapes": [],
+          "repetition_guard": null,
+          "raw_acceptance_lengths": null,
+          "raw_accepted_draft_tokens": null,
+          "ttft_generate_s": 0.4776118730660528,
+          "latency_generate_s": 1.006462753051892,
+          "tpot_s": 0.03525672533238928
+        },
+        {
+          "request_id": "mmspec_236",
+          "token_ids": [
+            785,
+            2168,
+            4933,
+            264,
+            5220,
+            11435,
+            389,
+            264,
+            62575,
+            5636,
+            11,
+            15331,
+            264,
+            3460,
+            2518,
+            11919
+          ],
+          "new_tokens": 16,
+          "finish_reason": "length",
+          "accepted_draft_tokens": null,
+          "verification_rounds": null,
+          "acceptance_lengths": null,
+          "proposed_lengths": null,
+          "repetition_trim": null,
+          "cycle_escapes": [],
+          "repetition_guard": null,
+          "raw_acceptance_lengths": null,
+          "raw_accepted_draft_tokens": null,
+          "ttft_generate_s": 0.4776118730660528,
+          "latency_generate_s": 1.006462753051892,
+          "tpot_s": 0.03525672533238928
+        }
+      ],
+      "trace": [
+        {
+          "phase": "prefill",
+          "request_ids": [
+            "mmspec_401",
+            "mmspec_236"
+          ],
+          "active_sequence_count": 2,
+          "input_shape": [
+            2,
+            452
+          ],
+          "image_token_counts": [
+            280,
+            273
+          ],
+          "image_grid_thw": [
+            [
+              1,
+              28,
+              40
+            ],
+            [
+              1,
+              26,
+              42
+            ]
+          ],
+          "projection_check": {
+            "enabled": true,
+            "checked": true,
+            "passed": true,
+            "calls": [
+              {
+                "input_shape": [
+                  2,
+                  452,
+                  3584
+                ],
+                "full_logits_shape": [
+                  2,
+                  452,
+                  152064
+                ],
+                "reduced_logits_shape": [
+                  2,
+                  1,
+                  152064
+                ],
+                "last_argmax_equal": [
+                  true,
+                  true
+                ],
+                "full_last_argmax": [
+                  28715,
+                  785
+                ],
+                "reduced_last_argmax": [
+                  28715,
+                  785
+                ],
+                "max_abs_delta": 0.0,
+                "max_abs_delta_per_row": [
+                  0.0,
+                  0.0
+                ]
+              }
+            ]
+          },
+          "prompt_lengths": [
+            452,
+            322
+          ]
+        },
+        {
+          "phase": "decode",
+          "active_sequence_count": 2,
+          "request_ids": [
+            "mmspec_401",
+            "mmspec_236"
+          ],
+          "input_shape": [
+            2,
+            1
+          ],
+          "attention_shape": [
+            2,
+            453
+          ],
+          "position_shape": [
+            3,
+            2,
+            1
+          ],
+          "requests": [
+            {
+              "request_id": "mmspec_401",
+              "batch_row": 0,
+              "past_tokens": 452,
+              "query_tokens": 1,
+              "proposed": [],
+              "accepted": 0,
+              "committed": [
+                389
+              ],
+              "finish_reason": null,
+              "repetition_trim": null,
+              "cycle_escape": null,
+              "raw_accepted": null
+            },
+            {
+              "request_id": "mmspec_236",
+              "batch_row": 1,
+              "past_tokens": 322,
+              "query_tokens": 1,
+              "proposed": [],
+              "accepted": 0,
+              "committed": [
+                2168
+              ],
+              "finish_reason": null,
+              "repetition_trim": null,
+              "cycle_escape": null,
+              "raw_accepted": null
+            }
+          ]
+        },
+        {
+          "phase": "decode",
+          "active_sequence_count": 2,
+          "request_ids": [
+            "mmspec_401",
+            "mmspec_236"
+          ],
+          "input_shape": [
+            2,
+            1
+          ],
+          "attention_shape": [
+            2,
+            454
+          ],
+          "position_shape": [
+            3,
+            2,
+            1
+          ],
+          "requests": [
+            {
+              "request_id": "mmspec_401",
+              "batch_row": 0,
+              "past_tokens": 453,
+              "query_tokens": 1,
+              "proposed": [],
+              "accepted": 0,
+              "committed": [
+                279
+              ],
+              "finish_reason": null,
+              "repetition_trim": null,
+              "cycle_escape": null,
+              "raw_accepted": null
+            },
+            {
+              "request_id": "mmspec_236",
+              "batch_row": 1,
+              "past_tokens": 323,
+              "query_tokens": 1,
+              "proposed": [],
+              "accepted": 0,
+              "committed": [
+                4933
+              ],
+              "finish_reason": null,
+              "repetition_trim": null,
+              "cycle_escape": null,
+              "raw_accepted": null
+            }
+          ]
+        },
+        {
+          "phase": "decode",
+          "active_sequence_count": 2,
+          "request_ids": [
+            "mmspec_401",
+            "mmspec_236"
+          ],
+          "input_shape": [
+            2,
+            1
+          ],
+          "attention_shape": [
+            2,
+            455
+          ],
+          "position_shape": [
+            3,
+            2,
+            1
+          ],
+          "requests": [
+            {
+              "request_id": "mmspec_401",
+              "batch_row": 0,
+              "past_tokens": 454,
+              "query_tokens": 1,
+              "proposed": [],
+              "accepted": 0,
+              "committed": [
+                2168
+              ],
+              "finish_reason": null,
+              "repetition_trim": null,
+              "cycle_escape": null,
+              "raw_accepted": null
+            },
+            {
+              "request_id": "mmspec_236",
+              "batch_row": 1,
+              "past_tokens": 324,
+              "query_tokens": 1,
+              "proposed": [],
+              "accepted": 0,
+              "committed": [
+                264
+              ],
+              "finish_reason": null,
+              "repetition_trim": null,
+              "cycle_escape": null,
+              "raw_accepted": null
+            }
+          ]
+        },
+        {
+          "phase": "decode",
+          "active_sequence_count": 2,
+          "request_ids": [
+            "mmspec_401",
+            "mmspec_236"
+          ],
+          "input_shape": [
+            2,
+            1
+          ],
+          "attention_shape": [
+            2,
+            456
+          ],
+          "position_shape": [
+            3,
+            2,
+            1
+          ],
+          "requests": [
+            {
+              "request_id": "mmspec_401",
+              "batch_row": 0,
+              "past_tokens": 455,
+              "query_tokens": 1,
+              "proposed": [],
+              "accepted": 0,
+              "committed": [
+                11
+              ],
+              "finish_reason": null,
+              "repetition_trim": null,
+              "cycle_escape": null,
+              "raw_accepted": null
+            },
+            {
+              "request_id": "mmspec_236",
+              "batch_row": 1,
+              "past_tokens": 325,
+              "query_tokens": 1,
+              "proposed": [],
+              "accepted": 0,
+              "committed": [
+                5220
+              ],
+              "finish_reason": null,
+              "repetition_trim": null,
+              "cycle_escape": null,
+              "raw_accepted": null
+            }
+          ]
+        },
+        {
+          "phase": "decode",
+          "active_sequence_count": 2,
+          "request_ids": [
+            "mmspec_401",
+            "mmspec_236"
+          ],
+          "input_shape": [
+            2,
+            1
+          ],
+          "attention_shape": [
+            2,
+            457
+          ],
+          "position_shape": [
+            3,
+            2,
+            1
+          ],
+          "requests": [
+            {
+              "request_id": "mmspec_401",
+              "batch_row": 0,
+              "past_tokens": 456,
+              "query_tokens": 1,
+              "proposed": [],
+              "accepted": 0,
+              "committed": [
+                279
+              ],
+              "finish_reason": null,
+              "repetition_trim": null,
+              "cycle_escape": null,
+              "raw_accepted": null
+            },
+            {
+              "request_id": "mmspec_236",
+              "batch_row": 1,
+              "past_tokens": 326,
+              "query_tokens": 1,
+              "proposed": [],
+              "accepted": 0,
+              "committed": [
+                11435
+              ],
+              "finish_reason": null,
+              "repetition_trim": null,
+              "cycle_escape": null,
+              "raw_accepted": null
+            }
+          ]
+        },
+        {
+          "phase": "decode",
+          "active_sequence_count": 2,
+          "request_ids": [
+            "mmspec_401",
+            "mmspec_236"
+          ],
+          "input_shape": [
+            2,
+            1
+          ],
+          "attention_shape": [
+            2,
+            458
+          ],
+          "position_shape": [
+            3,
+            2,
+            1
+          ],
+          "requests": [
+            {
+              "request_id": "mmspec_401",
+              "batch_row": 0,
+              "past_tokens": 457,
+              "query_tokens": 1,
+              "proposed": [],
+              "accepted": 0,
+              "committed": [
+                4396
+              ],
+              "finish_reason": null,
+              "repetition_trim": null,
+              "cycle_escape": null,
+              "raw_accepted": null
+            },
+            {
+              "request_id": "mmspec_236",
+              "batch_row": 1,
+              "past_tokens": 327,
+              "query_tokens": 1,
+              "proposed": [],
+              "accepted": 0,
+              "committed": [
+                389
+              ],
+              "finish_reason": null,
+              "repetition_trim": null,
+              "cycle_escape": null,
+              "raw_accepted": null
+            }
+          ]
+        },
+        {
+          "phase": "decode",
+          "active_sequence_count": 2,
+          "request_ids": [
+            "mmspec_401",
+            "mmspec_236"
+          ],
+          "input_shape": [
+            2,
+            1
+          ],
+          "attention_shape": [
+            2,
+            459
+          ],
+          "position_shape": [
+            3,
+            2,
+            1
+          ],
+          "requests": [
+            {
+              "request_id": "mmspec_401",
+              "batch_row": 0,
+              "past_tokens": 458,
+              "query_tokens": 1,
+              "proposed": [],
+              "accepted": 0,
+              "committed": [
+                4226
+              ],
+              "finish_reason": null,
+              "repetition_trim": null,
+              "cycle_escape": null,
+              "raw_accepted": null
+            },
+            {
+              "request_id": "mmspec_236",
+              "batch_row": 1,
+              "past_tokens": 328,
+              "query_tokens": 1,
+              "proposed": [],
+              "accepted": 0,
+              "committed": [
+                264
+              ],
+              "finish_reason": null,
+              "repetition_trim": null,
+              "cycle_escape": null,
+              "raw_accepted": null
+            }
+          ]
+        },
+        {
+          "phase": "decode",
+          "active_sequence_count": 2,
+          "request_ids": [
+            "mmspec_401",
+            "mmspec_236"
+          ],
+          "input_shape": [
+            2,
+            1
+          ],
+          "attention_shape": [
+            2,
+            460
+          ],
+          "position_shape": [
+            3,
+            2,
+            1
+          ],
+          "requests": [
+            {
+              "request_id": "mmspec_401",
+              "batch_row": 0,
+              "past_tokens": 459,
+              "query_tokens": 1,
+              "proposed": [],
+              "accepted": 0,
+              "committed": [
+                374
+              ],
+              "finish_reason": null,
+              "repetition_trim": null,
+              "cycle_escape": null,
+              "raw_accepted": null
+            },
+            {
+              "request_id": "mmspec_236",
+              "batch_row": 1,
+              "past_tokens": 329,
+              "query_tokens": 1,
+              "proposed": [],
+              "accepted": 0,
+              "committed": [
+                62575
+              ],
+              "finish_reason": null,
+              "repetition_trim": null,
+              "cycle_escape": null,
+              "raw_accepted": null
+            }
+          ]
+        },
+        {
+          "phase": "decode",
+          "active_sequence_count": 2,
+          "request_ids": [
+            "mmspec_401",
+            "mmspec_236"
+          ],
+          "input_shape": [
+            2,
+            1
+          ],
+          "attention_shape": [
+            2,
+            461
+          ],
+          "position_shape": [
+            3,
+            2,
+            1
+          ],
+          "requests": [
+            {
+              "request_id": "mmspec_401",
+              "batch_row": 0,
+              "past_tokens": 460,
+              "query_tokens": 1,
+              "proposed": [],
+              "accepted": 0,
+              "committed": [
+                1447
+              ],
+              "finish_reason": null,
+              "repetition_trim": null,
+              "cycle_escape": null,
+              "raw_accepted": null
+            },
+            {
+              "request_id": "mmspec_236",
+              "batch_row": 1,
+              "past_tokens": 330,
+              "query_tokens": 1,
+              "proposed": [],
+              "accepted": 0,
+              "committed": [
+                5636
+              ],
+              "finish_reason": null,
+              "repetition_trim": null,
+              "cycle_escape": null,
+              "raw_accepted": null
+            }
+          ]
+        },
+        {
+          "phase": "decode",
+          "active_sequence_count": 2,
+          "request_ids": [
+            "mmspec_401",
+            "mmspec_236"
+          ],
+          "input_shape": [
+            2,
+            1
+          ],
+          "attention_shape": [
+            2,
+            462
+          ],
+          "position_shape": [
+            3,
+            2,
+            1
+          ],
+          "requests": [
+            {
+              "request_id": "mmspec_401",
+              "batch_row": 0,
+              "past_tokens": 461,
+              "query_tokens": 1,
+              "proposed": [],
+              "accepted": 0,
+              "committed": [
+                334
+              ],
+              "finish_reason": null,
+              "repetition_trim": null,
+              "cycle_escape": null,
+              "raw_accepted": null
+            },
+            {
+              "request_id": "mmspec_236",
+              "batch_row": 1,
+              "past_tokens": 331,
+              "query_tokens": 1,
+              "proposed": [],
+              "accepted": 0,
+              "committed": [
+                11
+              ],
+              "finish_reason": null,
+              "repetition_trim": null,
+              "cycle_escape": null,
+              "raw_accepted": null
+            }
+          ]
+        },
+        {
+          "phase": "decode",
+          "active_sequence_count": 2,
+          "request_ids": [
+            "mmspec_401",
+            "mmspec_236"
+          ],
+          "input_shape": [
+            2,
+            1
+          ],
+          "attention_shape": [
+            2,
+            463
+          ],
+          "position_shape": [
+            3,
+            2,
+            1
+          ],
+          "requests": [
+            {
+              "request_id": "mmspec_401",
+              "batch_row": 0,
+              "past_tokens": 462,
+              "query_tokens": 1,
+              "proposed": [],
+              "accepted": 0,
+              "committed": [
+                6
+              ],
+              "finish_reason": null,
+              "repetition_trim": null,
+              "cycle_escape": null,
+              "raw_accepted": null
+            },
+            {
+              "request_id": "mmspec_236",
+              "batch_row": 1,
+              "past_tokens": 332,
+              "query_tokens": 1,
+              "proposed": [],
+              "accepted": 0,
+              "committed": [
+                15331
+              ],
+              "finish_reason": null,
+              "repetition_trim": null,
+              "cycle_escape": null,
+              "raw_accepted": null
+            }
+          ]
+        },
+        {
+          "phase": "decode",
+          "active_sequence_count": 2,
+          "request_ids": [
+            "mmspec_401",
+            "mmspec_236"
+          ],
+          "input_shape": [
+            2,
+            1
+          ],
+          "attention_shape": [
+            2,
+            464
+          ],
+          "position_shape": [
+            3,
+            2,
+            1
+          ],
+          "requests": [
+            {
+              "request_id": "mmspec_401",
+              "batch_row": 0,
+              "past_tokens": 463,
+              "query_tokens": 1,
+              "proposed": [],
+              "accepted": 0,
+              "committed": [
+                34797
+              ],
+              "finish_reason": null,
+              "repetition_trim": null,
+              "cycle_escape": null,
+              "raw_accepted": null
+            },
+            {
+              "request_id": "mmspec_236",
+              "batch_row": 1,
+              "past_tokens": 333,
+              "query_tokens": 1,
+              "proposed": [],
+              "accepted": 0,
+              "committed": [
+                264
+              ],
+              "finish_reason": null,
+              "repetition_trim": null,
+              "cycle_escape": null,
+              "raw_accepted": null
+            }
+          ]
+        },
+        {
+          "phase": "decode",
+          "active_sequence_count": 2,
+          "request_ids": [
+            "mmspec_401",
+            "mmspec_236"
+          ],
+          "input_shape": [
+            2,
+            1
+          ],
+          "attention_shape": [
+            2,
+            465
+          ],
+          "position_shape": [
+            3,
+            2,
+            1
+          ],
+          "requests": [
+            {
+              "request_id": "mmspec_401",
+              "batch_row": 0,
+              "past_tokens": 464,
+              "query_tokens": 1,
+              "proposed": [],
+              "accepted": 0,
+              "committed": [
+                9292
+              ],
+              "finish_reason": null,
+              "repetition_trim": null,
+              "cycle_escape": null,
+              "raw_accepted": null
+            },
+            {
+              "request_id": "mmspec_236",
+              "batch_row": 1,
+              "past_tokens": 334,
+              "query_tokens": 1,
+              "proposed": [],
+              "accepted": 0,
+              "committed": [
+                3460
+              ],
+              "finish_reason": null,
+              "repetition_trim": null,
+              "cycle_escape": null,
+              "raw_accepted": null
+            }
+          ]
+        },
+        {
+          "phase": "decode",
+          "active_sequence_count": 2,
+          "request_ids": [
+            "mmspec_401",
+            "mmspec_236"
+          ],
+          "input_shape": [
+            2,
+            1
+          ],
+          "attention_shape": [
+            2,
+            466
+          ],
+          "position_shape": [
+            3,
+            2,
+            1
+          ],
+          "requests": [
+            {
+              "request_id": "mmspec_401",
+              "batch_row": 0,
+              "past_tokens": 465,
+              "query_tokens": 1,
+              "proposed": [],
+              "accepted": 0,
+              "committed": [
+                374
+              ],
+              "finish_reason": null,
+              "repetition_trim": null,
+              "cycle_escape": null,
+              "raw_accepted": null
+            },
+            {
+              "request_id": "mmspec_236",
+              "batch_row": 1,
+              "past_tokens": 335,
+              "query_tokens": 1,
+              "proposed": [],
+              "accepted": 0,
+              "committed": [
+                2518
+              ],
+              "finish_reason": null,
+              "repetition_trim": null,
+              "cycle_escape": null,
+              "raw_accepted": null
+            }
+          ]
+        },
+        {
+          "phase": "decode",
+          "active_sequence_count": 2,
+          "request_ids": [
+            "mmspec_401",
+            "mmspec_236"
+          ],
+          "input_shape": [
+            2,
+            1
+          ],
+          "attention_shape": [
+            2,
+            467
+          ],
+          "position_shape": [
+            3,
+            2,
+            1
+          ],
+          "requests": [
+            {
+              "request_id": "mmspec_401",
+              "batch_row": 0,
+              "past_tokens": 466,
+              "query_tokens": 1,
+              "proposed": [],
+              "accepted": 0,
+              "committed": [
+                7025
+              ],
+              "finish_reason": "length",
+              "repetition_trim": null,
+              "cycle_escape": null,
+              "raw_accepted": null
+            },
+            {
+              "request_id": "mmspec_236",
+              "batch_row": 1,
+              "past_tokens": 336,
+              "query_tokens": 1,
+              "proposed": [],
+              "accepted": 0,
+              "committed": [
+                11919
+              ],
+              "finish_reason": "length",
+              "repetition_trim": null,
+              "cycle_escape": null,
+              "raw_accepted": null
+            }
+          ]
+        }
+      ],
+      "score_margins": {
+        "mmspec_401": [
+          {
+            "top_token_ids": [
+              28715,
+              785,
+              22043,
+              54511,
+              641
+            ],
+            "top_logits": [
+              21.75,
+              20.875,
+              19.125,
+              17.75,
+              17.75
+            ],
+            "top1_top2_margin": 0.875,
+            "logit_dtype_for_analysis": "torch.float32"
+          },
+          {
+            "top_token_ids": [
+              389,
+              5193,
+              21063,
+              15503,
+              31127
+            ],
+            "top_logits": [
+              41.25,
+              31.75,
+              31.125,
+              29.25,
+              29.125
+            ],
+            "top1_top2_margin": 9.5,
+            "logit_dtype_for_analysis": "torch.float32"
+          },
+          {
+            "top_token_ids": [
+              279,
+              19037,
+              330,
+              697,
+              3070
+            ],
+            "top_logits": [
+              39.5,
+              35.75,
+              31.875,
+              31.25,
+              30.5
+            ],
+            "top1_top2_margin": 3.75,
+            "logit_dtype_for_analysis": "torch.float32"
+          },
+          {
+            "top_token_ids": [
+              7071,
+              2168,
+              1995,
+              9124,
+              9487
+            ],
+            "top_logits": [
+              17.625,
+              17.625,
+              17.0,
+              16.75,
+              16.625
+            ],
+            "top1_top2_margin": 0.0,
+            "logit_dtype_for_analysis": "torch.float32"
+          },
+          {
+            "top_token_ids": [
+              11,
+              323,
+              3897,
+              330,
+              4008
+            ],
+            "top_logits": [
+              31.75,
+              31.5,
+              30.625,
+              29.375,
+              29.0
+            ],
+            "top1_top2_margin": 0.25,
+            "logit_dtype_for_analysis": "torch.float32"
+          },
+          {
+            "top_token_ids": [
+              279,
+              892,
+              432,
+              330,
+              4325
+            ],
+            "top_logits": [
+              32.75,
+              31.375,
+              31.0,
+              30.125,
+              28.875
+            ],
+            "top1_top2_margin": 1.375,
+            "logit_dtype_for_analysis": "torch.float32"
+          },
+          {
+            "top_token_ids": [
+              4396,
+              5114,
+              17921,
+              7071,
+              9292
+            ],
+            "top_logits": [
+              14.9375,
+              14.6875,
+              14.5625,
+              14.4375,
+              14.125
+            ],
+            "top1_top2_margin": 0.25,
+            "logit_dtype_for_analysis": "torch.float32"
+          },
+          {
+            "top_token_ids": [
+              4226,
+              2999,
+              22845,
+              2033,
+              5114
+            ],
+            "top_logits": [
+              23.5,
+              22.625,
+              21.5,
+              21.25,
+              21.0
+            ],
+            "top1_top2_margin": 0.875,
+            "logit_dtype_for_analysis": "torch.float32"
+          },
+          {
+            "top_token_ids": [
+              374,
+              1035,
+              1265,
+              7952,
+              429
+            ],
+            "top_logits": [
+              30.125,
+              29.75,
+              28.5,
+              27.625,
+              27.625
+            ],
+            "top1_top2_margin": 0.375,
+            "logit_dtype_for_analysis": "torch.float32"
+          },
+          {
+            "top_token_ids": [
+              1447,
+              429,
+              25,
+              4363,
+              364
+            ],
+            "top_logits": [
+              27.75,
+              26.125,
+              26.0,
+              25.375,
+              24.625
+            ],
+            "top1_top2_margin": 1.625,
+            "logit_dtype_for_analysis": "torch.float32"
+          },
+          {
+            "top_token_ids": [
+              334,
+              17323,
+              6,
+              1,
+              10022
+            ],
+            "top_logits": [
+              18.75,
+              18.375,
+              18.25,
+              18.25,
+              18.0
+            ],
+            "top1_top2_margin": 0.375,
+            "logit_dtype_for_analysis": "torch.float32"
+          },
+          {
+            "top_token_ids": [
+              6,
+              34797,
+              1,
+              785,
+              20584
+            ],
+            "top_logits": [
+              22.75,
+              22.0,
+              21.625,
+              17.875,
+              17.25
+            ],
+            "top1_top2_margin": 0.75,
+            "logit_dtype_for_analysis": "torch.float32"
+          },
+          {
+            "top_token_ids": [
+              34797,
+              785,
+              10964,
+              49728,
+              3862
+            ],
+            "top_logits": [
+              27.0,
+              20.625,
+              19.0,
+              17.375,
+              17.0
+            ],
+            "top1_top2_margin": 6.375,
+            "logit_dtype_for_analysis": "torch.float32"
+          },
+          {
+            "top_token_ids": [
+              9292,
+              25215,
+              99667,
+              5479,
+              949
+            ],
+            "top_logits": [
+              28.75,
+              26.5,
+              21.0,
+              21.0,
+              20.875
+            ],
+            "top1_top2_margin": 2.25,
+            "logit_dtype_for_analysis": "torch.float32"
+          },
+          {
+            "top_token_ids": [
+              374,
+              7025,
+              594,
+              4278,
+              702
+            ],
+            "top_logits": [
+              36.5,
+              29.625,
+              27.875,
+              27.25,
+              27.125
+            ],
+            "top1_top2_margin": 6.875,
+            "logit_dtype_for_analysis": "torch.float32"
+          },
+          {
+            "top_token_ids": [
+              7025,
+              2677,
+              3545,
+              56653,
+              35013
+            ],
+            "top_logits": [
+              33.25,
+              26.25,
+              23.5,
+              22.75,
+              22.625
+            ],
+            "top1_top2_margin": 7.0,
+            "logit_dtype_for_analysis": "torch.float32"
+          }
+        ],
+        "mmspec_236": [
+          {
+            "top_token_ids": [
+              785,
+              1986,
+              641,
+              95456,
+              39814
+            ],
+            "top_logits": [
+              35.5,
+              34.0,
+              30.625,
+              29.375,
+              25.5
+            ],
+            "top1_top2_margin": 1.5,
+            "logit_dtype_for_analysis": "torch.float32"
+          },
+          {
+            "top_token_ids": [
+              2168,
+              6548,
+              10300,
+              6802,
+              3897
+            ],
+            "top_logits": [
+              38.25,
+              31.75,
+              31.0,
+              29.125,
+              28.25
+            ],
+            "top1_top2_margin": 6.5,
+            "logit_dtype_for_analysis": "torch.float32"
+          },
+          {
+            "top_token_ids": [
+              4933,
+              61891,
+              4419,
+              40155,
+              18689
+            ],
+            "top_logits": [
+              27.75,
+              26.75,
+              25.25,
+              24.75,
+              23.25
+            ],
+            "top1_top2_margin": 1.0,
+            "logit_dtype_for_analysis": "torch.float32"
+          },
+          {
+            "top_token_ids": [
+              264,
+              458,
+              1378,
+              279,
+              4325
+            ],
+            "top_logits": [
+              40.75,
+              37.5,
+              32.25,
+              31.625,
+              30.5
+            ],
+            "top1_top2_margin": 3.25,
+            "logit_dtype_for_analysis": "torch.float32"
+          },
+          {
+            "top_token_ids": [
+              5220,
+              1697,
+              6109,
+              3108,
+              8592
+            ],
+            "top_logits": [
+              20.75,
+              20.375,
+              17.75,
+              17.75,
+              17.375
+            ],
+            "top1_top2_margin": 0.375,
+            "logit_dtype_for_analysis": "torch.float32"
+          },
+          {
+            "top_token_ids": [
+              11435,
+              26638,
+              11259,
+              304,
+              389
+            ],
+            "top_logits": [
+              23.0,
+              20.5,
+              19.0,
+              18.75,
+              18.0
+            ],
+            "top1_top2_margin": 2.5,
+            "logit_dtype_for_analysis": "torch.float32"
+          },
+          {
+            "top_token_ids": [
+              389,
+              3156,
+              33532,
+              3941,
+              1495
+            ],
+            "top_logits": [
+              28.5,
+              26.875,
+              26.5,
+              26.125,
+              25.5
+            ],
+            "top1_top2_margin": 1.625,
+            "logit_dtype_for_analysis": "torch.float32"
+          },
+          {
+            "top_token_ids": [
+              264,
+              279,
+              1128,
+              458,
+              64342
+            ],
+            "top_logits": [
+              36.5,
+              33.75,
+              33.0,
+              32.75,
+              27.625
+            ],
+            "top1_top2_margin": 2.75,
+            "logit_dtype_for_analysis": "torch.float32"
+          },
+          {
+            "top_token_ids": [
+              62575,
+              41090,
+              8592,
+              5636,
+              64342
+            ],
+            "top_logits": [
+              21.875,
+              20.5,
+              19.25,
+              18.25,
+              18.0
+            ],
+            "top1_top2_margin": 1.375,
+            "logit_dtype_for_analysis": "torch.float32"
+          },
+          {
+            "top_token_ids": [
+              5636,
+              7329,
+              41090,
+              8592,
+              1815
+            ],
+            "top_logits": [
+              22.5,
+              21.5,
+              21.375,
+              21.375,
+              21.125
+            ],
+            "top1_top2_margin": 1.0,
+            "logit_dtype_for_analysis": "torch.float32"
+          },
+          {
+            "top_token_ids": [
+              11,
+              13,
+              3143,
+              304,
+              1790
+            ],
+            "top_logits": [
+              28.125,
+              28.0,
+              27.25,
+              27.125,
+              26.875
+            ],
+            "top1_top2_margin": 0.125,
+            "logit_dtype_for_analysis": "torch.float32"
+          },
+          {
+            "top_token_ids": [
+              15331,
+              9963,
+              4363,
+              19334,
+              448
+            ],
+            "top_logits": [
+              18.25,
+              16.5,
+              15.625,
+              15.625,
+              15.625
+            ],
+            "top1_top2_margin": 1.75,
+            "logit_dtype_for_analysis": "torch.float32"
+          },
+          {
+            "top_token_ids": [
+              264,
+              1378,
+              11919,
+              5248,
+              3807
+            ],
+            "top_logits": [
+              25.75,
+              25.5,
+              25.125,
+              25.0,
+              24.75
+            ],
+            "top1_top2_margin": 0.25,
+            "logit_dtype_for_analysis": "torch.float32"
+          },
+          {
+            "top_token_ids": [
+              3460,
+              2518,
+              9906,
+              11919,
+              75289
+            ],
+            "top_logits": [
+              17.125,
+              16.875,
+              16.25,
+              15.9375,
+              14.5625
+            ],
+            "top1_top2_margin": 0.25,
+            "logit_dtype_for_analysis": "torch.float32"
+          },
+          {
+            "top_token_ids": [
+              2518,
+              11919,
+              11,
+              18575,
+              8968
+            ],
+            "top_logits": [
+              18.625,
+              17.0,
+              16.875,
+              16.0,
+              15.75
+            ],
+            "top1_top2_margin": 1.625,
+            "logit_dtype_for_analysis": "torch.float32"
+          },
+          {
+            "top_token_ids": [
+              11919,
+              8968,
+              12188,
+              29587,
+              323
+            ],
+            "top_logits": [
+              19.625,
+              18.375,
+              17.75,
+              16.875,
+              16.625
+            ],
+            "top1_top2_margin": 1.25,
+            "logit_dtype_for_analysis": "torch.float32"
+          }
+        ]
+      }
+    },
+    "engine_serial": [
+      {
+        "implementation": "BatchedTarget",
+        "diagnostic_only": true,
+        "elapsed_s": 0.7664763100910932,
+        "peak_allocated_bytes": 16774814208,
+        "peak_reserved_bytes": 17326669824,
+        "requests": [
+          {
+            "request_id": "mmspec_401",
+            "token_ids": [
+              28715,
+              389,
+              279,
+              2168,
+              11,
+              279,
+              4396,
+              4226,
+              374,
+              1447,
+              334,
+              6,
+              34797,
+              9292,
+              374,
+              7025
+            ],
+            "new_tokens": 16,
+            "finish_reason": "length",
+            "accepted_draft_tokens": null,
+            "verification_rounds": null,
+            "acceptance_lengths": null,
+            "proposed_lengths": null,
+            "repetition_trim": null,
+            "cycle_escapes": [],
+            "repetition_guard": null,
+            "raw_acceptance_lengths": null,
+            "raw_accepted_draft_tokens": null,
+            "ttft_generate_s": 0.19591997493989766,
+            "latency_generate_s": 0.7634080548305064,
+            "tpot_s": 0.03783253865937392
+          }
+        ],
+        "trace": [
+          {
+            "phase": "prefill",
+            "request_ids": [
+              "mmspec_401"
+            ],
+            "active_sequence_count": 1,
+            "input_shape": [
+              1,
+              452
+            ],
+            "image_token_counts": [
+              280
+            ],
+            "image_grid_thw": [
+              [
+                1,
+                28,
+                40
+              ]
+            ],
+            "projection_check": {
+              "enabled": true,
+              "checked": true,
+              "passed": true,
+              "calls": [
+                {
+                  "input_shape": [
+                    1,
+                    452,
+                    3584
+                  ],
+                  "full_logits_shape": [
+                    1,
+                    452,
+                    152064
+                  ],
+                  "reduced_logits_shape": [
+                    1,
+                    1,
+                    152064
+                  ],
+                  "last_argmax_equal": [
+                    true
+                  ],
+                  "full_last_argmax": [
+                    28715
+                  ],
+                  "reduced_last_argmax": [
+                    28715
+                  ],
+                  "max_abs_delta": 0.0625,
+                  "max_abs_delta_per_row": [
+                    0.0625
+                  ]
+                }
+              ]
+            },
+            "prompt_lengths": [
+              452
+            ]
+          },
+          {
+            "phase": "decode",
+            "active_sequence_count": 1,
+            "request_ids": [
+              "mmspec_401"
+            ],
+            "input_shape": [
+              1,
+              1
+            ],
+            "attention_shape": [
+              1,
+              453
+            ],
+            "position_shape": [
+              3,
+              1,
+              1
+            ],
+            "requests": [
+              {
+                "request_id": "mmspec_401",
+                "batch_row": 0,
+                "past_tokens": 452,
+                "query_tokens": 1,
+                "proposed": [],
+                "accepted": 0,
+                "committed": [
+                  389
+                ],
+                "finish_reason": null,
+                "repetition_trim": null,
+                "cycle_escape": null,
+                "raw_accepted": null
+              }
+            ]
+          },
+          {
+            "phase": "decode",
+            "active_sequence_count": 1,
+            "request_ids": [
+              "mmspec_401"
+            ],
+            "input_shape": [
+              1,
+              1
+            ],
+            "attention_shape": [
+              1,
+              454
+            ],
+            "position_shape": [
+              3,
+              1,
+              1
+            ],
+            "requests": [
+              {
+                "request_id": "mmspec_401",
+                "batch_row": 0,
+                "past_tokens": 453,
+                "query_tokens": 1,
+                "proposed": [],
+                "accepted": 0,
+                "committed": [
+                  279
+                ],
+                "finish_reason": null,
+                "repetition_trim": null,
+                "cycle_escape": null,
+                "raw_accepted": null
+              }
+            ]
+          },
+          {
+            "phase": "decode",
+            "active_sequence_count": 1,
+            "request_ids": [
+              "mmspec_401"
+            ],
+            "input_shape": [
+              1,
+              1
+            ],
+            "attention_shape": [
+              1,
+              455
+            ],
+            "position_shape": [
+              3,
+              1,
+              1
+            ],
+            "requests": [
+              {
+                "request_id": "mmspec_401",
+                "batch_row": 0,
+                "past_tokens": 454,
+                "query_tokens": 1,
+                "proposed": [],
+                "accepted": 0,
+                "committed": [
+                  2168
+                ],
+                "finish_reason": null,
+                "repetition_trim": null,
+                "cycle_escape": null,
+                "raw_accepted": null
+              }
+            ]
+          },
+          {
+            "phase": "decode",
+            "active_sequence_count": 1,
+            "request_ids": [
+              "mmspec_401"
+            ],
+            "input_shape": [
+              1,
+              1
+            ],
+            "attention_shape": [
+              1,
+              456
+            ],
+            "position_shape": [
+              3,
+              1,
+              1
+            ],
+            "requests": [
+              {
+                "request_id": "mmspec_401",
+                "batch_row": 0,
+                "past_tokens": 455,
+                "query_tokens": 1,
+                "proposed": [],
+                "accepted": 0,
+                "committed": [
+                  11
+                ],
+                "finish_reason": null,
+                "repetition_trim": null,
+                "cycle_escape": null,
+                "raw_accepted": null
+              }
+            ]
+          },
+          {
+            "phase": "decode",
+            "active_sequence_count": 1,
+            "request_ids": [
+              "mmspec_401"
+            ],
+            "input_shape": [
+              1,
+              1
+            ],
+            "attention_shape": [
+              1,
+              457
+            ],
+            "position_shape": [
+              3,
+              1,
+              1
+            ],
+            "requests": [
+              {
+                "request_id": "mmspec_401",
+                "batch_row": 0,
+                "past_tokens": 456,
+                "query_tokens": 1,
+                "proposed": [],
+                "accepted": 0,
+                "committed": [
+                  279
+                ],
+                "finish_reason": null,
+                "repetition_trim": null,
+                "cycle_escape": null,
+                "raw_accepted": null
+              }
+            ]
+          },
+          {
+            "phase": "decode",
+            "active_sequence_count": 1,
+            "request_ids": [
+              "mmspec_401"
+            ],
+            "input_shape": [
+              1,
+              1
+            ],
+            "attention_shape": [
+              1,
+              458
+            ],
+            "position_shape": [
+              3,
+              1,
+              1
+            ],
+            "requests": [
+              {
+                "request_id": "mmspec_401",
+                "batch_row": 0,
+                "past_tokens": 457,
+                "query_tokens": 1,
+                "proposed": [],
+                "accepted": 0,
+                "committed": [
+                  4396
+                ],
+                "finish_reason": null,
+                "repetition_trim": null,
+                "cycle_escape": null,
+                "raw_accepted": null
+              }
+            ]
+          },
+          {
+            "phase": "decode",
+            "active_sequence_count": 1,
+            "request_ids": [
+              "mmspec_401"
+            ],
+            "input_shape": [
+              1,
+              1
+            ],
+            "attention_shape": [
+              1,
+              459
+            ],
+            "position_shape": [
+              3,
+              1,
+              1
+            ],
+            "requests": [
+              {
+                "request_id": "mmspec_401",
+                "batch_row": 0,
+                "past_tokens": 458,
+                "query_tokens": 1,
+                "proposed": [],
+                "accepted": 0,
+                "committed": [
+                  4226
+                ],
+                "finish_reason": null,
+                "repetition_trim": null,
+                "cycle_escape": null,
+                "raw_accepted": null
+              }
+            ]
+          },
+          {
+            "phase": "decode",
+            "active_sequence_count": 1,
+            "request_ids": [
+              "mmspec_401"
+            ],
+            "input_shape": [
+              1,
+              1
+            ],
+            "attention_shape": [
+              1,
+              460
+            ],
+            "position_shape": [
+              3,
+              1,
+              1
+            ],
+            "requests": [
+              {
+                "request_id": "mmspec_401",
+                "batch_row": 0,
+                "past_tokens": 459,
+                "query_tokens": 1,
+                "proposed": [],
+                "accepted": 0,
+                "committed": [
+                  374
+                ],
+                "finish_reason": null,
+                "repetition_trim": null,
+                "cycle_escape": null,
+                "raw_accepted": null
+              }
+            ]
+          },
+          {
+            "phase": "decode",
+            "active_sequence_count": 1,
+            "request_ids": [
+              "mmspec_401"
+            ],
+            "input_shape": [
+              1,
+              1
+            ],
+            "attention_shape": [
+              1,
+              461
+            ],
+            "position_shape": [
+              3,
+              1,
+              1
+            ],
+            "requests": [
+              {
+                "request_id": "mmspec_401",
+                "batch_row": 0,
+                "past_tokens": 460,
+                "query_tokens": 1,
+                "proposed": [],
+                "accepted": 0,
+                "committed": [
+                  1447
+                ],
+                "finish_reason": null,
+                "repetition_trim": null,
+                "cycle_escape": null,
+                "raw_accepted": null
+              }
+            ]
+          },
+          {
+            "phase": "decode",
+            "active_sequence_count": 1,
+            "request_ids": [
+              "mmspec_401"
+            ],
+            "input_shape": [
+              1,
+              1
+            ],
+            "attention_shape": [
+              1,
+              462
+            ],
+            "position_shape": [
+              3,
+              1,
+              1
+            ],
+            "requests": [
+              {
+                "request_id": "mmspec_401",
+                "batch_row": 0,
+                "past_tokens": 461,
+                "query_tokens": 1,
+                "proposed": [],
+                "accepted": 0,
+                "committed": [
+                  334
+                ],
+                "finish_reason": null,
+                "repetition_trim": null,
+                "cycle_escape": null,
+                "raw_accepted": null
+              }
+            ]
+          },
+          {
+            "phase": "decode",
+            "active_sequence_count": 1,
+            "request_ids": [
+              "mmspec_401"
+            ],
+            "input_shape": [
+              1,
+              1
+            ],
+            "attention_shape": [
+              1,
+              463
+            ],
+            "position_shape": [
+              3,
+              1,
+              1
+            ],
+            "requests": [
+              {
+                "request_id": "mmspec_401",
+                "batch_row": 0,
+                "past_tokens": 462,
+                "query_tokens": 1,
+                "proposed": [],
+                "accepted": 0,
+                "committed": [
+                  6
+                ],
+                "finish_reason": null,
+                "repetition_trim": null,
+                "cycle_escape": null,
+                "raw_accepted": null
+              }
+            ]
+          },
+          {
+            "phase": "decode",
+            "active_sequence_count": 1,
+            "request_ids": [
+              "mmspec_401"
+            ],
+            "input_shape": [
+              1,
+              1
+            ],
+            "attention_shape": [
+              1,
+              464
+            ],
+            "position_shape": [
+              3,
+              1,
+              1
+            ],
+            "requests": [
+              {
+                "request_id": "mmspec_401",
+                "batch_row": 0,
+                "past_tokens": 463,
+                "query_tokens": 1,
+                "proposed": [],
+                "accepted": 0,
+                "committed": [
+                  34797
+                ],
+                "finish_reason": null,
+                "repetition_trim": null,
+                "cycle_escape": null,
+                "raw_accepted": null
+              }
+            ]
+          },
+          {
+            "phase": "decode",
+            "active_sequence_count": 1,
+            "request_ids": [
+              "mmspec_401"
+            ],
+            "input_shape": [
+              1,
+              1
+            ],
+            "attention_shape": [
+              1,
+              465
+            ],
+            "position_shape": [
+              3,
+              1,
+              1
+            ],
+            "requests": [
+              {
+                "request_id": "mmspec_401",
+                "batch_row": 0,
+                "past_tokens": 464,
+                "query_tokens": 1,
+                "proposed": [],
+                "accepted": 0,
+                "committed": [
+                  9292
+                ],
+                "finish_reason": null,
+                "repetition_trim": null,
+                "cycle_escape": null,
+                "raw_accepted": null
+              }
+            ]
+          },
+          {
+            "phase": "decode",
+            "active_sequence_count": 1,
+            "request_ids": [
+              "mmspec_401"
+            ],
+            "input_shape": [
+              1,
+              1
+            ],
+            "attention_shape": [
+              1,
+              466
+            ],
+            "position_shape": [
+              3,
+              1,
+              1
+            ],
+            "requests": [
+              {
+                "request_id": "mmspec_401",
+                "batch_row": 0,
+                "past_tokens": 465,
+                "query_tokens": 1,
+                "proposed": [],
+                "accepted": 0,
+                "committed": [
+                  374
+                ],
+                "finish_reason": null,
+                "repetition_trim": null,
+                "cycle_escape": null,
+                "raw_accepted": null
+              }
+            ]
+          },
+          {
+            "phase": "decode",
+            "active_sequence_count": 1,
+            "request_ids": [
+              "mmspec_401"
+            ],
+            "input_shape": [
+              1,
+              1
+            ],
+            "attention_shape": [
+              1,
+              467
+            ],
+            "position_shape": [
+              3,
+              1,
+              1
+            ],
+            "requests": [
+              {
+                "request_id": "mmspec_401",
+                "batch_row": 0,
+                "past_tokens": 466,
+                "query_tokens": 1,
+                "proposed": [],
+                "accepted": 0,
+                "committed": [
+                  7025
+                ],
+                "finish_reason": "length",
+                "repetition_trim": null,
+                "cycle_escape": null,
+                "raw_accepted": null
+              }
+            ]
+          }
+        ],
+        "score_margins": {
+          "mmspec_401": [
+            {
+              "top_token_ids": [
+                28715,
+                785,
+                22043,
+                641,
+                54511
+              ],
+              "top_logits": [
+                21.75,
+                21.0,
+                19.125,
+                17.875,
+                17.75
+              ],
+              "top1_top2_margin": 0.75,
+              "logit_dtype_for_analysis": "torch.float32"
+            },
+            {
+              "top_token_ids": [
+                389,
+                5193,
+                21063,
+                31127,
+                15503
+              ],
+              "top_logits": [
+                41.25,
+                31.75,
+                31.125,
+                29.25,
+                29.25
+              ],
+              "top1_top2_margin": 9.5,
+              "logit_dtype_for_analysis": "torch.float32"
+            },
+            {
+              "top_token_ids": [
+                279,
+                19037,
+                330,
+                697,
+                3070
+              ],
+              "top_logits": [
+                39.5,
+                35.75,
+                31.875,
+                31.5,
+                30.375
+              ],
+              "top1_top2_margin": 3.75,
+              "logit_dtype_for_analysis": "torch.float32"
+            },
+            {
+              "top_token_ids": [
+                2168,
+                7071,
+                1995,
+                9124,
+                4008
+              ],
+              "top_logits": [
+                17.5,
+                17.5,
+                16.875,
+                16.625,
+                16.375
+              ],
+              "top1_top2_margin": 0.0,
+              "logit_dtype_for_analysis": "torch.float32"
+            },
+            {
+              "top_token_ids": [
+                11,
+                323,
+                3897,
+                330,
+                4008
+              ],
+              "top_logits": [
+                31.5,
+                31.375,
+                30.625,
+                29.25,
+                29.0
+              ],
+              "top1_top2_margin": 0.125,
+              "logit_dtype_for_analysis": "torch.float32"
+            },
+            {
+              "top_token_ids": [
+                279,
+                892,
+                432,
+                330,
+                4325
+              ],
+              "top_logits": [
+                32.75,
+                31.375,
+                31.0,
+                30.25,
+                28.75
+              ],
+              "top1_top2_margin": 1.375,
+              "logit_dtype_for_analysis": "torch.float32"
+            },
+            {
+              "top_token_ids": [
+                4396,
+                5114,
+                17921,
+                7071,
+                1429
+              ],
+              "top_logits": [
+                14.625,
+                14.5625,
+                14.4375,
+                14.25,
+                13.9375
+              ],
+              "top1_top2_margin": 0.0625,
+              "logit_dtype_for_analysis": "torch.float32"
+            },
+            {
+              "top_token_ids": [
+                4226,
+                2999,
+                22845,
+                2033,
+                5114
+              ],
+              "top_logits": [
+                23.625,
+                22.875,
+                21.625,
+                21.375,
+                21.125
+              ],
+              "top1_top2_margin": 0.75,
+              "logit_dtype_for_analysis": "torch.float32"
+            },
+            {
+              "top_token_ids": [
+                374,
+                1035,
+                1265,
+                7952,
+                429
+              ],
+              "top_logits": [
+                30.0,
+                29.625,
+                28.375,
+                27.625,
+                27.5
+              ],
+              "top1_top2_margin": 0.375,
+              "logit_dtype_for_analysis": "torch.float32"
+            },
+            {
+              "top_token_ids": [
+                1447,
+                429,
+                25,
+                4363,
+                330
+              ],
+              "top_logits": [
+                27.5,
+                25.875,
+                25.75,
+                25.25,
+                24.25
+              ],
+              "top1_top2_margin": 1.625,
+              "logit_dtype_for_analysis": "torch.float32"
+            },
+            {
+              "top_token_ids": [
+                334,
+                6,
+                1,
+                17323,
+                10022
+              ],
+              "top_logits": [
+                18.75,
+                18.25,
+                18.25,
+                18.25,
+                18.0
+              ],
+              "top1_top2_margin": 0.5,
+              "logit_dtype_for_analysis": "torch.float32"
+            },
+            {
+              "top_token_ids": [
+                6,
+                34797,
+                1,
+                785,
+                20584
+              ],
+              "top_logits": [
+                22.75,
+                22.125,
+                21.75,
+                17.875,
+                17.375
+              ],
+              "top1_top2_margin": 0.625,
+              "logit_dtype_for_analysis": "torch.float32"
+            },
+            {
+              "top_token_ids": [
+                34797,
+                785,
+                10964,
+                49728,
+                3862
+              ],
+              "top_logits": [
+                27.125,
+                20.75,
+                19.0,
+                17.5,
+                17.125
+              ],
+              "top1_top2_margin": 6.375,
+              "logit_dtype_for_analysis": "torch.float32"
+            },
+            {
+              "top_token_ids": [
+                9292,
+                25215,
+                99667,
+                5479,
+                949
+              ],
+              "top_logits": [
+                28.75,
+                26.625,
+                21.125,
+                21.0,
+                20.875
+              ],
+              "top1_top2_margin": 2.125,
+              "logit_dtype_for_analysis": "torch.float32"
+            },
+            {
+              "top_token_ids": [
+                374,
+                7025,
+                594,
+                4278,
+                1141
+              ],
+              "top_logits": [
+                36.5,
+                29.375,
+                27.75,
+                27.25,
+                27.0
+              ],
+              "top1_top2_margin": 7.125,
+              "logit_dtype_for_analysis": "torch.float32"
+            },
+            {
+              "top_token_ids": [
+                7025,
+                2677,
+                3545,
+                56653,
+                35013
+              ],
+              "top_logits": [
+                33.5,
+                26.375,
+                23.625,
+                22.875,
+                22.75
+              ],
+              "top1_top2_margin": 7.125,
+              "logit_dtype_for_analysis": "torch.float32"
+            }
+          ]
+        }
+      },
+      {
+        "implementation": "BatchedTarget",
+        "diagnostic_only": true,
+        "elapsed_s": 0.5714668689761311,
+        "peak_allocated_bytes": 16726119424,
+        "peak_reserved_bytes": 17326669824,
+        "requests": [
+          {
+            "request_id": "mmspec_236",
+            "token_ids": [
+              785,
+              2168,
+              4933,
+              264,
+              5220,
+              11435,
+              389,
+              264,
+              62575,
+              5636,
+              11,
+              15331,
+              264,
+              3460,
+              2518,
+              11919
+            ],
+            "new_tokens": 16,
+            "finish_reason": "length",
+            "accepted_draft_tokens": null,
+            "verification_rounds": null,
+            "acceptance_lengths": null,
+            "proposed_lengths": null,
+            "repetition_trim": null,
+            "cycle_escapes": [],
+            "repetition_guard": null,
+            "raw_acceptance_lengths": null,
+            "raw_accepted_draft_tokens": null,
+            "ttft_generate_s": 0.1347608990035951,
+            "latency_generate_s": 0.566993965068832,
+            "tpot_s": 0.028815537737682462
+          }
+        ],
+        "trace": [
+          {
+            "phase": "prefill",
+            "request_ids": [
+              "mmspec_236"
+            ],
+            "active_sequence_count": 1,
+            "input_shape": [
+              1,
+              322
+            ],
+            "image_token_counts": [
+              273
+            ],
+            "image_grid_thw": [
+              [
+                1,
+                26,
+                42
+              ]
+            ],
+            "projection_check": {
+              "enabled": true,
+              "checked": true,
+              "passed": true,
+              "calls": [
+                {
+                  "input_shape": [
+                    1,
+                    322,
+                    3584
+                  ],
+                  "full_logits_shape": [
+                    1,
+                    322,
+                    152064
+                  ],
+                  "reduced_logits_shape": [
+                    1,
+                    1,
+                    152064
+                  ],
+                  "last_argmax_equal": [
+                    true
+                  ],
+                  "full_last_argmax": [
+                    785
+                  ],
+                  "reduced_last_argmax": [
+                    785
+                  ],
+                  "max_abs_delta": 0.0625,
+                  "max_abs_delta_per_row": [
+                    0.0625
+                  ]
+                }
+              ]
+            },
+            "prompt_lengths": [
+              322
+            ]
+          },
+          {
+            "phase": "decode",
+            "active_sequence_count": 1,
+            "request_ids": [
+              "mmspec_236"
+            ],
+            "input_shape": [
+              1,
+              1
+            ],
+            "attention_shape": [
+              1,
+              323
+            ],
+            "position_shape": [
+              3,
+              1,
+              1
+            ],
+            "requests": [
+              {
+                "request_id": "mmspec_236",
+                "batch_row": 0,
+                "past_tokens": 322,
+                "query_tokens": 1,
+                "proposed": [],
+                "accepted": 0,
+                "committed": [
+                  2168
+                ],
+                "finish_reason": null,
+                "repetition_trim": null,
+                "cycle_escape": null,
+                "raw_accepted": null
+              }
+            ]
+          },
+          {
+            "phase": "decode",
+            "active_sequence_count": 1,
+            "request_ids": [
+              "mmspec_236"
+            ],
+            "input_shape": [
+              1,
+              1
+            ],
+            "attention_shape": [
+              1,
+              324
+            ],
+            "position_shape": [
+              3,
+              1,
+              1
+            ],
+            "requests": [
+              {
+                "request_id": "mmspec_236",
+                "batch_row": 0,
+                "past_tokens": 323,
+                "query_tokens": 1,
+                "proposed": [],
+                "accepted": 0,
+                "committed": [
+                  4933
+                ],
+                "finish_reason": null,
+                "repetition_trim": null,
+                "cycle_escape": null,
+                "raw_accepted": null
+              }
+            ]
+          },
+          {
+            "phase": "decode",
+            "active_sequence_count": 1,
+            "request_ids": [
+              "mmspec_236"
+            ],
+            "input_shape": [
+              1,
+              1
+            ],
+            "attention_shape": [
+              1,
+              325
+            ],
+            "position_shape": [
+              3,
+              1,
+              1
+            ],
+            "requests": [
+              {
+                "request_id": "mmspec_236",
+                "batch_row": 0,
+                "past_tokens": 324,
+                "query_tokens": 1,
+                "proposed": [],
+                "accepted": 0,
+                "committed": [
+                  264
+                ],
+                "finish_reason": null,
+                "repetition_trim": null,
+                "cycle_escape": null,
+                "raw_accepted": null
+              }
+            ]
+          },
+          {
+            "phase": "decode",
+            "active_sequence_count": 1,
+            "request_ids": [
+              "mmspec_236"
+            ],
+            "input_shape": [
+              1,
+              1
+            ],
+            "attention_shape": [
+              1,
+              326
+            ],
+            "position_shape": [
+              3,
+              1,
+              1
+            ],
+            "requests": [
+              {
+                "request_id": "mmspec_236",
+                "batch_row": 0,
+                "past_tokens": 325,
+                "query_tokens": 1,
+                "proposed": [],
+                "accepted": 0,
+                "committed": [
+                  5220
+                ],
+                "finish_reason": null,
+                "repetition_trim": null,
+                "cycle_escape": null,
+                "raw_accepted": null
+              }
+            ]
+          },
+          {
+            "phase": "decode",
+            "active_sequence_count": 1,
+            "request_ids": [
+              "mmspec_236"
+            ],
+            "input_shape": [
+              1,
+              1
+            ],
+            "attention_shape": [
+              1,
+              327
+            ],
+            "position_shape": [
+              3,
+              1,
+              1
+            ],
+            "requests": [
+              {
+                "request_id": "mmspec_236",
+                "batch_row": 0,
+                "past_tokens": 326,
+                "query_tokens": 1,
+                "proposed": [],
+                "accepted": 0,
+                "committed": [
+                  11435
+                ],
+                "finish_reason": null,
+                "repetition_trim": null,
+                "cycle_escape": null,
+                "raw_accepted": null
+              }
+            ]
+          },
+          {
+            "phase": "decode",
+            "active_sequence_count": 1,
+            "request_ids": [
+              "mmspec_236"
+            ],
+            "input_shape": [
+              1,
+              1
+            ],
+            "attention_shape": [
+              1,
+              328
+            ],
+            "position_shape": [
+              3,
+              1,
+              1
+            ],
+            "requests": [
+              {
+                "request_id": "mmspec_236",
+                "batch_row": 0,
+                "past_tokens": 327,
+                "query_tokens": 1,
+                "proposed": [],
+                "accepted": 0,
+                "committed": [
+                  389
+                ],
+                "finish_reason": null,
+                "repetition_trim": null,
+                "cycle_escape": null,
+                "raw_accepted": null
+              }
+            ]
+          },
+          {
+            "phase": "decode",
+            "active_sequence_count": 1,
+            "request_ids": [
+              "mmspec_236"
+            ],
+            "input_shape": [
+              1,
+              1
+            ],
+            "attention_shape": [
+              1,
+              329
+            ],
+            "position_shape": [
+              3,
+              1,
+              1
+            ],
+            "requests": [
+              {
+                "request_id": "mmspec_236",
+                "batch_row": 0,
+                "past_tokens": 328,
+                "query_tokens": 1,
+                "proposed": [],
+                "accepted": 0,
+                "committed": [
+                  264
+                ],
+                "finish_reason": null,
+                "repetition_trim": null,
+                "cycle_escape": null,
+                "raw_accepted": null
+              }
+            ]
+          },
+          {
+            "phase": "decode",
+            "active_sequence_count": 1,
+            "request_ids": [
+              "mmspec_236"
+            ],
+            "input_shape": [
+              1,
+              1
+            ],
+            "attention_shape": [
+              1,
+              330
+            ],
+            "position_shape": [
+              3,
+              1,
+              1
+            ],
+            "requests": [
+              {
+                "request_id": "mmspec_236",
+                "batch_row": 0,
+                "past_tokens": 329,
+                "query_tokens": 1,
+                "proposed": [],
+                "accepted": 0,
+                "committed": [
+                  62575
+                ],
+                "finish_reason": null,
+                "repetition_trim": null,
+                "cycle_escape": null,
+                "raw_accepted": null
+              }
+            ]
+          },
+          {
+            "phase": "decode",
+            "active_sequence_count": 1,
+            "request_ids": [
+              "mmspec_236"
+            ],
+            "input_shape": [
+              1,
+              1
+            ],
+            "attention_shape": [
+              1,
+              331
+            ],
+            "position_shape": [
+              3,
+              1,
+              1
+            ],
+            "requests": [
+              {
+                "request_id": "mmspec_236",
+                "batch_row": 0,
+                "past_tokens": 330,
+                "query_tokens": 1,
+                "proposed": [],
+                "accepted": 0,
+                "committed": [
+                  5636
+                ],
+                "finish_reason": null,
+                "repetition_trim": null,
+                "cycle_escape": null,
+                "raw_accepted": null
+              }
+            ]
+          },
+          {
+            "phase": "decode",
+            "active_sequence_count": 1,
+            "request_ids": [
+              "mmspec_236"
+            ],
+            "input_shape": [
+              1,
+              1
+            ],
+            "attention_shape": [
+              1,
+              332
+            ],
+            "position_shape": [
+              3,
+              1,
+              1
+            ],
+            "requests": [
+              {
+                "request_id": "mmspec_236",
+                "batch_row": 0,
+                "past_tokens": 331,
+                "query_tokens": 1,
+                "proposed": [],
+                "accepted": 0,
+                "committed": [
+                  11
+                ],
+                "finish_reason": null,
+                "repetition_trim": null,
+                "cycle_escape": null,
+                "raw_accepted": null
+              }
+            ]
+          },
+          {
+            "phase": "decode",
+            "active_sequence_count": 1,
+            "request_ids": [
+              "mmspec_236"
+            ],
+            "input_shape": [
+              1,
+              1
+            ],
+            "attention_shape": [
+              1,
+              333
+            ],
+            "position_shape": [
+              3,
+              1,
+              1
+            ],
+            "requests": [
+              {
+                "request_id": "mmspec_236",
+                "batch_row": 0,
+                "past_tokens": 332,
+                "query_tokens": 1,
+                "proposed": [],
+                "accepted": 0,
+                "committed": [
+                  15331
+                ],
+                "finish_reason": null,
+                "repetition_trim": null,
+                "cycle_escape": null,
+                "raw_accepted": null
+              }
+            ]
+          },
+          {
+            "phase": "decode",
+            "active_sequence_count": 1,
+            "request_ids": [
+              "mmspec_236"
+            ],
+            "input_shape": [
+              1,
+              1
+            ],
+            "attention_shape": [
+              1,
+              334
+            ],
+            "position_shape": [
+              3,
+              1,
+              1
+            ],
+            "requests": [
+              {
+                "request_id": "mmspec_236",
+                "batch_row": 0,
+                "past_tokens": 333,
+                "query_tokens": 1,
+                "proposed": [],
+                "accepted": 0,
+                "committed": [
+                  264
+                ],
+                "finish_reason": null,
+                "repetition_trim": null,
+                "cycle_escape": null,
+                "raw_accepted": null
+              }
+            ]
+          },
+          {
+            "phase": "decode",
+            "active_sequence_count": 1,
+            "request_ids": [
+              "mmspec_236"
+            ],
+            "input_shape": [
+              1,
+              1
+            ],
+            "attention_shape": [
+              1,
+              335
+            ],
+            "position_shape": [
+              3,
+              1,
+              1
+            ],
+            "requests": [
+              {
+                "request_id": "mmspec_236",
+                "batch_row": 0,
+                "past_tokens": 334,
+                "query_tokens": 1,
+                "proposed": [],
+                "accepted": 0,
+                "committed": [
+                  3460
+                ],
+                "finish_reason": null,
+                "repetition_trim": null,
+                "cycle_escape": null,
+                "raw_accepted": null
+              }
+            ]
+          },
+          {
+            "phase": "decode",
+            "active_sequence_count": 1,
+            "request_ids": [
+              "mmspec_236"
+            ],
+            "input_shape": [
+              1,
+              1
+            ],
+            "attention_shape": [
+              1,
+              336
+            ],
+            "position_shape": [
+              3,
+              1,
+              1
+            ],
+            "requests": [
+              {
+                "request_id": "mmspec_236",
+                "batch_row": 0,
+                "past_tokens": 335,
+                "query_tokens": 1,
+                "proposed": [],
+                "accepted": 0,
+                "committed": [
+                  2518
+                ],
+                "finish_reason": null,
+                "repetition_trim": null,
+                "cycle_escape": null,
+                "raw_accepted": null
+              }
+            ]
+          },
+          {
+            "phase": "decode",
+            "active_sequence_count": 1,
+            "request_ids": [
+              "mmspec_236"
+            ],
+            "input_shape": [
+              1,
+              1
+            ],
+            "attention_shape": [
+              1,
+              337
+            ],
+            "position_shape": [
+              3,
+              1,
+              1
+            ],
+            "requests": [
+              {
+                "request_id": "mmspec_236",
+                "batch_row": 0,
+                "past_tokens": 336,
+                "query_tokens": 1,
+                "proposed": [],
+                "accepted": 0,
+                "committed": [
+                  11919
+                ],
+                "finish_reason": "length",
+                "repetition_trim": null,
+                "cycle_escape": null,
+                "raw_accepted": null
+              }
+            ]
+          }
+        ],
+        "score_margins": {
+          "mmspec_236": [
+            {
+              "top_token_ids": [
+                785,
+                1986,
+                641,
+                95456,
+                39814
+              ],
+              "top_logits": [
+                35.5,
+                34.0,
+                30.75,
+                29.375,
+                25.5
+              ],
+              "top1_top2_margin": 1.5,
+              "logit_dtype_for_analysis": "torch.float32"
+            },
+            {
+              "top_token_ids": [
+                2168,
+                6548,
+                10300,
+                6802,
+                3897
+              ],
+              "top_logits": [
+                38.0,
+                31.625,
+                31.0,
+                29.0,
+                28.25
+              ],
+              "top1_top2_margin": 6.375,
+              "logit_dtype_for_analysis": "torch.float32"
+            },
+            {
+              "top_token_ids": [
+                4933,
+                61891,
+                4419,
+                40155,
+                18689
+              ],
+              "top_logits": [
+                27.625,
+                26.75,
+                25.125,
+                24.75,
+                23.25
+              ],
+              "top1_top2_margin": 0.875,
+              "logit_dtype_for_analysis": "torch.float32"
+            },
+            {
+              "top_token_ids": [
+                264,
+                458,
+                1378,
+                279,
+                4325
+              ],
+              "top_logits": [
+                40.75,
+                37.5,
+                32.0,
+                31.5,
+                30.625
+              ],
+              "top1_top2_margin": 3.25,
+              "logit_dtype_for_analysis": "torch.float32"
+            },
+            {
+              "top_token_ids": [
+                5220,
+                1697,
+                6109,
+                3108,
+                8592
+              ],
+              "top_logits": [
+                21.0,
+                20.5,
+                17.75,
+                17.625,
+                17.375
+              ],
+              "top1_top2_margin": 0.5,
+              "logit_dtype_for_analysis": "torch.float32"
+            },
+            {
+              "top_token_ids": [
+                11435,
+                26638,
+                11259,
+                304,
+                389
+              ],
+              "top_logits": [
+                22.875,
+                20.25,
+                18.75,
+                18.625,
+                17.625
+              ],
+              "top1_top2_margin": 2.625,
+              "logit_dtype_for_analysis": "torch.float32"
+            },
+            {
+              "top_token_ids": [
+                389,
+                3156,
+                33532,
+                3941,
+                1495
+              ],
+              "top_logits": [
+                28.25,
+                26.625,
+                26.5,
+                26.0,
+                25.25
+              ],
+              "top1_top2_margin": 1.625,
+              "logit_dtype_for_analysis": "torch.float32"
+            },
+            {
+              "top_token_ids": [
+                264,
+                279,
+                1128,
+                458,
+                64342
+              ],
+              "top_logits": [
+                36.25,
+                33.5,
+                33.0,
+                32.5,
+                27.625
+              ],
+              "top1_top2_margin": 2.75,
+              "logit_dtype_for_analysis": "torch.float32"
+            },
+            {
+              "top_token_ids": [
+                62575,
+                41090,
+                8592,
+                5636,
+                64342
+              ],
+              "top_logits": [
+                21.875,
+                20.375,
+                19.25,
+                18.25,
+                18.0
+              ],
+              "top1_top2_margin": 1.5,
+              "logit_dtype_for_analysis": "torch.float32"
+            },
+            {
+              "top_token_ids": [
+                5636,
+                7329,
+                41090,
+                8592,
+                3082
+              ],
+              "top_logits": [
+                22.25,
+                21.5,
+                21.125,
+                21.125,
+                21.0
+              ],
+              "top1_top2_margin": 0.75,
+              "logit_dtype_for_analysis": "torch.float32"
+            },
+            {
+              "top_token_ids": [
+                11,
+                13,
+                3143,
+                304,
+                476
+              ],
+              "top_logits": [
+                28.0,
+                27.875,
+                27.375,
+                27.125,
+                27.0
+              ],
+              "top1_top2_margin": 0.125,
+              "logit_dtype_for_analysis": "torch.float32"
+            },
+            {
+              "top_token_ids": [
+                15331,
+                9963,
+                4363,
+                448,
+                19334
+              ],
+              "top_logits": [
+                18.25,
+                16.5,
+                15.9375,
+                15.625,
+                15.5
+              ],
+              "top1_top2_margin": 1.75,
+              "logit_dtype_for_analysis": "torch.float32"
+            },
+            {
+              "top_token_ids": [
+                264,
+                1378,
+                11919,
+                5248,
+                3807
+              ],
+              "top_logits": [
+                25.75,
+                25.5,
+                25.125,
+                25.0,
+                24.875
+              ],
+              "top1_top2_margin": 0.25,
+              "logit_dtype_for_analysis": "torch.float32"
+            },
+            {
+              "top_token_ids": [
+                3460,
+                2518,
+                9906,
+                11919,
+                75289
+              ],
+              "top_logits": [
+                17.125,
+                17.0,
+                16.25,
+                16.0,
+                14.6875
+              ],
+              "top1_top2_margin": 0.125,
+              "logit_dtype_for_analysis": "torch.float32"
+            },
+            {
+              "top_token_ids": [
+                2518,
+                11919,
+                11,
+                18575,
+                8968
+              ],
+              "top_logits": [
+                18.75,
+                17.125,
+                17.125,
+                15.9375,
+                15.875
+              ],
+              "top1_top2_margin": 1.625,
+              "logit_dtype_for_analysis": "torch.float32"
+            },
+            {
+              "top_token_ids": [
+                11919,
+                8968,
+                12188,
+                29587,
+                323
+              ],
+              "top_logits": [
+                19.75,
+                18.5,
+                17.75,
+                16.875,
+                16.875
+              ],
+              "top1_top2_margin": 1.25,
+              "logit_dtype_for_analysis": "torch.float32"
+            }
+          ]
+        }
+      }
+    ],
+    "hf_batch": {
+      "implementation": "HF_model.generate",
+      "diagnostic_only": true,
+      "elapsed_s": 0.7600880849640816,
+      "peak_allocated_bytes": 16953145344,
+      "peak_reserved_bytes": 17326669824,
+      "generation_arguments": {
+        "max_new_tokens": 16,
+        "do_sample": false,
+        "num_beams": 1,
+        "repetition_penalty": 1.0,
+        "pad_token_id": 151643,
+        "eos_token_id": [
+          151643,
+          151645
+        ],
+        "return_dict_in_generate": true,
+        "output_scores": true,
+        "use_cache": true
+      },
+      "requests": [
+        {
+          "request_id": "mmspec_401",
+          "token_ids": [
+            28715,
+            389,
+            279,
+            2168,
+            11,
+            279,
+            4396,
+            4226,
+            374,
+            1447,
+            334,
+            6,
+            34797,
+            9292,
+            374,
+            7025
+          ],
+          "new_tokens": 16,
+          "finish_reason": "length"
+        },
+        {
+          "request_id": "mmspec_236",
+          "token_ids": [
+            785,
+            2168,
+            4933,
+            264,
+            5220,
+            11435,
+            389,
+            264,
+            62575,
+            5636,
+            11,
+            15331,
+            264,
+            3460,
+            2518,
+            11919
+          ],
+          "new_tokens": 16,
+          "finish_reason": "length"
+        }
+      ],
+      "score_margins": {
+        "mmspec_401": [
+          {
+            "top_token_ids": [
+              28715,
+              785,
+              22043,
+              54511,
+              641
+            ],
+            "top_logits": [
+              21.75,
+              20.875,
+              19.125,
+              17.75,
+              17.75
+            ],
+            "top1_top2_margin": 0.875,
+            "logit_dtype_for_analysis": "torch.float32"
+          },
+          {
+            "top_token_ids": [
+              389,
+              5193,
+              21063,
+              15503,
+              31127
+            ],
+            "top_logits": [
+              41.25,
+              31.75,
+              31.125,
+              29.25,
+              29.125
+            ],
+            "top1_top2_margin": 9.5,
+            "logit_dtype_for_analysis": "torch.float32"
+          },
+          {
+            "top_token_ids": [
+              279,
+              19037,
+              330,
+              697,
+              3070
+            ],
+            "top_logits": [
+              39.5,
+              35.75,
+              31.875,
+              31.25,
+              30.5
+            ],
+            "top1_top2_margin": 3.75,
+            "logit_dtype_for_analysis": "torch.float32"
+          },
+          {
+            "top_token_ids": [
+              7071,
+              2168,
+              1995,
+              9124,
+              9487
+            ],
+            "top_logits": [
+              17.625,
+              17.625,
+              17.0,
+              16.75,
+              16.625
+            ],
+            "top1_top2_margin": 0.0,
+            "logit_dtype_for_analysis": "torch.float32"
+          },
+          {
+            "top_token_ids": [
+              11,
+              323,
+              3897,
+              330,
+              4008
+            ],
+            "top_logits": [
+              31.75,
+              31.5,
+              30.625,
+              29.375,
+              29.0
+            ],
+            "top1_top2_margin": 0.25,
+            "logit_dtype_for_analysis": "torch.float32"
+          },
+          {
+            "top_token_ids": [
+              279,
+              892,
+              432,
+              330,
+              4325
+            ],
+            "top_logits": [
+              32.75,
+              31.375,
+              31.0,
+              30.125,
+              28.875
+            ],
+            "top1_top2_margin": 1.375,
+            "logit_dtype_for_analysis": "torch.float32"
+          },
+          {
+            "top_token_ids": [
+              4396,
+              5114,
+              17921,
+              7071,
+              9292
+            ],
+            "top_logits": [
+              14.9375,
+              14.6875,
+              14.5625,
+              14.4375,
+              14.125
+            ],
+            "top1_top2_margin": 0.25,
+            "logit_dtype_for_analysis": "torch.float32"
+          },
+          {
+            "top_token_ids": [
+              4226,
+              2999,
+              22845,
+              2033,
+              5114
+            ],
+            "top_logits": [
+              23.5,
+              22.625,
+              21.5,
+              21.25,
+              21.0
+            ],
+            "top1_top2_margin": 0.875,
+            "logit_dtype_for_analysis": "torch.float32"
+          },
+          {
+            "top_token_ids": [
+              374,
+              1035,
+              1265,
+              7952,
+              429
+            ],
+            "top_logits": [
+              30.125,
+              29.75,
+              28.5,
+              27.625,
+              27.625
+            ],
+            "top1_top2_margin": 0.375,
+            "logit_dtype_for_analysis": "torch.float32"
+          },
+          {
+            "top_token_ids": [
+              1447,
+              429,
+              25,
+              4363,
+              364
+            ],
+            "top_logits": [
+              27.75,
+              26.125,
+              26.0,
+              25.375,
+              24.625
+            ],
+            "top1_top2_margin": 1.625,
+            "logit_dtype_for_analysis": "torch.float32"
+          },
+          {
+            "top_token_ids": [
+              334,
+              17323,
+              6,
+              1,
+              10022
+            ],
+            "top_logits": [
+              18.75,
+              18.375,
+              18.25,
+              18.25,
+              18.0
+            ],
+            "top1_top2_margin": 0.375,
+            "logit_dtype_for_analysis": "torch.float32"
+          },
+          {
+            "top_token_ids": [
+              6,
+              34797,
+              1,
+              785,
+              20584
+            ],
+            "top_logits": [
+              22.75,
+              22.0,
+              21.625,
+              17.875,
+              17.25
+            ],
+            "top1_top2_margin": 0.75,
+            "logit_dtype_for_analysis": "torch.float32"
+          },
+          {
+            "top_token_ids": [
+              34797,
+              785,
+              10964,
+              49728,
+              3862
+            ],
+            "top_logits": [
+              27.0,
+              20.625,
+              19.0,
+              17.375,
+              17.0
+            ],
+            "top1_top2_margin": 6.375,
+            "logit_dtype_for_analysis": "torch.float32"
+          },
+          {
+            "top_token_ids": [
+              9292,
+              25215,
+              99667,
+              5479,
+              949
+            ],
+            "top_logits": [
+              28.75,
+              26.5,
+              21.0,
+              21.0,
+              20.875
+            ],
+            "top1_top2_margin": 2.25,
+            "logit_dtype_for_analysis": "torch.float32"
+          },
+          {
+            "top_token_ids": [
+              374,
+              7025,
+              594,
+              4278,
+              702
+            ],
+            "top_logits": [
+              36.5,
+              29.625,
+              27.875,
+              27.25,
+              27.125
+            ],
+            "top1_top2_margin": 6.875,
+            "logit_dtype_for_analysis": "torch.float32"
+          },
+          {
+            "top_token_ids": [
+              7025,
+              2677,
+              3545,
+              56653,
+              35013
+            ],
+            "top_logits": [
+              33.25,
+              26.25,
+              23.5,
+              22.75,
+              22.625
+            ],
+            "top1_top2_margin": 7.0,
+            "logit_dtype_for_analysis": "torch.float32"
+          }
+        ],
+        "mmspec_236": [
+          {
+            "top_token_ids": [
+              785,
+              1986,
+              641,
+              95456,
+              39814
+            ],
+            "top_logits": [
+              35.5,
+              34.0,
+              30.625,
+              29.375,
+              25.5
+            ],
+            "top1_top2_margin": 1.5,
+            "logit_dtype_for_analysis": "torch.float32"
+          },
+          {
+            "top_token_ids": [
+              2168,
+              6548,
+              10300,
+              6802,
+              3897
+            ],
+            "top_logits": [
+              38.25,
+              31.75,
+              31.0,
+              29.125,
+              28.25
+            ],
+            "top1_top2_margin": 6.5,
+            "logit_dtype_for_analysis": "torch.float32"
+          },
+          {
+            "top_token_ids": [
+              4933,
+              61891,
+              4419,
+              40155,
+              18689
+            ],
+            "top_logits": [
+              27.75,
+              26.75,
+              25.25,
+              24.75,
+              23.25
+            ],
+            "top1_top2_margin": 1.0,
+            "logit_dtype_for_analysis": "torch.float32"
+          },
+          {
+            "top_token_ids": [
+              264,
+              458,
+              1378,
+              279,
+              4325
+            ],
+            "top_logits": [
+              40.75,
+              37.5,
+              32.25,
+              31.625,
+              30.5
+            ],
+            "top1_top2_margin": 3.25,
+            "logit_dtype_for_analysis": "torch.float32"
+          },
+          {
+            "top_token_ids": [
+              5220,
+              1697,
+              6109,
+              3108,
+              8592
+            ],
+            "top_logits": [
+              20.75,
+              20.375,
+              17.75,
+              17.75,
+              17.375
+            ],
+            "top1_top2_margin": 0.375,
+            "logit_dtype_for_analysis": "torch.float32"
+          },
+          {
+            "top_token_ids": [
+              11435,
+              26638,
+              11259,
+              304,
+              389
+            ],
+            "top_logits": [
+              23.0,
+              20.5,
+              19.0,
+              18.75,
+              18.0
+            ],
+            "top1_top2_margin": 2.5,
+            "logit_dtype_for_analysis": "torch.float32"
+          },
+          {
+            "top_token_ids": [
+              389,
+              3156,
+              33532,
+              3941,
+              1495
+            ],
+            "top_logits": [
+              28.5,
+              26.875,
+              26.5,
+              26.125,
+              25.5
+            ],
+            "top1_top2_margin": 1.625,
+            "logit_dtype_for_analysis": "torch.float32"
+          },
+          {
+            "top_token_ids": [
+              264,
+              279,
+              1128,
+              458,
+              64342
+            ],
+            "top_logits": [
+              36.5,
+              33.75,
+              33.0,
+              32.75,
+              27.625
+            ],
+            "top1_top2_margin": 2.75,
+            "logit_dtype_for_analysis": "torch.float32"
+          },
+          {
+            "top_token_ids": [
+              62575,
+              41090,
+              8592,
+              5636,
+              64342
+            ],
+            "top_logits": [
+              21.875,
+              20.5,
+              19.25,
+              18.25,
+              18.0
+            ],
+            "top1_top2_margin": 1.375,
+            "logit_dtype_for_analysis": "torch.float32"
+          },
+          {
+            "top_token_ids": [
+              5636,
+              7329,
+              41090,
+              8592,
+              1815
+            ],
+            "top_logits": [
+              22.5,
+              21.5,
+              21.375,
+              21.375,
+              21.125
+            ],
+            "top1_top2_margin": 1.0,
+            "logit_dtype_for_analysis": "torch.float32"
+          },
+          {
+            "top_token_ids": [
+              11,
+              13,
+              3143,
+              304,
+              1790
+            ],
+            "top_logits": [
+              28.125,
+              28.0,
+              27.25,
+              27.125,
+              26.875
+            ],
+            "top1_top2_margin": 0.125,
+            "logit_dtype_for_analysis": "torch.float32"
+          },
+          {
+            "top_token_ids": [
+              15331,
+              9963,
+              4363,
+              19334,
+              448
+            ],
+            "top_logits": [
+              18.25,
+              16.5,
+              15.625,
+              15.625,
+              15.625
+            ],
+            "top1_top2_margin": 1.75,
+            "logit_dtype_for_analysis": "torch.float32"
+          },
+          {
+            "top_token_ids": [
+              264,
+              1378,
+              11919,
+              5248,
+              3807
+            ],
+            "top_logits": [
+              25.75,
+              25.5,
+              25.125,
+              25.0,
+              24.75
+            ],
+            "top1_top2_margin": 0.25,
+            "logit_dtype_for_analysis": "torch.float32"
+          },
+          {
+            "top_token_ids": [
+              3460,
+              2518,
+              9906,
+              11919,
+              75289
+            ],
+            "top_logits": [
+              17.125,
+              16.875,
+              16.25,
+              15.9375,
+              14.5625
+            ],
+            "top1_top2_margin": 0.25,
+            "logit_dtype_for_analysis": "torch.float32"
+          },
+          {
+            "top_token_ids": [
+              2518,
+              11919,
+              11,
+              18575,
+              8968
+            ],
+            "top_logits": [
+              18.625,
+              17.0,
+              16.875,
+              16.0,
+              15.75
+            ],
+            "top1_top2_margin": 1.625,
+            "logit_dtype_for_analysis": "torch.float32"
+          },
+          {
+            "top_token_ids": [
+              11919,
+              8968,
+              12188,
+              29587,
+              323
+            ],
+            "top_logits": [
+              19.625,
+              18.375,
+              17.75,
+              16.875,
+              16.625
+            ],
+            "top1_top2_margin": 1.25,
+            "logit_dtype_for_analysis": "torch.float32"
+          }
+        ]
+      }
+    },
+    "hf_serial": [
+      {
+        "implementation": "HF_model.generate",
+        "diagnostic_only": true,
+        "elapsed_s": 0.5506557109765708,
+        "peak_allocated_bytes": 16772695552,
+        "peak_reserved_bytes": 17326669824,
+        "generation_arguments": {
+          "max_new_tokens": 16,
+          "do_sample": false,
+          "num_beams": 1,
+          "repetition_penalty": 1.0,
+          "pad_token_id": 151643,
+          "eos_token_id": [
+            151643,
+            151645
+          ],
+          "return_dict_in_generate": true,
+          "output_scores": true,
+          "use_cache": true
+        },
+        "requests": [
+          {
+            "request_id": "mmspec_401",
+            "token_ids": [
+              28715,
+              389,
+              279,
+              2168,
+              11,
+              279,
+              4396,
+              4226,
+              374,
+              1447,
+              334,
+              6,
+              34797,
+              9292,
+              374,
+              7025
+            ],
+            "new_tokens": 16,
+            "finish_reason": "length"
+          }
+        ],
+        "score_margins": {
+          "mmspec_401": [
+            {
+              "top_token_ids": [
+                28715,
+                785,
+                22043,
+                641,
+                54511
+              ],
+              "top_logits": [
+                21.75,
+                21.0,
+                19.125,
+                17.875,
+                17.75
+              ],
+              "top1_top2_margin": 0.75,
+              "logit_dtype_for_analysis": "torch.float32"
+            },
+            {
+              "top_token_ids": [
+                389,
+                5193,
+                21063,
+                31127,
+                15503
+              ],
+              "top_logits": [
+                41.25,
+                31.75,
+                31.125,
+                29.25,
+                29.25
+              ],
+              "top1_top2_margin": 9.5,
+              "logit_dtype_for_analysis": "torch.float32"
+            },
+            {
+              "top_token_ids": [
+                279,
+                19037,
+                330,
+                697,
+                3070
+              ],
+              "top_logits": [
+                39.5,
+                35.75,
+                31.875,
+                31.5,
+                30.375
+              ],
+              "top1_top2_margin": 3.75,
+              "logit_dtype_for_analysis": "torch.float32"
+            },
+            {
+              "top_token_ids": [
+                2168,
+                7071,
+                1995,
+                9124,
+                4008
+              ],
+              "top_logits": [
+                17.5,
+                17.5,
+                16.875,
+                16.625,
+                16.375
+              ],
+              "top1_top2_margin": 0.0,
+              "logit_dtype_for_analysis": "torch.float32"
+            },
+            {
+              "top_token_ids": [
+                11,
+                323,
+                3897,
+                330,
+                4008
+              ],
+              "top_logits": [
+                31.5,
+                31.375,
+                30.625,
+                29.25,
+                29.0
+              ],
+              "top1_top2_margin": 0.125,
+              "logit_dtype_for_analysis": "torch.float32"
+            },
+            {
+              "top_token_ids": [
+                279,
+                892,
+                432,
+                330,
+                4325
+              ],
+              "top_logits": [
+                32.75,
+                31.375,
+                31.0,
+                30.25,
+                28.75
+              ],
+              "top1_top2_margin": 1.375,
+              "logit_dtype_for_analysis": "torch.float32"
+            },
+            {
+              "top_token_ids": [
+                4396,
+                5114,
+                17921,
+                7071,
+                1429
+              ],
+              "top_logits": [
+                14.625,
+                14.5625,
+                14.4375,
+                14.25,
+                13.9375
+              ],
+              "top1_top2_margin": 0.0625,
+              "logit_dtype_for_analysis": "torch.float32"
+            },
+            {
+              "top_token_ids": [
+                4226,
+                2999,
+                22845,
+                2033,
+                5114
+              ],
+              "top_logits": [
+                23.625,
+                22.875,
+                21.625,
+                21.375,
+                21.125
+              ],
+              "top1_top2_margin": 0.75,
+              "logit_dtype_for_analysis": "torch.float32"
+            },
+            {
+              "top_token_ids": [
+                374,
+                1035,
+                1265,
+                7952,
+                429
+              ],
+              "top_logits": [
+                30.0,
+                29.625,
+                28.375,
+                27.625,
+                27.5
+              ],
+              "top1_top2_margin": 0.375,
+              "logit_dtype_for_analysis": "torch.float32"
+            },
+            {
+              "top_token_ids": [
+                1447,
+                429,
+                25,
+                4363,
+                330
+              ],
+              "top_logits": [
+                27.5,
+                25.875,
+                25.75,
+                25.25,
+                24.25
+              ],
+              "top1_top2_margin": 1.625,
+              "logit_dtype_for_analysis": "torch.float32"
+            },
+            {
+              "top_token_ids": [
+                334,
+                6,
+                1,
+                17323,
+                10022
+              ],
+              "top_logits": [
+                18.75,
+                18.25,
+                18.25,
+                18.25,
+                18.0
+              ],
+              "top1_top2_margin": 0.5,
+              "logit_dtype_for_analysis": "torch.float32"
+            },
+            {
+              "top_token_ids": [
+                6,
+                34797,
+                1,
+                785,
+                20584
+              ],
+              "top_logits": [
+                22.75,
+                22.125,
+                21.75,
+                17.875,
+                17.375
+              ],
+              "top1_top2_margin": 0.625,
+              "logit_dtype_for_analysis": "torch.float32"
+            },
+            {
+              "top_token_ids": [
+                34797,
+                785,
+                10964,
+                49728,
+                3862
+              ],
+              "top_logits": [
+                27.125,
+                20.75,
+                19.0,
+                17.5,
+                17.125
+              ],
+              "top1_top2_margin": 6.375,
+              "logit_dtype_for_analysis": "torch.float32"
+            },
+            {
+              "top_token_ids": [
+                9292,
+                25215,
+                99667,
+                5479,
+                949
+              ],
+              "top_logits": [
+                28.75,
+                26.625,
+                21.125,
+                21.0,
+                20.875
+              ],
+              "top1_top2_margin": 2.125,
+              "logit_dtype_for_analysis": "torch.float32"
+            },
+            {
+              "top_token_ids": [
+                374,
+                7025,
+                594,
+                4278,
+                1141
+              ],
+              "top_logits": [
+                36.5,
+                29.375,
+                27.75,
+                27.25,
+                27.0
+              ],
+              "top1_top2_margin": 7.125,
+              "logit_dtype_for_analysis": "torch.float32"
+            },
+            {
+              "top_token_ids": [
+                7025,
+                2677,
+                3545,
+                56653,
+                35013
+              ],
+              "top_logits": [
+                33.5,
+                26.375,
+                23.625,
+                22.875,
+                22.75
+              ],
+              "top1_top2_margin": 7.125,
+              "logit_dtype_for_analysis": "torch.float32"
+            }
+          ]
+        }
+      },
+      {
+        "implementation": "HF_model.generate",
+        "diagnostic_only": true,
+        "elapsed_s": 0.5352503671310842,
+        "peak_allocated_bytes": 16723998720,
+        "peak_reserved_bytes": 17326669824,
+        "generation_arguments": {
+          "max_new_tokens": 16,
+          "do_sample": false,
+          "num_beams": 1,
+          "repetition_penalty": 1.0,
+          "pad_token_id": 151643,
+          "eos_token_id": [
+            151643,
+            151645
+          ],
+          "return_dict_in_generate": true,
+          "output_scores": true,
+          "use_cache": true
+        },
+        "requests": [
+          {
+            "request_id": "mmspec_236",
+            "token_ids": [
+              785,
+              2168,
+              4933,
+              264,
+              5220,
+              11435,
+              389,
+              264,
+              62575,
+              5636,
+              11,
+              15331,
+              264,
+              3460,
+              2518,
+              11919
+            ],
+            "new_tokens": 16,
+            "finish_reason": "length"
+          }
+        ],
+        "score_margins": {
+          "mmspec_236": [
+            {
+              "top_token_ids": [
+                785,
+                1986,
+                641,
+                95456,
+                39814
+              ],
+              "top_logits": [
+                35.5,
+                34.0,
+                30.75,
+                29.375,
+                25.5
+              ],
+              "top1_top2_margin": 1.5,
+              "logit_dtype_for_analysis": "torch.float32"
+            },
+            {
+              "top_token_ids": [
+                2168,
+                6548,
+                10300,
+                6802,
+                3897
+              ],
+              "top_logits": [
+                38.0,
+                31.625,
+                31.0,
+                29.0,
+                28.25
+              ],
+              "top1_top2_margin": 6.375,
+              "logit_dtype_for_analysis": "torch.float32"
+            },
+            {
+              "top_token_ids": [
+                4933,
+                61891,
+                4419,
+                40155,
+                18689
+              ],
+              "top_logits": [
+                27.625,
+                26.75,
+                25.125,
+                24.75,
+                23.25
+              ],
+              "top1_top2_margin": 0.875,
+              "logit_dtype_for_analysis": "torch.float32"
+            },
+            {
+              "top_token_ids": [
+                264,
+                458,
+                1378,
+                279,
+                4325
+              ],
+              "top_logits": [
+                40.75,
+                37.5,
+                32.0,
+                31.5,
+                30.625
+              ],
+              "top1_top2_margin": 3.25,
+              "logit_dtype_for_analysis": "torch.float32"
+            },
+            {
+              "top_token_ids": [
+                5220,
+                1697,
+                6109,
+                3108,
+                8592
+              ],
+              "top_logits": [
+                21.0,
+                20.5,
+                17.75,
+                17.625,
+                17.375
+              ],
+              "top1_top2_margin": 0.5,
+              "logit_dtype_for_analysis": "torch.float32"
+            },
+            {
+              "top_token_ids": [
+                11435,
+                26638,
+                11259,
+                304,
+                389
+              ],
+              "top_logits": [
+                22.875,
+                20.25,
+                18.75,
+                18.625,
+                17.625
+              ],
+              "top1_top2_margin": 2.625,
+              "logit_dtype_for_analysis": "torch.float32"
+            },
+            {
+              "top_token_ids": [
+                389,
+                3156,
+                33532,
+                3941,
+                1495
+              ],
+              "top_logits": [
+                28.25,
+                26.625,
+                26.5,
+                26.0,
+                25.25
+              ],
+              "top1_top2_margin": 1.625,
+              "logit_dtype_for_analysis": "torch.float32"
+            },
+            {
+              "top_token_ids": [
+                264,
+                279,
+                1128,
+                458,
+                64342
+              ],
+              "top_logits": [
+                36.25,
+                33.5,
+                33.0,
+                32.5,
+                27.625
+              ],
+              "top1_top2_margin": 2.75,
+              "logit_dtype_for_analysis": "torch.float32"
+            },
+            {
+              "top_token_ids": [
+                62575,
+                41090,
+                8592,
+                5636,
+                64342
+              ],
+              "top_logits": [
+                21.875,
+                20.375,
+                19.25,
+                18.25,
+                18.0
+              ],
+              "top1_top2_margin": 1.5,
+              "logit_dtype_for_analysis": "torch.float32"
+            },
+            {
+              "top_token_ids": [
+                5636,
+                7329,
+                41090,
+                8592,
+                3082
+              ],
+              "top_logits": [
+                22.25,
+                21.5,
+                21.125,
+                21.125,
+                21.0
+              ],
+              "top1_top2_margin": 0.75,
+              "logit_dtype_for_analysis": "torch.float32"
+            },
+            {
+              "top_token_ids": [
+                11,
+                13,
+                3143,
+                304,
+                476
+              ],
+              "top_logits": [
+                28.0,
+                27.875,
+                27.375,
+                27.125,
+                27.0
+              ],
+              "top1_top2_margin": 0.125,
+              "logit_dtype_for_analysis": "torch.float32"
+            },
+            {
+              "top_token_ids": [
+                15331,
+                9963,
+                4363,
+                448,
+                19334
+              ],
+              "top_logits": [
+                18.25,
+                16.5,
+                15.9375,
+                15.625,
+                15.5
+              ],
+              "top1_top2_margin": 1.75,
+              "logit_dtype_for_analysis": "torch.float32"
+            },
+            {
+              "top_token_ids": [
+                264,
+                1378,
+                11919,
+                5248,
+                3807
+              ],
+              "top_logits": [
+                25.75,
+                25.5,
+                25.125,
+                25.0,
+                24.875
+              ],
+              "top1_top2_margin": 0.25,
+              "logit_dtype_for_analysis": "torch.float32"
+            },
+            {
+              "top_token_ids": [
+                3460,
+                2518,
+                9906,
+                11919,
+                75289
+              ],
+              "top_logits": [
+                17.125,
+                17.0,
+                16.25,
+                16.0,
+                14.6875
+              ],
+              "top1_top2_margin": 0.125,
+              "logit_dtype_for_analysis": "torch.float32"
+            },
+            {
+              "top_token_ids": [
+                2518,
+                11919,
+                11,
+                18575,
+                8968
+              ],
+              "top_logits": [
+                18.75,
+                17.125,
+                17.125,
+                15.9375,
+                15.875
+              ],
+              "top1_top2_margin": 1.625,
+              "logit_dtype_for_analysis": "torch.float32"
+            },
+            {
+              "top_token_ids": [
+                11919,
+                8968,
+                12188,
+                29587,
+                323
+              ],
+              "top_logits": [
+                19.75,
+                18.5,
+                17.75,
+                16.875,
+                16.875
+              ],
+              "top1_top2_margin": 1.25,
+              "logit_dtype_for_analysis": "torch.float32"
+            }
+          ]
+        }
+      }
+    ]
+  },
+  "started_at": 1796085075.903994,
+  "phase": "completed",
+  "backend_flags": {
+    "before": {
+      "float32_matmul_precision": "highest",
+      "deterministic_algorithms": false,
+      "cuda_matmul.allow_tf32": false,
+      "cuda_matmul.allow_bf16_reduced_precision_reduction": true,
+      "cuda_matmul.allow_fp16_reduced_precision_reduction": true,
+      "cuda_matmul.allow_fp16_accumulation": false,
+      "cudnn.allow_tf32": true,
+      "cudnn.deterministic": false,
+      "cudnn.benchmark": false,
+      "flash_sdp_enabled": true,
+      "mem_efficient_sdp_enabled": true,
+      "math_sdp_enabled": true,
+      "cudnn_sdp_enabled": true
+    },
+    "effective": {
+      "float32_matmul_precision": "highest",
+      "deterministic_algorithms": false,
+      "cuda_matmul.allow_tf32": false,
+      "cuda_matmul.allow_bf16_reduced_precision_reduction": false,
+      "cuda_matmul.allow_fp16_reduced_precision_reduction": true,
+      "cuda_matmul.allow_fp16_accumulation": false,
+      "cudnn.allow_tf32": false,
+      "cudnn.deterministic": false,
+      "cudnn.benchmark": false,
+      "flash_sdp_enabled": true,
+      "mem_efficient_sdp_enabled": true,
+      "math_sdp_enabled": true,
+      "cudnn_sdp_enabled": true
+    }
+  },
+  "environment": {
+    "platform": "Linux-5.14.0-362.8.1.el9_3.x86_64-x86_64-with-glibc2.34",
+    "python": "3.11.5",
+    "torch": "2.7.0+cu126",
+    "transformers": "4.51.3",
+    "cuda": "12.6",
+    "cuda_available": true,
+    "gpu": [
+      "GPU-0aafb3bf-5351-d6aa-02fc-d3b35d8e94a5, NVIDIA RTX A6000, 49140 MiB, 575.57.08"
+    ],
+    "cpu_threads": {
+      "torch_intraop": 4,
+      "torch_interop": 192,
+      "slurm_cpus_per_task": "4"
+    },
+    "selected_gpu_uuid": "GPU-0aafb3bf-5351-d6aa-02fc-d3b35d8e94a5",
+    "hardware": {
+      "name": "NVIDIA RTX A6000",
+      "memory_bytes": 50897289216,
+      "compute_capability": [
+        8,
+        6
+      ],
+      "driver": "575.57.08"
+    }
+  },
+  "actual_parameter_dtypes": [
+    "torch.bfloat16"
+  ],
+  "generation_config": {
+    "max_length": 20,
+    "max_new_tokens": null,
+    "min_length": 0,
+    "min_new_tokens": null,
+    "early_stopping": false,
+    "max_time": null,
+    "stop_strings": null,
+    "do_sample": true,
+    "num_beams": 1,
+    "num_beam_groups": 1,
+    "penalty_alpha": null,
+    "dola_layers": null,
+    "use_cache": true,
+    "cache_implementation": null,
+    "cache_config": null,
+    "return_legacy_cache": null,
+    "prefill_chunk_size": null,
+    "temperature": 1e-06,
+    "top_k": 50,
+    "top_p": 1.0,
+    "min_p": null,
+    "typical_p": 1.0,
+    "epsilon_cutoff": 0.0,
+    "eta_cutoff": 0.0,
+    "diversity_penalty": 0.0,
+    "repetition_penalty": 1.05,
+    "encoder_repetition_penalty": 1.0,
+    "length_penalty": 1.0,
+    "no_repeat_ngram_size": 0,
+    "bad_words_ids": null,
+    "force_words_ids": null,
+    "renormalize_logits": false,
+    "constraints": null,
+    "forced_bos_token_id": null,
+    "forced_eos_token_id": null,
+    "remove_invalid_values": false,
+    "exponential_decay_length_penalty": null,
+    "suppress_tokens": null,
+    "begin_suppress_tokens": null,
+    "forced_decoder_ids": null,
+    "sequence_bias": null,
+    "token_healing": false,
+    "guidance_scale": null,
+    "low_memory": null,
+    "watermarking_config": null,
+    "num_return_sequences": 1,
+    "output_attentions": false,
+    "output_hidden_states": false,
+    "output_scores": false,
+    "output_logits": null,
+    "return_dict_in_generate": false,
+    "pad_token_id": 151643,
+    "bos_token_id": 151643,
+    "eos_token_id": [
+      151645,
+      151643
+    ],
+    "encoder_no_repeat_ngram_size": 0,
+    "decoder_start_token_id": null,
+    "is_assistant": false,
+    "num_assistant_tokens": 20,
+    "num_assistant_tokens_schedule": "constant",
+    "assistant_confidence_threshold": 0.4,
+    "prompt_lookup_num_tokens": null,
+    "max_matching_ngram_size": null,
+    "assistant_early_exit": null,
+    "assistant_lookbehind": 10,
+    "target_lookbehind": 10,
+    "disable_compile": false,
+    "generation_kwargs": {},
+    "_from_model_config": false,
+    "transformers_version": "4.51.3",
+    "attn_implementation": "sdpa"
+  },
+  "dataset_sha256": "fc550b2991ecf415adc8d167770df0837cc4ebefa9a86e65096c88805fab086d",
+  "split": "testmini",
+  "turn_index": 0,
+  "input_shapes": {
+    "input_ids": [
+      2,
+      452
+    ],
+    "attention_mask": [
+      2,
+      452
+    ],
+    "pixel_values": [
+      2212,
+      1176
+    ],
+    "image_grid_thw": [
+      2,
+      3
+    ]
+  },
+  "processor_alignment": [
+    {
+      "request_id": "mmspec_401",
+      "prompt_tokens": 452,
+      "input_ids": {
+        "left_shape": [
+          452
+        ],
+        "right_shape": [
+          452
+        ],
+        "left_dtype": "torch.int64",
+        "right_dtype": "torch.int64",
+        "equal": true,
+        "elements": 452,
+        "different_elements": 0,
+        "nonfinite_mismatches": 0,
+        "max_abs_delta": 0.0,
+        "mean_abs_delta": 0.0,
+        "rms_delta": 0.0
+      },
+      "position_ids": {
+        "left_shape": [
+          3,
+          452
+        ],
+        "right_shape": [
+          3,
+          452
+        ],
+        "left_dtype": "torch.int64",
+        "right_dtype": "torch.int64",
+        "equal": true,
+        "elements": 1356,
+        "different_elements": 0,
+        "nonfinite_mismatches": 0,
+        "max_abs_delta": 0.0,
+        "mean_abs_delta": 0.0,
+        "rms_delta": 0.0
+      },
+      "pixel_values": {
+        "left_shape": [
+          1120,
+          1176
+        ],
+        "right_shape": [
+          1120,
+          1176
+        ],
+        "left_dtype": "torch.float32",
+        "right_dtype": "torch.float32",
+        "equal": true,
+        "elements": 1317120,
+        "different_elements": 0,
+        "nonfinite_mismatches": 0,
+        "max_abs_delta": 0.0,
+        "mean_abs_delta": 0.0,
+        "rms_delta": 0.0
+      },
+      "image_grid_thw": {
+        "left_shape": [
+          1,
+          3
+        ],
+        "right_shape": [
+          1,
+          3
+        ],
+        "left_dtype": "torch.int64",
+        "right_dtype": "torch.int64",
+        "equal": true,
+        "elements": 3,
+        "different_elements": 0,
+        "nonfinite_mismatches": 0,
+        "max_abs_delta": 0.0,
+        "mean_abs_delta": 0.0,
+        "rms_delta": 0.0
+      },
+      "batch_position_max": 191,
+      "serial_position_max": 191,
+      "batch_padding_tokens": 0
+    },
+    {
+      "request_id": "mmspec_236",
+      "prompt_tokens": 322,
+      "input_ids": {
+        "left_shape": [
+          322
+        ],
+        "right_shape": [
+          322
+        ],
+        "left_dtype": "torch.int64",
+        "right_dtype": "torch.int64",
+        "equal": true,
+        "elements": 322,
+        "different_elements": 0,
+        "nonfinite_mismatches": 0,
+        "max_abs_delta": 0.0,
+        "mean_abs_delta": 0.0,
+        "rms_delta": 0.0
+      },
+      "position_ids": {
+        "left_shape": [
+          3,
+          322
+        ],
+        "right_shape": [
+          3,
+          322
+        ],
+        "left_dtype": "torch.int64",
+        "right_dtype": "torch.int64",
+        "equal": true,
+        "elements": 966,
+        "different_elements": 0,
+        "nonfinite_mismatches": 0,
+        "max_abs_delta": 0.0,
+        "mean_abs_delta": 0.0,
+        "rms_delta": 0.0
+      },
+      "pixel_values": {
+        "left_shape": [
+          1092,
+          1176
+        ],
+        "right_shape": [
+          1092,
+          1176
+        ],
+        "left_dtype": "torch.float32",
+        "right_dtype": "torch.float32",
+        "equal": true,
+        "elements": 1284192,
+        "different_elements": 0,
+        "nonfinite_mismatches": 0,
+        "max_abs_delta": 0.0,
+        "mean_abs_delta": 0.0,
+        "rms_delta": 0.0
+      },
+      "image_grid_thw": {
+        "left_shape": [
+          1,
+          3
+        ],
+        "right_shape": [
+          1,
+          3
+        ],
+        "left_dtype": "torch.int64",
+        "right_dtype": "torch.int64",
+        "equal": true,
+        "elements": 3,
+        "different_elements": 0,
+        "nonfinite_mismatches": 0,
+        "max_abs_delta": 0.0,
+        "mean_abs_delta": 0.0,
+        "rms_delta": 0.0
+      },
+      "batch_position_max": 69,
+      "serial_position_max": 69,
+      "batch_padding_tokens": 130
+    }
+  ],
+  "vision_feature_deltas": [
+    {
+      "request_id": "mmspec_401",
+      "left_shape": [
+        280,
+        3584
+      ],
+      "right_shape": [
+        280,
+        3584
+      ],
+      "left_dtype": "torch.bfloat16",
+      "right_dtype": "torch.bfloat16",
+      "equal": false,
+      "elements": 1003520,
+      "different_elements": 940439,
+      "nonfinite_mismatches": 0,
+      "max_abs_delta": 6.243896484375,
+      "mean_abs_delta": 0.02088391217547705,
+      "rms_delta": 0.07228822327800617
+    },
+    {
+      "request_id": "mmspec_236",
+      "left_shape": [
+        273,
+        3584
+      ],
+      "right_shape": [
+        273,
+        3584
+      ],
+      "left_dtype": "torch.bfloat16",
+      "right_dtype": "torch.bfloat16",
+      "equal": false,
+      "elements": 978432,
+      "different_elements": 919086,
+      "nonfinite_mismatches": 0,
+      "max_abs_delta": 3.25,
+      "mean_abs_delta": 0.026357026284922744,
+      "rms_delta": 0.053654005350786696
+    }
+  ],
+  "stop_ids": [
+    151643,
+    151645
+  ],
+  "pad_id": 151643,
+  "comparisons": {
+    "engine_batch_vs_engine_serial": {
+      "mmspec_401": {
+        "exact_tokens": true,
+        "first_difference_token": null,
+        "left_tokens": [
+          28715,
+          389,
+          279,
+          2168,
+          11,
+          279,
+          4396,
+          4226,
+          374,
+          1447,
+          334,
+          6,
+          34797,
+          9292,
+          374,
+          7025
+        ],
+        "right_tokens": [
+          28715,
+          389,
+          279,
+          2168,
+          11,
+          279,
+          4396,
+          4226,
+          374,
+          1447,
+          334,
+          6,
+          34797,
+          9292,
+          374,
+          7025
+        ],
+        "first_step": {
+          "left": {
+            "top_token_ids": [
+              28715,
+              785,
+              22043,
+              54511,
+              641
+            ],
+            "top_logits": [
+              21.75,
+              20.875,
+              19.125,
+              17.75,
+              17.75
+            ],
+            "top1_top2_margin": 0.875,
+            "logit_dtype_for_analysis": "torch.float32"
+          },
+          "right": {
+            "top_token_ids": [
+              28715,
+              785,
+              22043,
+              641,
+              54511
+            ],
+            "top_logits": [
+              21.75,
+              21.0,
+              19.125,
+              17.875,
+              17.75
+            ],
+            "top1_top2_margin": 0.75,
+            "logit_dtype_for_analysis": "torch.float32"
+          },
+          "logit_delta": {
+            "left_shape": [
+              152064
+            ],
+            "right_shape": [
+              152064
+            ],
+            "left_dtype": "torch.float32",
+            "right_dtype": "torch.float32",
+            "equal": false,
+            "elements": 152064,
+            "different_elements": 133313,
+            "nonfinite_mismatches": 0,
+            "max_abs_delta": 0.19140625,
+            "mean_abs_delta": 0.03183891277749292,
+            "rms_delta": 0.04018809160864719
+          }
+        }
+      },
+      "mmspec_236": {
+        "exact_tokens": true,
+        "first_difference_token": null,
+        "left_tokens": [
+          785,
+          2168,
+          4933,
+          264,
+          5220,
+          11435,
+          389,
+          264,
+          62575,
+          5636,
+          11,
+          15331,
+          264,
+          3460,
+          2518,
+          11919
+        ],
+        "right_tokens": [
+          785,
+          2168,
+          4933,
+          264,
+          5220,
+          11435,
+          389,
+          264,
+          62575,
+          5636,
+          11,
+          15331,
+          264,
+          3460,
+          2518,
+          11919
+        ],
+        "first_step": {
+          "left": {
+            "top_token_ids": [
+              785,
+              1986,
+              641,
+              95456,
+              39814
+            ],
+            "top_logits": [
+              35.5,
+              34.0,
+              30.625,
+              29.375,
+              25.5
+            ],
+            "top1_top2_margin": 1.5,
+            "logit_dtype_for_analysis": "torch.float32"
+          },
+          "right": {
+            "top_token_ids": [
+              785,
+              1986,
+              641,
+              95456,
+              39814
+            ],
+            "top_logits": [
+              35.5,
+              34.0,
+              30.75,
+              29.375,
+              25.5
+            ],
+            "top1_top2_margin": 1.5,
+            "logit_dtype_for_analysis": "torch.float32"
+          },
+          "logit_delta": {
+            "left_shape": [
+              152064
+            ],
+            "right_shape": [
+              152064
+            ],
+            "left_dtype": "torch.float32",
+            "right_dtype": "torch.float32",
+            "equal": false,
+            "elements": 152064,
+            "different_elements": 150088,
+            "nonfinite_mismatches": 0,
+            "max_abs_delta": 0.3125,
+            "mean_abs_delta": 0.09481120979106085,
+            "rms_delta": 0.1026890019042413
+          }
+        }
+      }
+    },
+    "hf_batch_vs_hf_serial": {
+      "mmspec_401": {
+        "exact_tokens": true,
+        "first_difference_token": null,
+        "left_tokens": [
+          28715,
+          389,
+          279,
+          2168,
+          11,
+          279,
+          4396,
+          4226,
+          374,
+          1447,
+          334,
+          6,
+          34797,
+          9292,
+          374,
+          7025
+        ],
+        "right_tokens": [
+          28715,
+          389,
+          279,
+          2168,
+          11,
+          279,
+          4396,
+          4226,
+          374,
+          1447,
+          334,
+          6,
+          34797,
+          9292,
+          374,
+          7025
+        ],
+        "first_step": {
+          "left": {
+            "top_token_ids": [
+              28715,
+              785,
+              22043,
+              54511,
+              641
+            ],
+            "top_logits": [
+              21.75,
+              20.875,
+              19.125,
+              17.75,
+              17.75
+            ],
+            "top1_top2_margin": 0.875,
+            "logit_dtype_for_analysis": "torch.float32"
+          },
+          "right": {
+            "top_token_ids": [
+              28715,
+              785,
+              22043,
+              641,
+              54511
+            ],
+            "top_logits": [
+              21.75,
+              21.0,
+              19.125,
+              17.875,
+              17.75
+            ],
+            "top1_top2_margin": 0.75,
+            "logit_dtype_for_analysis": "torch.float32"
+          },
+          "logit_delta": {
+            "left_shape": [
+              152064
+            ],
+            "right_shape": [
+              152064
+            ],
+            "left_dtype": "torch.float32",
+            "right_dtype": "torch.float32",
+            "equal": false,
+            "elements": 152064,
+            "different_elements": 133315,
+            "nonfinite_mismatches": 0,
+            "max_abs_delta": 0.19140625,
+            "mean_abs_delta": 0.03183719628100105,
+            "rms_delta": 0.04018508100954931
+          }
+        }
+      },
+      "mmspec_236": {
+        "exact_tokens": true,
+        "first_difference_token": null,
+        "left_tokens": [
+          785,
+          2168,
+          4933,
+          264,
+          5220,
+          11435,
+          389,
+          264,
+          62575,
+          5636,
+          11,
+          15331,
+          264,
+          3460,
+          2518,
+          11919
+        ],
+        "right_tokens": [
+          785,
+          2168,
+          4933,
+          264,
+          5220,
+          11435,
+          389,
+          264,
+          62575,
+          5636,
+          11,
+          15331,
+          264,
+          3460,
+          2518,
+          11919
+        ],
+        "first_step": {
+          "left": {
+            "top_token_ids": [
+              785,
+              1986,
+              641,
+              95456,
+              39814
+            ],
+            "top_logits": [
+              35.5,
+              34.0,
+              30.625,
+              29.375,
+              25.5
+            ],
+            "top1_top2_margin": 1.5,
+            "logit_dtype_for_analysis": "torch.float32"
+          },
+          "right": {
+            "top_token_ids": [
+              785,
+              1986,
+              641,
+              95456,
+              39814
+            ],
+            "top_logits": [
+              35.5,
+              34.0,
+              30.75,
+              29.375,
+              25.5
+            ],
+            "top1_top2_margin": 1.5,
+            "logit_dtype_for_analysis": "torch.float32"
+          },
+          "logit_delta": {
+            "left_shape": [
+              152064
+            ],
+            "right_shape": [
+              152064
+            ],
+            "left_dtype": "torch.float32",
+            "right_dtype": "torch.float32",
+            "equal": false,
+            "elements": 152064,
+            "different_elements": 150078,
+            "nonfinite_mismatches": 0,
+            "max_abs_delta": 0.3125,
+            "mean_abs_delta": 0.09477229236377409,
+            "rms_delta": 0.10265251359168483
+          }
+        }
+      }
+    },
+    "engine_batch_vs_hf_batch": {
+      "mmspec_401": {
+        "exact_tokens": true,
+        "first_difference_token": null,
+        "left_tokens": [
+          28715,
+          389,
+          279,
+          2168,
+          11,
+          279,
+          4396,
+          4226,
+          374,
+          1447,
+          334,
+          6,
+          34797,
+          9292,
+          374,
+          7025
+        ],
+        "right_tokens": [
+          28715,
+          389,
+          279,
+          2168,
+          11,
+          279,
+          4396,
+          4226,
+          374,
+          1447,
+          334,
+          6,
+          34797,
+          9292,
+          374,
+          7025
+        ],
+        "first_step": {
+          "left": {
+            "top_token_ids": [
+              28715,
+              785,
+              22043,
+              54511,
+              641
+            ],
+            "top_logits": [
+              21.75,
+              20.875,
+              19.125,
+              17.75,
+              17.75
+            ],
+            "top1_top2_margin": 0.875,
+            "logit_dtype_for_analysis": "torch.float32"
+          },
+          "right": {
+            "top_token_ids": [
+              28715,
+              785,
+              22043,
+              54511,
+              641
+            ],
+            "top_logits": [
+              21.75,
+              20.875,
+              19.125,
+              17.75,
+              17.75
+            ],
+            "top1_top2_margin": 0.875,
+            "logit_dtype_for_analysis": "torch.float32"
+          },
+          "logit_delta": {
+            "left_shape": [
+              152064
+            ],
+            "right_shape": [
+              152064
+            ],
+            "left_dtype": "torch.float32",
+            "right_dtype": "torch.float32",
+            "equal": true,
+            "elements": 152064,
+            "different_elements": 0,
+            "nonfinite_mismatches": 0,
+            "max_abs_delta": 0.0,
+            "mean_abs_delta": 0.0,
+            "rms_delta": 0.0
+          }
+        }
+      },
+      "mmspec_236": {
+        "exact_tokens": true,
+        "first_difference_token": null,
+        "left_tokens": [
+          785,
+          2168,
+          4933,
+          264,
+          5220,
+          11435,
+          389,
+          264,
+          62575,
+          5636,
+          11,
+          15331,
+          264,
+          3460,
+          2518,
+          11919
+        ],
+        "right_tokens": [
+          785,
+          2168,
+          4933,
+          264,
+          5220,
+          11435,
+          389,
+          264,
+          62575,
+          5636,
+          11,
+          15331,
+          264,
+          3460,
+          2518,
+          11919
+        ],
+        "first_step": {
+          "left": {
+            "top_token_ids": [
+              785,
+              1986,
+              641,
+              95456,
+              39814
+            ],
+            "top_logits": [
+              35.5,
+              34.0,
+              30.625,
+              29.375,
+              25.5
+            ],
+            "top1_top2_margin": 1.5,
+            "logit_dtype_for_analysis": "torch.float32"
+          },
+          "right": {
+            "top_token_ids": [
+              785,
+              1986,
+              641,
+              95456,
+              39814
+            ],
+            "top_logits": [
+              35.5,
+              34.0,
+              30.625,
+              29.375,
+              25.5
+            ],
+            "top1_top2_margin": 1.5,
+            "logit_dtype_for_analysis": "torch.float32"
+          },
+          "logit_delta": {
+            "left_shape": [
+              152064
+            ],
+            "right_shape": [
+              152064
+            ],
+            "left_dtype": "torch.float32",
+            "right_dtype": "torch.float32",
+            "equal": true,
+            "elements": 152064,
+            "different_elements": 0,
+            "nonfinite_mismatches": 0,
+            "max_abs_delta": 0.0,
+            "mean_abs_delta": 0.0,
+            "rms_delta": 0.0
+          }
+        }
+      }
+    },
+    "engine_serial_vs_hf_serial": {
+      "mmspec_401": {
+        "exact_tokens": true,
+        "first_difference_token": null,
+        "left_tokens": [
+          28715,
+          389,
+          279,
+          2168,
+          11,
+          279,
+          4396,
+          4226,
+          374,
+          1447,
+          334,
+          6,
+          34797,
+          9292,
+          374,
+          7025
+        ],
+        "right_tokens": [
+          28715,
+          389,
+          279,
+          2168,
+          11,
+          279,
+          4396,
+          4226,
+          374,
+          1447,
+          334,
+          6,
+          34797,
+          9292,
+          374,
+          7025
+        ],
+        "first_step": {
+          "left": {
+            "top_token_ids": [
+              28715,
+              785,
+              22043,
+              641,
+              54511
+            ],
+            "top_logits": [
+              21.75,
+              21.0,
+              19.125,
+              17.875,
+              17.75
+            ],
+            "top1_top2_margin": 0.75,
+            "logit_dtype_for_analysis": "torch.float32"
+          },
+          "right": {
+            "top_token_ids": [
+              28715,
+              785,
+              22043,
+              641,
+              54511
+            ],
+            "top_logits": [
+              21.75,
+              21.0,
+              19.125,
+              17.875,
+              17.75
+            ],
+            "top1_top2_margin": 0.75,
+            "logit_dtype_for_analysis": "torch.float32"
+          },
+          "logit_delta": {
+            "left_shape": [
+              152064
+            ],
+            "right_shape": [
+              152064
+            ],
+            "left_dtype": "torch.float32",
+            "right_dtype": "torch.float32",
+            "equal": false,
+            "elements": 152064,
+            "different_elements": 822,
+            "nonfinite_mismatches": 0,
+            "max_abs_delta": 0.0625,
+            "mean_abs_delta": 1.4180703220343349e-05,
+            "rms_delta": 0.00046654318576267085
+          }
+        }
+      },
+      "mmspec_236": {
+        "exact_tokens": true,
+        "first_difference_token": null,
+        "left_tokens": [
+          785,
+          2168,
+          4933,
+          264,
+          5220,
+          11435,
+          389,
+          264,
+          62575,
+          5636,
+          11,
+          15331,
+          264,
+          3460,
+          2518,
+          11919
+        ],
+        "right_tokens": [
+          785,
+          2168,
+          4933,
+          264,
+          5220,
+          11435,
+          389,
+          264,
+          62575,
+          5636,
+          11,
+          15331,
+          264,
+          3460,
+          2518,
+          11919
+        ],
+        "first_step": {
+          "left": {
+            "top_token_ids": [
+              785,
+              1986,
+              641,
+              95456,
+              39814
+            ],
+            "top_logits": [
+              35.5,
+              34.0,
+              30.75,
+              29.375,
+              25.5
+            ],
+            "top1_top2_margin": 1.5,
+            "logit_dtype_for_analysis": "torch.float32"
+          },
+          "right": {
+            "top_token_ids": [
+              785,
+              1986,
+              641,
+              95456,
+              39814
+            ],
+            "top_logits": [
+              35.5,
+              34.0,
+              30.75,
+              29.375,
+              25.5
+            ],
+            "top1_top2_margin": 1.5,
+            "logit_dtype_for_analysis": "torch.float32"
+          },
+          "logit_delta": {
+            "left_shape": [
+              152064
+            ],
+            "right_shape": [
+              152064
+            ],
+            "left_dtype": "torch.float32",
+            "right_dtype": "torch.float32",
+            "equal": false,
+            "elements": 152064,
+            "different_elements": 692,
+            "nonfinite_mismatches": 0,
+            "max_abs_delta": 0.0625,
+            "mean_abs_delta": 3.912955560166426e-05,
+            "rms_delta": 0.0011063903458313855
+          }
+        }
+      }
+    }
+  },
+  "finished_at": 1796085106.9480937,
+  "interpretation": "Diagnostic evidence only. No batching gate or production precision setting was changed."
+}
