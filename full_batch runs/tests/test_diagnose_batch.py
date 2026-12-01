@@ -4,7 +4,8 @@ import pytest
 import torch
 
 from diagnose_batch import (compare_output, configure_backend, engine_run, first_difference,
-                            hf_run, prepare_processor_inputs, processor_alignment, run, tensor_delta, trim_at_stop)
+                            hf_run, isolation_checks, perturb_second_image, prepare_processor_inputs,
+                            processor_alignment, replay_prefixes, run, tensor_delta, trim_at_stop)
 from test_qwen_batch import model, text_inputs
 
 
@@ -102,3 +103,77 @@ def test_processor_text_mutation_does_not_contaminate_serial_prompts():
     assert original == ["A <image>", "B <image>"]
     assert calls == [original, [original[0]], [original[1]]]
     assert [single["text"][0] for single in singles] == batch["text"]
+
+
+def test_second_image_perturbation_preserves_shapes_and_first_image():
+    batch, singles = image_inputs()
+    changed, evidence = perturb_second_image(batch, singles)
+    assert changed["pixel_values"].shape == batch["pixel_values"].shape
+    assert evidence["first_image_unchanged"]["equal"]
+    assert evidence["input_ids_unchanged"]["equal"]
+    assert not evidence["second_image_change"]["equal"]
+    torch.testing.assert_close(batch["pixel_values"][:4], singles[0]["pixel_values"], rtol=0, atol=0)
+
+
+def mock_cuda_diagnostic(monkeypatch):
+    for field in ("reset_peak_memory_stats", "synchronize"):
+        monkeypatch.setattr(torch.cuda, field, lambda: None)
+    for field in ("max_memory_allocated", "max_memory_reserved"):
+        monkeypatch.setattr(torch.cuda, field, lambda: 0)
+
+
+def test_image_isolation_and_row_swap_use_logical_request_ids(model, monkeypatch):
+    mock_cuda_diagnostic(monkeypatch)
+    batch, singles = image_inputs()
+    ids = ["small", "large"]
+    baseline, scores = engine_run(model, batch, ids, 4, 0, {255})
+    swapped = {"input_ids": batch["input_ids"].flip(0), "attention_mask": batch["attention_mask"].flip(0),
+               "pixel_values": torch.cat((singles[1]["pixel_values"], singles[0]["pixel_values"])),
+               "image_grid_thw": batch["image_grid_thw"].flip(0)}
+    report = isolation_checks(model, batch, singles, swapped, ids, 4, 0, {255}, baseline, scores)
+    assert report["unchanged_first_request"]["exact_tokens"]
+    assert report["unchanged_first_request"]["steps"][0]["forward_geometry"]["left"]["request_ids"] == ids
+    assert report["perturbed_processor_alignment"][0]["position_ids"]["equal"]
+    assert report["perturbed_processor_alignment"][0]["pixel_values"]["equal"]
+    assert all(step["logit_delta"]["max_abs_delta"] < 1e-5 for step in report["unchanged_first_request"]["steps"])
+    assert all(report["row_swap"][key]["exact_tokens"] for key in ids)
+    assert all(row["position_ids"]["equal"] and row["pixel_values"]["equal"]
+               for row in report["swapped_processor_alignment"])
+
+
+def test_cached_prefix_replay_reuses_actual_vision_and_checks_kv_tail(model, monkeypatch):
+    mock_cuda_diagnostic(monkeypatch)
+    batch, _ = image_inputs()
+    ids, capture = ["small", "large"], {}
+    baseline, scores = engine_run(model, batch, ids, 4, 0, {255}, replay_capture=capture, replay_steps=[0, 2])
+    assert capture["prefill_embeds"].device.type == "cpu"
+    def no_vision(*args, **kwargs):
+        raise AssertionError("Replay must reuse captured vision embeddings")
+    monkeypatch.setattr(model.visual, "forward", no_vision)
+    tokens = {row["request_id"]: row["token_ids"] for row in baseline["requests"]}
+    replay = replay_prefixes(model, batch, ids, tokens, scores, capture, [0, 2, 100], 0)
+    assert replay["steps"][-1]["status"] == "not_active"
+    for step in replay["steps"][:2]:
+        assert step["cached_forward"]["last_logical_positions"] == step["batched_recompute"]["last_logical_positions"]
+        assert step["cached_forward"]["valid_key_counts"] == step["batched_recompute"]["valid_key_counts"]
+        for row in step["requests"].values():
+            assert row["cached_vs_batched_logits"]["max_abs_delta"] < 1e-5
+            assert row["cached_vs_serial_logits"]["max_abs_delta"] < 1e-5
+            for layer in row["kv_tail_samples"].values():
+                for sample in layer.values():
+                    assert sample["cached_vs_batched"]["max_abs_delta"] < 1e-5
+    assert "not a whole-cache" in replay["kv_evidence_scope"]
+
+
+def test_replay_tracks_surviving_request_after_other_row_retires(model, monkeypatch):
+    mock_cuda_diagnostic(monkeypatch)
+    batch = text_inputs([[11, 12, 13, 14], [21, 22, 23]])
+    ids, capture = ["early", "survivor"], {}
+    probe, _ = engine_run(model, batch, ids, 1, 0, set())
+    stop = probe["requests"][0]["token_ids"][0]
+    assert stop != probe["requests"][1]["token_ids"][0]
+    baseline, scores = engine_run(model, batch, ids, 4, 0, {stop}, replay_capture=capture, replay_steps=[0, 2])
+    tokens = {row["request_id"]: row["token_ids"] for row in baseline["requests"]}
+    replay = replay_prefixes(model, batch, ids, tokens, scores, capture, [2], 0)
+    assert replay["steps"][0]["active_request_ids"] == ["survivor"]
+    assert replay["steps"][0]["requests"]["survivor"]["cached_vs_batched_logits"]["max_abs_delta"] < 1e-5
