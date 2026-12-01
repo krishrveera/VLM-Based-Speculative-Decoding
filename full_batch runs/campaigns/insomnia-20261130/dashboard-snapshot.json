@@ -1,0 +1,152 @@
+{
+  "asof_utc": "2026-12-01T02:06:51.273903+00:00",
+  "hardware": "NVIDIA RTX A6000",
+  "gpu_memory_mib": 49140,
+  "precision": "bfloat16",
+  "source_root": "/insomnia001/depts/edu/users/srk2211/specvlm-20261130T072137Z",
+  "methods": [
+    "greedy",
+    "vispec",
+    "eagle",
+    "eagle2",
+    "eagle3",
+    "medusa",
+    "msd",
+    "lookahead",
+    "recycling",
+    "pld",
+    "sam"
+  ],
+  "batches": [
+    2,
+    4,
+    8,
+    16,
+    32,
+    64
+  ],
+  "pilots": [
+    {
+      "method": "greedy",
+      "batch": 1,
+      "completed_questions": 60,
+      "completed_turns": 69,
+      "generated_tokens": 12554,
+      "elapsed_s": 393.27903158357367,
+      "tokens_per_second": 31.921356064802595,
+      "accepted_draft_tokens_per_round": null,
+      "active_requests_per_decode_forward": {
+        "1": 12485
+      },
+      "mean_active_requests_per_decode_forward": 1.0,
+      "peak_gpu_allocated_bytes": 17048052736,
+      "peak_gpu_reserved_bytes": 18398314496
+    },
+    {
+      "method": "vispec",
+      "batch": 1,
+      "completed_questions": 60,
+      "completed_turns": 69,
+      "generated_tokens": 12809,
+      "elapsed_s": 219.85393002978526,
+      "tokens_per_second": 58.26141019296161,
+      "accepted_draft_tokens_per_round": 2.241388044579534,
+      "active_requests_per_decode_forward": {
+        "1": 3948
+      },
+      "mean_active_requests_per_decode_forward": 1.0,
+      "peak_gpu_allocated_bytes": 18865736192,
+      "peak_gpu_reserved_bytes": 20199768064
+    },
+    {
+      "method": "eagle",
+      "batch": 1,
+      "completed_questions": 60,
+      "completed_turns": 69,
+      "generated_tokens": 13231,
+      "elapsed_s": 220.10344771970995,
+      "tokens_per_second": 60.11264310974799,
+      "accepted_draft_tokens_per_round": 2.3405815423514538,
+      "active_requests_per_decode_forward": {
+        "1": 3955
+      },
+      "mean_active_requests_per_decode_forward": 1.0,
+      "peak_gpu_allocated_bytes": 18676833792,
+      "peak_gpu_reserved_bytes": 19818086400
+    },
+    {
+      "method": "greedy",
+      "batch": 2,
+      "completed_questions": 60,
+      "completed_turns": 69,
+      "generated_tokens": 12342,
+      "elapsed_s": 287.59744666307233,
+      "tokens_per_second": 42.914150119207996,
+      "accepted_draft_tokens_per_round": null,
+      "active_requests_per_decode_forward": {
+        "2": 3904,
+        "1": 4465
+      },
+      "mean_active_requests_per_decode_forward": 1.4664834508304456,
+      "peak_gpu_allocated_bytes": 17440353792,
+      "peak_gpu_reserved_bytes": 18874368000
+    },
+    {
+      "method": "vispec",
+      "batch": 2,
+      "completed_questions": 60,
+      "completed_turns": 69,
+      "generated_tokens": 12315,
+      "elapsed_s": 186.61749855661765,
+      "tokens_per_second": 65.99059624767057,
+      "accepted_draft_tokens_per_round": 2.2030721166362928,
+      "active_requests_per_decode_forward": {
+        "2": 1153,
+        "1": 1535
+      },
+      "mean_active_requests_per_decode_forward": 1.4289434523809523,
+      "peak_gpu_allocated_bytes": 19200794112,
+      "peak_gpu_reserved_bytes": 20686307328
+    },
+    {
+      "method": "eagle",
+      "batch": 2,
+      "completed_questions": 60,
+      "completed_turns": 69,
+      "generated_tokens": 12038,
+      "elapsed_s": 176.7189681539312,
+      "tokens_per_second": 68.11945613848475,
+      "accepted_draft_tokens_per_round": 2.3075653370013756,
+      "active_requests_per_decode_forward": {
+        "2": 1145,
+        "1": 1345
+      },
+      "mean_active_requests_per_decode_forward": 1.4598393574297188,
+      "peak_gpu_allocated_bytes": 19053952512,
+      "peak_gpu_reserved_bytes": 20487077888
+    }
+  ],
+  "full": [
+    {
+      "method": "greedy",
+      "batch": 2,
+      "status": "running",
+      "completed_questions": 498,
+      "source": "results/batch_2/5a8ff73d85003be6/full/greedy"
+    },
+    {
+      "method": "vispec",
+      "batch": 2,
+      "status": "running",
+      "completed_questions": 540,
+      "source": "results/batch_2/5a8ff73d85003be6/full/vispec"
+    },
+    {
+      "method": "eagle",
+      "batch": 2,
+      "status": "running",
+      "completed_questions": 542,
+      "source": "results/batch_2/5a8ff73d85003be6/full/eagle"
+    }
+  ]
+}
