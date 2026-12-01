@@ -1,0 +1,981 @@
+{
+  "schema_version": 1,
+  "kind": "capacity_evidence_snapshot",
+  "observed_at_utc": "2026-12-01T04:41:50Z",
+  "created_at_utc": "2026-12-01T04:43:53.939171+00:00",
+  "campaign": "specvlm-20261130T072137Z",
+  "remote_campaign_root": "/insomnia001/depts/edu/users/srk2211/specvlm-20261130T072137Z",
+  "local_evidence_root": "D:/SpecVLM-experiments/specvlm-20261130T072137Z",
+  "reference_path_base": "Campaign root. Mutable metadata references point to content-addressed frozen copies; original_path records their live origin and does not assert its current hash.",
+  "scope": "B32 smoke capacity and numerical-reference OOM evidence only. No full-test throughput result or correctness approval is created.",
+  "runtime": {
+    "source_directory": "source-r15",
+    "project_sha": "b9d2b76099f123f6a1623f8d78d53fc312f8062b",
+    "archive_sha256": "7fcf7467094f845a4fd03bfd48024d7b1d5777b033f3e3ee24b2910335acd2d9",
+    "upstream_sha": "290486861eabd746075ca776adb66175636c1fc0",
+    "hardware_config_id": "fdb79e62ea78c449"
+  },
+  "requested_batch_size": 32,
+  "bf16_capacity": [
+    {
+      "method": "greedy",
+      "job_id": "14201817",
+      "dtype": "bfloat16",
+      "capacity_status": "passed_original_smoke_capacity",
+      "correctness_status": "blocked_pending_numerical_evidence",
+      "performance_eligible": false,
+      "slurm_accounting": {
+        "job_id": "14201817",
+        "state": "FAILED",
+        "exit_code": "1:0",
+        "elapsed": "00:07:56",
+        "node": "ins089",
+        "start_utc": "2026-12-01T04:17:25Z",
+        "end_utc": "2026-12-01T04:25:21Z"
+      },
+      "terminal_status_explanation": "Raw workload completed; process failed at smoke output-validation gate, not from OOM.",
+      "hardware": {
+        "name": "NVIDIA RTX A6000",
+        "memory_bytes": 50897289216,
+        "compute_capability": [
+          8,
+          6
+        ],
+        "driver": "575.57.08"
+      },
+      "selected_gpu_uuid": "GPU-e5ee7866-427e-598f-0667-e0690aceec9b",
+      "identity_sha256": "1d6d87a094fab9be7a6c47660dd40880eef17f5e14a2dcc8c065afaae861cc9e",
+      "dataset_sha256": "fc550b2991ecf415adc8d167770df0837cc4ebefa9a86e65096c88805fab086d",
+      "split": "testmini",
+      "max_new_tokens": 1024,
+      "completed_questions": 32,
+      "completed_turns": 35,
+      "generated_tokens": 7198,
+      "actual_cohort_sizes": [
+        32
+      ],
+      "forward_evidence": {
+        "prefill": {
+          "trace_index": 0,
+          "turn_index": 0,
+          "phase": "prefill",
+          "active_sequence_count": 32,
+          "input_shape": [
+            32,
+            1281
+          ],
+          "request_ids": [
+            "mmspec_459",
+            "mmspec_565",
+            "mmspec_509",
+            "mmspec_437",
+            "mmspec_401",
+            "mmspec_236",
+            "mmspec_096",
+            "mmspec_450",
+            "mmspec_413",
+            "mmspec_479",
+            "mmspec_414",
+            "mmspec_220",
+            "mmspec_006",
+            "mmspec_090",
+            "mmspec_241",
+            "mmspec_292",
+            "mmspec_048",
+            "mmspec_050",
+            "mmspec_098",
+            "mmspec_266",
+            "mmspec_469",
+            "mmspec_286",
+            "mmspec_084",
+            "mmspec_201",
+            "mmspec_247",
+            "mmspec_257",
+            "mmspec_268",
+            "mmspec_097",
+            "mmspec_039",
+            "mmspec_389",
+            "mmspec_031",
+            "mmspec_340"
+          ]
+        },
+        "shared_decode_or_verify": {
+          "trace_index": 1,
+          "turn_index": 0,
+          "phase": "decode",
+          "active_sequence_count": 32,
+          "input_shape": [
+            32,
+            1
+          ],
+          "request_ids": [
+            "mmspec_459",
+            "mmspec_565",
+            "mmspec_509",
+            "mmspec_437",
+            "mmspec_401",
+            "mmspec_236",
+            "mmspec_096",
+            "mmspec_450",
+            "mmspec_413",
+            "mmspec_479",
+            "mmspec_414",
+            "mmspec_220",
+            "mmspec_006",
+            "mmspec_090",
+            "mmspec_241",
+            "mmspec_292",
+            "mmspec_048",
+            "mmspec_050",
+            "mmspec_098",
+            "mmspec_266",
+            "mmspec_469",
+            "mmspec_286",
+            "mmspec_084",
+            "mmspec_201",
+            "mmspec_247",
+            "mmspec_257",
+            "mmspec_268",
+            "mmspec_097",
+            "mmspec_039",
+            "mmspec_389",
+            "mmspec_031",
+            "mmspec_340"
+          ]
+        },
+        "per_turn_initial_request_counts": [
+          32,
+          2,
+          1
+        ]
+      },
+      "peak_gpu_allocated_bytes": 26549430272,
+      "peak_gpu_reserved_bytes": 29261561856,
+      "validation": {
+        "passed": false,
+        "structural_passed": true,
+        "bitwise_equivalent": false,
+        "numerical_evidence_passed": false,
+        "own_serial_differing_turns": 27,
+        "same_path_method_vs_greedy_differing_turns": 0,
+        "unexplained_method_vs_greedy_differing_turns": 0
+      },
+      "references": {
+        "plan": {
+          "path": "results/batch_32/fdb79e62ea78c449/smoke/greedy/plan.json",
+          "sha256": "05ef4e965819f329635dea72e2722e974b799340e403ec53886bacb5c057f310",
+          "bytes": 4585
+        },
+        "raw_cohorts": [
+          {
+            "path": "results/batch_32/fdb79e62ea78c449/smoke/greedy/cohort_0000.json",
+            "sha256": "60ffeed44b6a9352009da00950543d509a17c4994f2c9ca7047098b248b8b788",
+            "bytes": 4084677
+          }
+        ],
+        "status": {
+          "path": "manifests/evidence-snapshots/1aaff091fdc5d860ebe5b0c5cec96a4b73dfe5a8684af417f842744e60cfc2c4/status.json",
+          "sha256": "1aaff091fdc5d860ebe5b0c5cec96a4b73dfe5a8684af417f842744e60cfc2c4",
+          "bytes": 562,
+          "original_path": "results/batch_32/fdb79e62ea78c449/smoke/greedy/status.json",
+          "reference_kind": "frozen_metadata",
+          "frozen_at_utc": "2026-12-01T04:46:10.247987+00:00"
+        },
+        "validation": {
+          "path": "manifests/evidence-snapshots/4b25aec6487daa3181efa22130a2c8d7d6bebebe6f6bcf943de0fbcb3639f554/validation.json",
+          "sha256": "4b25aec6487daa3181efa22130a2c8d7d6bebebe6f6bcf943de0fbcb3639f554",
+          "bytes": 464823,
+          "original_path": "results/batch_32/fdb79e62ea78c449/smoke/greedy/validation.json",
+          "reference_kind": "frozen_metadata",
+          "frozen_at_utc": "2026-12-01T04:46:10.247987+00:00"
+        },
+        "environment": {
+          "path": "manifests/evidence-snapshots/52c9370e46a80562d6229d8131f3d7cdd94f39d734ff3a9dfd292a0032cf2b2b/environment.json",
+          "sha256": "52c9370e46a80562d6229d8131f3d7cdd94f39d734ff3a9dfd292a0032cf2b2b",
+          "bytes": 1237,
+          "original_path": "results/batch_32/fdb79e62ea78c449/smoke/greedy/environment.json",
+          "reference_kind": "frozen_metadata",
+          "frozen_at_utc": "2026-12-01T04:46:10.247987+00:00"
+        },
+        "requested_batch_proof": {
+          "path": "manifests/evidence-snapshots/6abf736a0b52c1346f281f5983028c12ba2f022d29b073867e847c0089c635f6/r15-fdb79e62ea78c449-batch_32-greedy.json",
+          "sha256": "6abf736a0b52c1346f281f5983028c12ba2f022d29b073867e847c0089c635f6",
+          "bytes": 7637,
+          "original_path": "manifests/requested-batch-checks/r15-fdb79e62ea78c449-batch_32-greedy.json",
+          "reference_kind": "frozen_metadata",
+          "frozen_at_utc": "2026-12-01T04:46:10.247987+00:00"
+        },
+        "original_validation": {
+          "path": "results/batch_32/fdb79e62ea78c449/smoke/greedy/original_validation.json",
+          "sha256": "e3f51b66c8e98226f778a2c4cf2e3f256cd892b0c1d037cd48cf1c522d2a3b46",
+          "bytes": 464482,
+          "reference_kind": "immutable_original_validation"
+        }
+      }
+    },
+    {
+      "method": "vispec",
+      "job_id": "14201818",
+      "dtype": "bfloat16",
+      "capacity_status": "passed_original_smoke_capacity",
+      "correctness_status": "blocked_pending_numerical_evidence",
+      "performance_eligible": false,
+      "slurm_accounting": {
+        "job_id": "14201818",
+        "state": "FAILED",
+        "exit_code": "1:0",
+        "elapsed": "00:11:07",
+        "node": "ins091",
+        "start_utc": "2026-12-01T04:17:25Z",
+        "end_utc": "2026-12-01T04:28:32Z"
+      },
+      "terminal_status_explanation": "Raw workload completed; process failed at smoke output-validation gate, not from OOM.",
+      "hardware": {
+        "name": "NVIDIA RTX A6000",
+        "memory_bytes": 50897289216,
+        "compute_capability": [
+          8,
+          6
+        ],
+        "driver": "575.57.08"
+      },
+      "selected_gpu_uuid": "GPU-e2855e61-aaec-45c5-b4cb-72a3d3b0d110",
+      "identity_sha256": "11d4d6b18bd2cf928c5a42958442df9dd53acd03726df8374fd7a2f0fb0b7a59",
+      "dataset_sha256": "fc550b2991ecf415adc8d167770df0837cc4ebefa9a86e65096c88805fab086d",
+      "split": "testmini",
+      "max_new_tokens": 1024,
+      "completed_questions": 32,
+      "completed_turns": 35,
+      "generated_tokens": 7550,
+      "actual_cohort_sizes": [
+        32
+      ],
+      "forward_evidence": {
+        "prefill": {
+          "trace_index": 0,
+          "turn_index": 0,
+          "phase": "prefill",
+          "active_sequence_count": 32,
+          "input_shape": [
+            32,
+            1281
+          ],
+          "request_ids": [
+            "mmspec_459",
+            "mmspec_565",
+            "mmspec_509",
+            "mmspec_437",
+            "mmspec_401",
+            "mmspec_236",
+            "mmspec_096",
+            "mmspec_450",
+            "mmspec_413",
+            "mmspec_479",
+            "mmspec_414",
+            "mmspec_220",
+            "mmspec_006",
+            "mmspec_090",
+            "mmspec_241",
+            "mmspec_292",
+            "mmspec_048",
+            "mmspec_050",
+            "mmspec_098",
+            "mmspec_266",
+            "mmspec_469",
+            "mmspec_286",
+            "mmspec_084",
+            "mmspec_201",
+            "mmspec_247",
+            "mmspec_257",
+            "mmspec_268",
+            "mmspec_097",
+            "mmspec_039",
+            "mmspec_389",
+            "mmspec_031",
+            "mmspec_340"
+          ]
+        },
+        "shared_decode_or_verify": {
+          "trace_index": 1,
+          "turn_index": 0,
+          "phase": "verify",
+          "active_sequence_count": 32,
+          "input_shape": [
+            32,
+            30
+          ],
+          "request_ids": [
+            "mmspec_459",
+            "mmspec_565",
+            "mmspec_509",
+            "mmspec_437",
+            "mmspec_401",
+            "mmspec_236",
+            "mmspec_096",
+            "mmspec_450",
+            "mmspec_413",
+            "mmspec_479",
+            "mmspec_414",
+            "mmspec_220",
+            "mmspec_006",
+            "mmspec_090",
+            "mmspec_241",
+            "mmspec_292",
+            "mmspec_048",
+            "mmspec_050",
+            "mmspec_098",
+            "mmspec_266",
+            "mmspec_469",
+            "mmspec_286",
+            "mmspec_084",
+            "mmspec_201",
+            "mmspec_247",
+            "mmspec_257",
+            "mmspec_268",
+            "mmspec_097",
+            "mmspec_039",
+            "mmspec_389",
+            "mmspec_031",
+            "mmspec_340"
+          ]
+        },
+        "per_turn_initial_request_counts": [
+          32,
+          2,
+          1
+        ]
+      },
+      "peak_gpu_allocated_bytes": 28337849856,
+      "peak_gpu_reserved_bytes": 31071404032,
+      "validation": {
+        "passed": false,
+        "structural_passed": true,
+        "bitwise_equivalent": false,
+        "numerical_evidence_passed": false,
+        "own_serial_differing_turns": 26,
+        "same_path_method_vs_greedy_differing_turns": 24,
+        "unexplained_method_vs_greedy_differing_turns": 24
+      },
+      "references": {
+        "plan": {
+          "path": "results/batch_32/fdb79e62ea78c449/smoke/vispec/plan.json",
+          "sha256": "fb3e583cc285bfdf3ff8f865851708dac94d70cc6406a607ed1e3cecbcbe6b83",
+          "bytes": 4710
+        },
+        "raw_cohorts": [
+          {
+            "path": "results/batch_32/fdb79e62ea78c449/smoke/vispec/cohort_0000.json",
+            "sha256": "d80e22f5381d01dfc5b0f184f3c88271179d44d347777bd2089f268c9e220d07",
+            "bytes": 4154528
+          }
+        ],
+        "status": {
+          "path": "manifests/evidence-snapshots/e1dfe28a4dcc3af185bd020ca5cfed0cceb29574f7985424a809c9a4f3ae71cd/status.json",
+          "sha256": "e1dfe28a4dcc3af185bd020ca5cfed0cceb29574f7985424a809c9a4f3ae71cd",
+          "bytes": 602,
+          "original_path": "results/batch_32/fdb79e62ea78c449/smoke/vispec/status.json",
+          "reference_kind": "frozen_metadata",
+          "frozen_at_utc": "2026-12-01T04:46:10.247987+00:00"
+        },
+        "validation": {
+          "path": "manifests/evidence-snapshots/914583dab7e968781d7b8b889f76de93d2663f62a22abe4dc508ddd46b2c950b/validation.json",
+          "sha256": "914583dab7e968781d7b8b889f76de93d2663f62a22abe4dc508ddd46b2c950b",
+          "bytes": 583101,
+          "original_path": "results/batch_32/fdb79e62ea78c449/smoke/vispec/validation.json",
+          "reference_kind": "frozen_metadata",
+          "frozen_at_utc": "2026-12-01T04:46:10.247987+00:00"
+        },
+        "environment": {
+          "path": "manifests/evidence-snapshots/ef0f1f8a5d826d18ed636461320f89893c0f019e48f55f9ea129956465266552/environment.json",
+          "sha256": "ef0f1f8a5d826d18ed636461320f89893c0f019e48f55f9ea129956465266552",
+          "bytes": 1237,
+          "original_path": "results/batch_32/fdb79e62ea78c449/smoke/vispec/environment.json",
+          "reference_kind": "frozen_metadata",
+          "frozen_at_utc": "2026-12-01T04:46:10.247987+00:00"
+        },
+        "requested_batch_proof": {
+          "path": "manifests/evidence-snapshots/ff7c6528ea98bd74e58220a495f8919798d652fd0b7a85363b852dfb25893739/r15-fdb79e62ea78c449-batch_32-vispec.json",
+          "sha256": "ff7c6528ea98bd74e58220a495f8919798d652fd0b7a85363b852dfb25893739",
+          "bytes": 7846,
+          "original_path": "manifests/requested-batch-checks/r15-fdb79e62ea78c449-batch_32-vispec.json",
+          "reference_kind": "frozen_metadata",
+          "frozen_at_utc": "2026-12-01T04:46:10.247987+00:00"
+        },
+        "original_validation": {
+          "path": "results/batch_32/fdb79e62ea78c449/smoke/vispec/original_validation.json",
+          "sha256": "8ab935259fd9752357f78481a2dacab5488b515820836d11d5e685961ee6d669",
+          "bytes": 582760,
+          "reference_kind": "immutable_original_validation"
+        }
+      }
+    },
+    {
+      "method": "eagle",
+      "job_id": "14201819",
+      "dtype": "bfloat16",
+      "capacity_status": "passed_original_smoke_capacity",
+      "correctness_status": "blocked_pending_numerical_evidence",
+      "performance_eligible": false,
+      "slurm_accounting": {
+        "job_id": "14201819",
+        "state": "FAILED",
+        "exit_code": "1:0",
+        "elapsed": "00:09:56",
+        "node": "ins084",
+        "start_utc": "2026-12-01T04:20:21Z",
+        "end_utc": "2026-12-01T04:30:17Z"
+      },
+      "terminal_status_explanation": "Raw workload completed; process failed at smoke output-validation gate, not from OOM.",
+      "hardware": {
+        "name": "NVIDIA RTX A6000",
+        "memory_bytes": 50897289216,
+        "compute_capability": [
+          8,
+          6
+        ],
+        "driver": "575.57.08"
+      },
+      "selected_gpu_uuid": "GPU-a24533b9-7844-6d20-fc07-eb8c940860e6",
+      "identity_sha256": "8005fbfb9194c5b2806db4d704da1d640e1f3c61edcdf651b2c4474aa61f0764",
+      "dataset_sha256": "fc550b2991ecf415adc8d167770df0837cc4ebefa9a86e65096c88805fab086d",
+      "split": "testmini",
+      "max_new_tokens": 1024,
+      "completed_questions": 32,
+      "completed_turns": 35,
+      "generated_tokens": 7269,
+      "actual_cohort_sizes": [
+        32
+      ],
+      "forward_evidence": {
+        "prefill": {
+          "trace_index": 0,
+          "turn_index": 0,
+          "phase": "prefill",
+          "active_sequence_count": 32,
+          "input_shape": [
+            32,
+            1281
+          ],
+          "request_ids": [
+            "mmspec_459",
+            "mmspec_565",
+            "mmspec_509",
+            "mmspec_437",
+            "mmspec_401",
+            "mmspec_236",
+            "mmspec_096",
+            "mmspec_450",
+            "mmspec_413",
+            "mmspec_479",
+            "mmspec_414",
+            "mmspec_220",
+            "mmspec_006",
+            "mmspec_090",
+            "mmspec_241",
+            "mmspec_292",
+            "mmspec_048",
+            "mmspec_050",
+            "mmspec_098",
+            "mmspec_266",
+            "mmspec_469",
+            "mmspec_286",
+            "mmspec_084",
+            "mmspec_201",
+            "mmspec_247",
+            "mmspec_257",
+            "mmspec_268",
+            "mmspec_097",
+            "mmspec_039",
+            "mmspec_389",
+            "mmspec_031",
+            "mmspec_340"
+          ]
+        },
+        "shared_decode_or_verify": {
+          "trace_index": 1,
+          "turn_index": 0,
+          "phase": "verify",
+          "active_sequence_count": 32,
+          "input_shape": [
+            32,
+            30
+          ],
+          "request_ids": [
+            "mmspec_459",
+            "mmspec_565",
+            "mmspec_509",
+            "mmspec_437",
+            "mmspec_401",
+            "mmspec_236",
+            "mmspec_096",
+            "mmspec_450",
+            "mmspec_413",
+            "mmspec_479",
+            "mmspec_414",
+            "mmspec_220",
+            "mmspec_006",
+            "mmspec_090",
+            "mmspec_241",
+            "mmspec_292",
+            "mmspec_048",
+            "mmspec_050",
+            "mmspec_098",
+            "mmspec_266",
+            "mmspec_469",
+            "mmspec_286",
+            "mmspec_084",
+            "mmspec_201",
+            "mmspec_247",
+            "mmspec_257",
+            "mmspec_268",
+            "mmspec_097",
+            "mmspec_039",
+            "mmspec_389",
+            "mmspec_031",
+            "mmspec_340"
+          ]
+        },
+        "per_turn_initial_request_counts": [
+          32,
+          2,
+          1
+        ]
+      },
+      "peak_gpu_allocated_bytes": 28162832896,
+      "peak_gpu_reserved_bytes": 30878466048,
+      "validation": {
+        "passed": false,
+        "structural_passed": true,
+        "bitwise_equivalent": false,
+        "numerical_evidence_passed": false,
+        "own_serial_differing_turns": 23,
+        "same_path_method_vs_greedy_differing_turns": 25,
+        "unexplained_method_vs_greedy_differing_turns": 25
+      },
+      "references": {
+        "plan": {
+          "path": "results/batch_32/fdb79e62ea78c449/smoke/eagle/plan.json",
+          "sha256": "22102abc1e84a5c3a197c42f1def5fad68063f8ead1fc95f1d097cf42937f2ee",
+          "bytes": 4708
+        },
+        "raw_cohorts": [
+          {
+            "path": "results/batch_32/fdb79e62ea78c449/smoke/eagle/cohort_0000.json",
+            "sha256": "f3c48bc94255950467a88526f0867a56e4bdd43980a82d49f12543595abf3124",
+            "bytes": 3961753
+          }
+        ],
+        "status": {
+          "path": "manifests/evidence-snapshots/f1861224ef5a026ad5a68df5d77b53a15914a2e85bf1d5c995583aac4c526fd8/status.json",
+          "sha256": "f1861224ef5a026ad5a68df5d77b53a15914a2e85bf1d5c995583aac4c526fd8",
+          "bytes": 602,
+          "original_path": "results/batch_32/fdb79e62ea78c449/smoke/eagle/status.json",
+          "reference_kind": "frozen_metadata",
+          "frozen_at_utc": "2026-12-01T04:46:10.247987+00:00"
+        },
+        "validation": {
+          "path": "manifests/evidence-snapshots/0768f096912fdc8cac17c8ac7672dc64dfbcc18bf558087bfb9294b0549c0fdf/validation.json",
+          "sha256": "0768f096912fdc8cac17c8ac7672dc64dfbcc18bf558087bfb9294b0549c0fdf",
+          "bytes": 577121,
+          "original_path": "results/batch_32/fdb79e62ea78c449/smoke/eagle/validation.json",
+          "reference_kind": "frozen_metadata",
+          "frozen_at_utc": "2026-12-01T04:46:10.247987+00:00"
+        },
+        "environment": {
+          "path": "manifests/evidence-snapshots/a50099a51e6a9ab2bdedb6b68fd3ae1e5cd7da53b9e0ae22026b3e43b802145b/environment.json",
+          "sha256": "a50099a51e6a9ab2bdedb6b68fd3ae1e5cd7da53b9e0ae22026b3e43b802145b",
+          "bytes": 1237,
+          "original_path": "results/batch_32/fdb79e62ea78c449/smoke/eagle/environment.json",
+          "reference_kind": "frozen_metadata",
+          "frozen_at_utc": "2026-12-01T04:46:10.247987+00:00"
+        },
+        "requested_batch_proof": {
+          "path": "manifests/evidence-snapshots/020a52a0ec9a76940501a65c4e3f3c9c27e77739b503fb396d939e6d9dfa3a87/r15-fdb79e62ea78c449-batch_32-eagle.json",
+          "sha256": "020a52a0ec9a76940501a65c4e3f3c9c27e77739b503fb396d939e6d9dfa3a87",
+          "bytes": 7843,
+          "original_path": "manifests/requested-batch-checks/r15-fdb79e62ea78c449-batch_32-eagle.json",
+          "reference_kind": "frozen_metadata",
+          "frozen_at_utc": "2026-12-01T04:46:10.247987+00:00"
+        },
+        "original_validation": {
+          "path": "results/batch_32/fdb79e62ea78c449/smoke/eagle/original_validation.json",
+          "sha256": "2c08c1d35a7ec6bfa044a258f098bd9f811e068a124cf60ae9022878dfff7e15",
+          "bytes": 576780,
+          "reference_kind": "immutable_original_validation"
+        }
+      }
+    }
+  ],
+  "fp32_reference_oom": [
+    {
+      "intended_method": "vispec",
+      "executing_method_at_failure": "greedy",
+      "method_adapter_loaded": false,
+      "job_id": "14201815",
+      "dtype": "float32",
+      "diagnostic_only": true,
+      "status": "observed_fp32_reference_oom",
+      "bf16_capacity_verdict": null,
+      "slurm_accounting": {
+        "job_id": "14201815",
+        "state": "FAILED",
+        "exit_code": "1:0",
+        "elapsed": "00:00:22",
+        "node": "ins089",
+        "start_utc": "2026-12-01T04:16:15Z",
+        "end_utc": "2026-12-01T04:16:37Z"
+      },
+      "hardware": {
+        "name": "NVIDIA RTX A6000",
+        "memory_bytes": 50897289216,
+        "compute_capability": [
+          8,
+          6
+        ],
+        "driver": "575.57.08"
+      },
+      "selected_gpu_uuid": "GPU-e5ee7866-427e-598f-0667-e0690aceec9b",
+      "dataset_sha256": "fc550b2991ecf415adc8d167770df0837cc4ebefa9a86e65096c88805fab086d",
+      "split": "testmini",
+      "requested_batch_size": 32,
+      "max_new_tokens": 1024,
+      "failure_phase": "greedy_batch_failed",
+      "failure_operation": "Qwen2_5_VLVisionSdpaAttention.forward -> torch.nn.functional.scaled_dot_product_attention",
+      "last_operation": {
+        "phase": "prefill",
+        "input_shape": [
+          32,
+          1281
+        ],
+        "request_ids": [
+          "mmspec_459",
+          "mmspec_565",
+          "mmspec_509",
+          "mmspec_437",
+          "mmspec_401",
+          "mmspec_236",
+          "mmspec_096",
+          "mmspec_450",
+          "mmspec_413",
+          "mmspec_479",
+          "mmspec_414",
+          "mmspec_220",
+          "mmspec_006",
+          "mmspec_090",
+          "mmspec_241",
+          "mmspec_292",
+          "mmspec_048",
+          "mmspec_050",
+          "mmspec_098",
+          "mmspec_266",
+          "mmspec_469",
+          "mmspec_286",
+          "mmspec_084",
+          "mmspec_201",
+          "mmspec_247",
+          "mmspec_257",
+          "mmspec_268",
+          "mmspec_097",
+          "mmspec_039",
+          "mmspec_389",
+          "mmspec_031",
+          "mmspec_340"
+        ],
+        "active_sequence_count": 32
+      },
+      "input_shape_scope": "Target prefill input_ids shape; internal failing SDPA Q/K/V shapes were not recorded.",
+      "completed_questions": 0,
+      "completed_turns": 0,
+      "shared_decode_or_verify_observed": false,
+      "memory": {
+        "source": "Rounded values in raw PyTorch OutOfMemoryError message",
+        "attempted_allocation_GiB": 10.14,
+        "device_capacity_GiB": 47.4,
+        "device_free_GiB": 10.12,
+        "process_in_use_GiB": 37.27,
+        "pytorch_allocated_GiB": 36.01,
+        "pytorch_reserved_but_unallocated_MiB": 976.04,
+        "inactive_split_bytes": null,
+        "inactive_split_measurement_available": false
+      },
+      "error_message": "CUDA out of memory. Tried to allocate 10.14 GiB. GPU 0 has a total capacity of 47.40 GiB of which 10.12 GiB is free. Including non-PyTorch memory, this process has 37.27 GiB memory in use. Of the allocated memory 36.01 GiB is allocated by PyTorch, and 976.04 MiB is reserved by PyTorch but unallocated. If reserved but unallocated memory is large try setting PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True to avoid fragmentation.  See documentation for Memory Management  (https://pytorch.org/docs/stable/notes/cuda.html#environment-variables)",
+      "interpretation": "A fragmentation hypothesis motivates an allocator-only retry; it is not established by reserved-but-unallocated memory. This failure does not establish a BF16 capacity limit.",
+      "references": {
+        "report": {
+          "path": "results/diagnostics/methods-job-14201815-float32-1796098581287881540/report.json",
+          "sha256": "abf2804586470dc2bddd0d6f2e2646081b89101e1f1d30fd1276f74b00d1b308",
+          "bytes": 28745
+        },
+        "greedy_plan": {
+          "path": "results/diagnostics/methods-job-14201815-float32-1796098581287881540/records/greedy/batch/plan.json",
+          "sha256": "5f0c60ac282a3cac605135b687ce04041f83f25f0fdd0d2faf431e228731ba36",
+          "bytes": 7951
+        }
+      }
+    },
+    {
+      "intended_method": "eagle",
+      "executing_method_at_failure": "greedy",
+      "method_adapter_loaded": false,
+      "job_id": "14201816",
+      "dtype": "float32",
+      "diagnostic_only": true,
+      "status": "observed_fp32_reference_oom",
+      "bf16_capacity_verdict": null,
+      "slurm_accounting": {
+        "job_id": "14201816",
+        "state": "FAILED",
+        "exit_code": "1:0",
+        "elapsed": "00:00:22",
+        "node": "ins089",
+        "start_utc": "2026-12-01T04:16:50Z",
+        "end_utc": "2026-12-01T04:17:12Z"
+      },
+      "hardware": {
+        "name": "NVIDIA RTX A6000",
+        "memory_bytes": 50897289216,
+        "compute_capability": [
+          8,
+          6
+        ],
+        "driver": "575.57.08"
+      },
+      "selected_gpu_uuid": "GPU-e5ee7866-427e-598f-0667-e0690aceec9b",
+      "dataset_sha256": "fc550b2991ecf415adc8d167770df0837cc4ebefa9a86e65096c88805fab086d",
+      "split": "testmini",
+      "requested_batch_size": 32,
+      "max_new_tokens": 1024,
+      "failure_phase": "greedy_batch_failed",
+      "failure_operation": "Qwen2_5_VLVisionSdpaAttention.forward -> torch.nn.functional.scaled_dot_product_attention",
+      "last_operation": {
+        "phase": "prefill",
+        "input_shape": [
+          32,
+          1281
+        ],
+        "request_ids": [
+          "mmspec_459",
+          "mmspec_565",
+          "mmspec_509",
+          "mmspec_437",
+          "mmspec_401",
+          "mmspec_236",
+          "mmspec_096",
+          "mmspec_450",
+          "mmspec_413",
+          "mmspec_479",
+          "mmspec_414",
+          "mmspec_220",
+          "mmspec_006",
+          "mmspec_090",
+          "mmspec_241",
+          "mmspec_292",
+          "mmspec_048",
+          "mmspec_050",
+          "mmspec_098",
+          "mmspec_266",
+          "mmspec_469",
+          "mmspec_286",
+          "mmspec_084",
+          "mmspec_201",
+          "mmspec_247",
+          "mmspec_257",
+          "mmspec_268",
+          "mmspec_097",
+          "mmspec_039",
+          "mmspec_389",
+          "mmspec_031",
+          "mmspec_340"
+        ],
+        "active_sequence_count": 32
+      },
+      "input_shape_scope": "Target prefill input_ids shape; internal failing SDPA Q/K/V shapes were not recorded.",
+      "completed_questions": 0,
+      "completed_turns": 0,
+      "shared_decode_or_verify_observed": false,
+      "memory": {
+        "source": "Rounded values in raw PyTorch OutOfMemoryError message",
+        "attempted_allocation_GiB": 10.14,
+        "device_capacity_GiB": 47.4,
+        "device_free_GiB": 10.12,
+        "process_in_use_GiB": 37.27,
+        "pytorch_allocated_GiB": 36.01,
+        "pytorch_reserved_but_unallocated_MiB": 976.04,
+        "inactive_split_bytes": null,
+        "inactive_split_measurement_available": false
+      },
+      "error_message": "CUDA out of memory. Tried to allocate 10.14 GiB. GPU 0 has a total capacity of 47.40 GiB of which 10.12 GiB is free. Including non-PyTorch memory, this process has 37.27 GiB memory in use. Of the allocated memory 36.01 GiB is allocated by PyTorch, and 976.04 MiB is reserved by PyTorch but unallocated. If reserved but unallocated memory is large try setting PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True to avoid fragmentation.  See documentation for Memory Management  (https://pytorch.org/docs/stable/notes/cuda.html#environment-variables)",
+      "interpretation": "A fragmentation hypothesis motivates an allocator-only retry; it is not established by reserved-but-unallocated memory. This failure does not establish a BF16 capacity limit.",
+      "references": {
+        "report": {
+          "path": "results/diagnostics/methods-job-14201816-float32-1796098616102675016/report.json",
+          "sha256": "90d13219271b92ab55da62c6d0839d79dfb9795093a48b5dacf0a07dcff73b0e",
+          "bytes": 28741
+        },
+        "greedy_plan": {
+          "path": "results/diagnostics/methods-job-14201816-float32-1796098616102675016/records/greedy/batch/plan.json",
+          "sha256": "5f0c60ac282a3cac605135b687ce04041f83f25f0fdd0d2faf431e228731ba36",
+          "bytes": 7951
+        }
+      }
+    }
+  ],
+  "allocator_retries": [
+    {
+      "method": "vispec",
+      "job_id": "14205100",
+      "attempt": 2,
+      "prior_job_id": "14201815",
+      "status_at_snapshot": "PENDING",
+      "outcome": null,
+      "diagnostic_only": true,
+      "requested_batch_size": 32,
+      "dtype": "float32",
+      "environment_override": {
+        "PYTORCH_CUDA_ALLOC_CONF": "expandable_segments:True",
+        "PYTORCH_ALLOC_CONF": null
+      },
+      "environment_override_scope": "Exact exported submission environment; effective in-process confirmation/outcome unavailable while pending.",
+      "unchanged_workload": {
+        "source": "source-r15",
+        "max_new_tokens": 1024,
+        "split": "testmini",
+        "batch_size": 32,
+        "methods": [
+          "vispec"
+        ],
+        "precision": "float32"
+      },
+      "estimated_start_utc": "2026-12-01T10:05:00Z",
+      "environment_manifest": {
+        "path": "manifests/evidence-snapshots/c8acfa66d0e02069500fa7e5065c8522ec04e807d4e2c1faa4c5e313995a67da/diagnostic_submission_r15_b32-vispec-fp32-expandable.json",
+        "sha256": "c8acfa66d0e02069500fa7e5065c8522ec04e807d4e2c1faa4c5e313995a67da",
+        "bytes": 2292,
+        "original_path": "manifests/diagnostic_submission_r15_b32-vispec-fp32-expandable.json",
+        "reference_kind": "frozen_metadata",
+        "frozen_at_utc": "2026-12-01T04:46:10.247987+00:00"
+      },
+      "prior_report": {
+        "path": "results/diagnostics/methods-job-14201815-float32-1796098581287881540/report.json",
+        "sha256": "abf2804586470dc2bddd0d6f2e2646081b89101e1f1d30fd1276f74b00d1b308",
+        "bytes": 28745
+      },
+      "timings_eligible_for_performance": false
+    },
+    {
+      "method": "eagle",
+      "job_id": "14205101",
+      "attempt": 2,
+      "prior_job_id": "14201816",
+      "status_at_snapshot": "PENDING",
+      "outcome": null,
+      "diagnostic_only": true,
+      "requested_batch_size": 32,
+      "dtype": "float32",
+      "environment_override": {
+        "PYTORCH_CUDA_ALLOC_CONF": "expandable_segments:True",
+        "PYTORCH_ALLOC_CONF": null
+      },
+      "environment_override_scope": "Exact exported submission environment; effective in-process confirmation/outcome unavailable while pending.",
+      "unchanged_workload": {
+        "source": "source-r15",
+        "max_new_tokens": 1024,
+        "split": "testmini",
+        "batch_size": 32,
+        "methods": [
+          "eagle"
+        ],
+        "precision": "float32"
+      },
+      "estimated_start_utc": "2026-12-02T03:25:00Z",
+      "environment_manifest": {
+        "path": "manifests/evidence-snapshots/af6d497cc036a425acf19aac935e3606cf37d94c8c4ae92a9ba94f4976d81450/diagnostic_submission_r15_b32-eagle-fp32-expandable.json",
+        "sha256": "af6d497cc036a425acf19aac935e3606cf37d94c8c4ae92a9ba94f4976d81450",
+        "bytes": 2290,
+        "original_path": "manifests/diagnostic_submission_r15_b32-eagle-fp32-expandable.json",
+        "reference_kind": "frozen_metadata",
+        "frozen_at_utc": "2026-12-01T04:46:10.247987+00:00"
+      },
+      "prior_report": {
+        "path": "results/diagnostics/methods-job-14201816-float32-1796098616102675016/report.json",
+        "sha256": "90d13219271b92ab55da62c6d0839d79dfb9795093a48b5dacf0a07dcff73b0e",
+        "bytes": 28741
+      },
+      "timings_eligible_for_performance": false
+    }
+  ],
+  "h100_fallback_queue": {
+    "observed_at_utc": "2026-12-01T04:41:50Z",
+    "query": "TZ=UTC squeue --start -h -j 14200343,14200344,14200345,14200346,14200347 -o %i|%T|%S|%R|%j",
+    "cluster_default_timezone": "EST-0500",
+    "estimated_starts_are_guarantees": false,
+    "actual_allocated_hardware": null,
+    "jobs": [
+      {
+        "job_id": "14200343",
+        "probe": "full-fp32",
+        "state": "PENDING",
+        "pending_reason": "Resources",
+        "estimated_start_utc": "2026-12-01T09:30:00Z",
+        "requested_gres": "gpu:h100:1",
+        "requested_batch_size": 2,
+        "source_directory": "source-r10"
+      },
+      {
+        "job_id": "14200344",
+        "probe": "short-bfloat16",
+        "state": "PENDING",
+        "pending_reason": "Priority",
+        "estimated_start_utc": "2026-12-01T10:00:00Z",
+        "requested_gres": "gpu:h100:1",
+        "requested_batch_size": 2,
+        "source_directory": "source-r10"
+      },
+      {
+        "job_id": "14200345",
+        "probe": "short-float32",
+        "state": "PENDING",
+        "pending_reason": "Priority",
+        "estimated_start_utc": "2026-12-01T10:15:00Z",
+        "requested_gres": "gpu:h100:1",
+        "requested_batch_size": 2,
+        "source_directory": "source-r10"
+      },
+      {
+        "job_id": "14200346",
+        "probe": "retire-bfloat16",
+        "state": "PENDING",
+        "pending_reason": "Priority",
+        "estimated_start_utc": "2026-12-01T10:30:00Z",
+        "requested_gres": "gpu:h100:1",
+        "requested_batch_size": 2,
+        "source_directory": "source-r10"
+      },
+      {
+        "job_id": "14200347",
+        "probe": "retire-float32",
+        "state": "PENDING",
+        "pending_reason": "Priority",
+        "estimated_start_utc": "2026-12-01T10:45:00Z",
+        "requested_gres": "gpu:h100:1",
+        "requested_batch_size": 2,
+        "source_directory": "source-r10"
+      }
+    ],
+    "assessment": "Potential fallback in roughly five to six hours from snapshot, subject to scheduling changes; no H100 result exists here. Current queued probes cover B2, not B32/B64. H100 capacity and performance require fresh matched hardware evidence and anchors, separate from A6000."
+  },
+  "accounting_observation": {
+    "observed_at_utc": "2026-12-01T04:41:50Z",
+    "command": "TZ=UTC sacct -X -nP -j 14201815,14201816,14201817,14201818,14201819 --format=JobID,State,ExitCode,Elapsed,NodeList,Start,End"
+  },
+  "reference_semantics": {
+    "sha256": "Exact bytes at path, captured for this snapshot; never a promise about current original_path contents.",
+    "mutable_metadata": "Submission manifests, requested-batch proofs, smoke status, validation and environment were frozen before later monitor/validation updates.",
+    "immutable_inputs": "Closed diagnostic reports, saved plans/cohorts, and preserved original_validation remain at their original paths.",
+    "proof_embedded_paths": "Requested-batch proofs retain their original captured bytes. Resolve their artifact filenames against matching references by original_path (or path for immutable files), rather than reading later live status/validation.",
+    "queue_observations": "Inline Slurm states and estimates apply only at observed_at_utc; no current queue state or guaranteed start is asserted."
+  },
+  "metadata_frozen_at_utc": "2026-12-01T04:46:10.247987+00:00",
+  "metadata_frozen_file_count": 14,
+  "metadata_frozen_total_bytes": 1658430
+}
