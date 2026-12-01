@@ -40,7 +40,9 @@ def _upstream_medusa_classes(root):
 
 def _medusa_checkpoint(path):
     """Resolve a root/state_19 checkpoint and merge numbered safetensor shards."""
-    path = Path(path).resolve(strict=True)
+    # Preserve logical snapshot filenames: HF blob symlink targets have no suffix.
+    # This also keeps sibling shards and config.json rooted in the snapshot.
+    path = Path(path).absolute()
     if path.is_dir():
         roots = [path, path / "state_19"]
         available = [(root, [root / name for name in (

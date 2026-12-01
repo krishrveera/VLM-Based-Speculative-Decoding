@@ -105,7 +105,7 @@ class Eagle3DrafterAdapter(UpstreamDrafterAdapter):
         if not 0 < threshold <= 1:
             raise ValueError("threshold must be in (0, 1]")
         Model, Config = _eagle3_classes(upstream_root)
-        checkpoint_path = Path(checkpoint_path).resolve(strict=True)
+        checkpoint_path = Path(checkpoint_path).absolute()
         directory = checkpoint_path if checkpoint_path.is_dir() else checkpoint_path.parent
         config_path = Path(config_path) if config_path is not None else directory / "config.json"
         raw_config = json.loads(config_path.read_text(encoding="utf-8"))

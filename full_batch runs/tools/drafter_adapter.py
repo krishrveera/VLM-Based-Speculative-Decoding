@@ -47,6 +47,7 @@ def _upstream_model_class(root: Path, method: str):
 
 def _checkpoint_state(path: Path):
     """Load one explicit local upstream-format checkpoint, failing on ambiguity."""
+    path = Path(path)
     if path.is_dir():
         candidates = [path / name for name in ("pytorch_model.bin", "model.safetensors")]
         candidates = [candidate for candidate in candidates if candidate.is_file()]
@@ -56,8 +57,11 @@ def _checkpoint_state(path: Path):
                 "pass the intended weight file explicitly if both exist"
             )
         path = candidates[0]
+    # HF snapshot filenames are symlinks into extensionless blobs/<digest>.
+    # Select the format from the logical filename before resolving its storage.
+    is_safetensors = path.suffix == ".safetensors"
     path = path.resolve(strict=True)
-    if path.suffix == ".safetensors":
+    if is_safetensors:
         from safetensors.torch import load_file
         state = load_file(str(path), device="cpu")
     else:
@@ -145,7 +149,8 @@ class UpstreamDrafterAdapter:
         self.method = method
         self.depth = depth
         Model, Config = _upstream_model_class(Path(upstream_root), method)
-        checkpoint_path = Path(checkpoint_path).resolve(strict=True)
+        # Keep the snapshot filename/config parent even for an explicit symlink.
+        checkpoint_path = Path(checkpoint_path).absolute()
         directory = checkpoint_path if checkpoint_path.is_dir() else checkpoint_path.parent
         config_path = Path(config_path) if config_path is not None else directory / "config.json"
         raw_config = json.loads(config_path.read_text(encoding="utf-8"))

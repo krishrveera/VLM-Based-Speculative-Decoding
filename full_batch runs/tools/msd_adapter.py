@@ -67,7 +67,7 @@ class MSDDrafterAdapter:
             getattr(target_model.config, "image_token_id", None)) != (151652, 151655):
             raise ValueError("Pinned MSD hardcodes Qwen vision_start=151652 and image=151655")
         Model, Config, self._mode = _upstream_msd_classes(upstream_root)
-        checkpoint_path = Path(checkpoint_path).resolve(strict=True)
+        checkpoint_path = Path(checkpoint_path).absolute()
         directory = checkpoint_path if checkpoint_path.is_dir() else checkpoint_path.parent
         config_path = Path(config_path) if config_path is not None else directory / "config.json"
         config_path = config_path.resolve(strict=True)
