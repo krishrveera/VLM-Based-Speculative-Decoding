@@ -6,7 +6,8 @@ import pytest
 
 from artifacts import RunStore, atomic_json, digest
 from run_cell import (compare_outputs, messages, require_complete, run_cohort,
-                      selected_gpu_record, smoke_samples, unexplained_greedy_differences)
+                      selected_gpu_record, smoke_samples, unexplained_greedy_differences,
+                      preserve_original_validation, finish_smoke_validation, smoke_validation)
 
 
 def test_torch_bare_uuid_matches_only_its_canonical_nvidia_device():
@@ -158,7 +159,7 @@ def test_recycling_terminal_guard_is_verified(fault):
 
 
 def test_gate_rejects_stale_dataset_and_incomplete_evidence(tmp_path):
-    identity = {"stage": "smoke", "dataset_sha256": "current"}
+    identity = {"stage": "smoke", "dataset_sha256": "current", "batch_size": 1, "method": "greedy"}
     plan = [["a"]]
     store = RunStore(tmp_path, identity, plan)
     store.status("completed")
@@ -167,13 +168,18 @@ def test_gate_rejects_stale_dataset_and_incomplete_evidence(tmp_path):
     with pytest.raises(ValueError, match="missing completed"):
         require_complete(tmp_path, identity, plan)
     record = {"identity_hash": digest(identity), "elapsed_s": 1,
-              "questions": [{"question_id": "a", "expected_turns": 1, "turns": [
+              "active_requests_per_decode_forward": {"1": 1},
+              "trace": [{"phase": "prefill", "turn_index": 0, "request_ids": ["a"], "prompt_lengths": [2],
+                         "projection_check": {"checked": True, "passed": True}}],
+              "questions": [{"question_id": "a", "image_sha256": "image", "expected_turns": 1, "turns": [
                   {"request_id": "a", "turn_index": 0,
+                   "accepted_draft_tokens": None, "verification_rounds": None,
                    "new_tokens": 1, "token_ids": [1], "finish_reason": "length"}]}]}
     store.save(0, record)
     with pytest.raises(ValueError, match="correctness"):
         require_complete(tmp_path, identity, plan)
-    atomic_json(tmp_path / "validation.json", {"passed": True})
+    preserve_original_validation(store, smoke_validation(identity, [record], [record], [record]))
+    finish_smoke_validation(store)
     require_complete(tmp_path, identity, plan)
 
 

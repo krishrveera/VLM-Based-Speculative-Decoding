@@ -4,6 +4,7 @@ import csv
 import hashlib
 import importlib.metadata
 import json
+import math
 import os
 import platform
 import re
@@ -187,12 +188,249 @@ def require_complete(path, identity, cohorts):
     if not (path / "plan.json").exists():
         raise ValueError(f"Required validation has no saved workload plan: {path}")
     store = RunStore(path, identity, cohorts)
-    if len(store.completed()) != len(cohorts):
-        raise ValueError(f"Required validation is missing completed cohorts: {path}")
+    records = completed_records(store)
+    summary = summarize(records)
+    status = json.loads(status_path.read_text())
+    if any(status[key] != value for key, value in summary.items() if key in status):
+        raise ValueError("Terminal accounting disagrees with raw cohorts")
+    summary_path = path / "summary.json"
+    if summary_path.exists() and json.loads(summary_path.read_text()) != summary:
+        raise ValueError("Saved summary disagrees with raw cohorts")
     if identity["stage"] == "smoke":
-        validation = path / "validation.json"
-        if not validation.exists() or not json.loads(validation.read_text()).get("passed"):
-            raise ValueError(f"Required smoke correctness checks have not passed: {path}")
+        revalidate_smoke(store)
+
+
+def completed_records(store):
+    records = store.completed()
+    if len(records) != len(store.cohorts):
+        raise ValueError(f"Required validation is missing completed cohorts: {store.directory}")
+    return [records[index] for index in range(len(store.cohorts))]
+
+
+def cohort_hashes(store):
+    return {f"cohort_{index:04d}.json": hashlib.sha256(
+        (store.directory / f"cohort_{index:04d}.json").read_bytes()).hexdigest()
+        for index in range(len(store.cohorts))}
+
+
+def structural_passed(identity, validation):
+    batch, method = identity["batch_size"], identity["method"]
+    proof = batch == 1 or (validation["shared_decode_forward"] and
+                          (method == "greedy" or validation["shared_speculative_forward"]))
+    if batch == 2:
+        proof = (proof and validation["distinct_images"] and validation["unequal_prompt_lengths"]
+                 and validation["early_request_retirement_observed"]
+                 and (method == "greedy" or validation["different_acceptance_lengths_in_shared_forward"]))
+    if batch <= 2 and method != "recycling":
+        proof = proof and validation["prefill_projection_checks_passed"] is True
+    return bool(proof)
+
+
+def smoke_validation(identity, records, serial, greedy_serial):
+    """Recompute the original gate from raw evidence without rerunning inference."""
+    expected_rows = [row for record in records for row in record["questions"]]
+    for comparison in (serial, greedy_serial):
+        if (len(comparison) != len(expected_rows)
+                or any(len(record["questions"]) != 1 for record in comparison)):
+            raise ValueError("Serial validation must contain each question exactly once")
+        for record, expected in zip(comparison, expected_rows):
+            row = record["questions"][0]
+            if (not math.isfinite(record["elapsed_s"]) or record["elapsed_s"] <= 0
+                    or row["question_id"] != expected["question_id"]
+                    or row["expected_turns"] != expected["expected_turns"]
+                    or len(row["turns"]) != expected["expected_turns"]):
+                raise ValueError("Serial validation question, turn, or timing accounting differs")
+            for index, turn in enumerate(row["turns"]):
+                if (turn["request_id"] != row["question_id"] or turn["turn_index"] != index
+                        or turn["new_tokens"] != len(turn["token_ids"]) or turn["new_tokens"] < 1
+                        or turn["finish_reason"] is None):
+                    raise ValueError("Serial validation token or terminal accounting differs")
+    differences = compare_outputs(records, serial)
+    greedy_differences = compare_outputs(serial, greedy_serial)
+    unexplained = unexplained_greedy_differences(identity["method"], serial, greedy_serial, greedy_differences)
+    trace = [entry for record in records for entry in record["trace"]]
+    shared = [entry for entry in trace if entry["phase"] != "prefill" and len(entry["request_ids"]) > 1]
+    spec_shared = [entry for entry in shared if any(row["proposed"] for row in entry["requests"])]
+    image_hashes = {q["question_id"]: q["image_sha256"] for record in records for q in record["questions"]}
+    early_retirement = False
+    for record in records:
+        seen_counts = {}
+        for entry in record["trace"]:
+            turn, count = entry["turn_index"], len(entry["request_ids"])
+            early_retirement |= count < seen_counts.get(turn, count)
+            seen_counts[turn] = max(count, seen_counts.get(turn, count))
+    projection_checks = [entry["projection_check"] for entry in trace
+                         if entry["phase"] == "prefill" and entry.get("projection_check") is not None]
+    projection_passed = bool(projection_checks) and all(c.get("checked") and c.get("passed") for c in projection_checks)
+    validation = {"token_differences": differences,
+                  "same_path_method_vs_greedy_differences": greedy_differences,
+                  "unexplained_method_vs_greedy_differences": unexplained,
+                  "shared_decode_forward": bool(shared), "shared_speculative_forward": bool(spec_shared),
+                  "distinct_images": any(len({image_hashes[q] for q in entry["request_ids"]}) > 1 for entry in shared),
+                  "unequal_prompt_lengths": any(entry["phase"] == "prefill" and len(set(entry["prompt_lengths"])) > 1
+                                                for entry in trace),
+                  "different_acceptance_lengths_in_shared_forward": any(
+                      len({row["accepted"] for row in entry["requests"]}) > 1 for entry in spec_shared),
+                  "early_request_retirement_observed": early_retirement,
+                  "prefill_projection_checks": projection_checks,
+                  "prefill_projection_checks_passed": projection_passed if projection_checks else None,
+                  "serial_records": serial, "greedy_serial_records": greedy_serial}
+    validation["passed"] = not differences and not unexplained and structural_passed(identity, validation)
+    return validation
+
+
+def preserve_original_validation(store, validation):
+    """Write once, before any numerical exception is considered."""
+    completed_records(store)
+    original = {**validation, "identity_hash": digest(store.identity), "cohort_hashes": cohort_hashes(store)}
+    path = store.directory / "original_validation.json"
+    if path.exists():
+        if json.loads(path.read_text()) != original:
+            raise ValueError("Refusing to overwrite immutable original smoke validation")
+    else:
+        atomic_json(path, original)
+    return original
+
+
+def bound_original_validation(store):
+    path = store.directory / "original_validation.json"
+    if not path.is_file():
+        raise ValueError("Smoke correctness evidence has no immutable original validation")
+    original = json.loads(path.read_text())
+    records = completed_records(store)
+    if original.get("identity_hash") != digest(store.identity) or original.get("cohort_hashes") != cohort_hashes(store):
+        raise ValueError("Original validation identity or raw cohort hashes changed")
+    recalculated = smoke_validation(store.identity, records, original["serial_records"], original["greedy_serial_records"])
+    if any(original.get(key) != value for key, value in recalculated.items()):
+        raise ValueError("Original validation disagrees with raw output or structural evidence")
+    return original
+
+
+def smoke_decision(identity, original, certificate_path=None, report_root=None, *, directory=None):
+    """Preserve all original differences; external evidence can only add a verdict."""
+    structure = structural_passed(identity, original)
+    bitwise = not original["token_differences"] and not original["same_path_method_vs_greedy_differences"]
+    inherited = (identity["method"] in {"sam", "pld", "recycling"}
+                 and not original["token_differences"] and not original["unexplained_method_vs_greedy_differences"]
+                 and bool(original["same_path_method_vs_greedy_differences"]))
+    details, binding = None, None
+    if certificate_path is not None and not (bitwise or inherited):
+        from numerical_evidence import verify_numerical_evidence
+        if report_root is None:
+            raise ValueError("A numerical certificate requires --evidence-root")
+        certificate_path, report_root = Path(certificate_path).resolve(strict=True), Path(report_root).resolve(strict=True)
+        # Relative bindings survive an unchanged campaign transfer from HPC to
+        # Windows. Evidence references inside the certificate remain confined
+        # to report_root by the independent verifier.
+        paths = {"certificate_path": certificate_path.relative_to(report_root).as_posix(),
+                 "report_root": Path(os.path.relpath(report_root, directory or report_root)).as_posix()}
+        certificate_hash = hashlib.sha256(certificate_path.read_bytes()).hexdigest()
+        binding = {**paths, "paths_sha256": digest(paths), "certificate_sha256": certificate_hash}
+        details = verify_numerical_evidence(identity, original, certificate_path, report_root)
+        if hashlib.sha256(certificate_path.read_bytes()).hexdigest() != certificate_hash:
+            raise ValueError("Numerical certificate changed during verification")
+    numerical = details is not None and details.get("passed") is True
+    passed = structure and (bitwise or inherited or numerical)
+    status = ("exact" if bitwise else "validated_inherited" if inherited else "validated_numerical") if passed else "failed"
+    return {**original, "structural_passed": structure, "bitwise_equivalent": bitwise,
+            "documented_inherited_differences_checked": inherited,
+            "numerical_evidence_passed": numerical, "numerical_evidence": details,
+            "numerical_evidence_binding": binding, "status": status, "passed": passed}
+
+
+def finish_smoke_validation(store, certificate_path=None, report_root=None):
+    original = bound_original_validation(store)
+    final = smoke_decision(store.identity, original, certificate_path, report_root, directory=store.directory)
+    final["original_validation_sha256"] = hashlib.sha256(
+        (store.directory / "original_validation.json").read_bytes()).hexdigest()
+    atomic_json(store.directory / "validation.json", final)
+    if not final["passed"]:
+        raise RuntimeError("Smoke failed: inspect validation.json; no automatic promotion")
+    return final
+
+
+def revalidate_smoke(store):
+    path = store.directory / "validation.json"
+    if not path.is_file():
+        raise ValueError("Required smoke correctness checks have not passed")
+    saved = json.loads(path.read_text())
+    if not (store.directory / "original_validation.json").exists():
+        # Old exact-path artifacts predate immutable originals. They may retain
+        # their original passing behavior, but can never acquire a token waiver.
+        new_fields = {"status", "structural_passed", "bitwise_equivalent", "numerical_evidence_passed",
+                      "numerical_evidence", "numerical_evidence_binding", "original_validation_sha256"}
+        if (any(key in saved for key in new_fields) or saved.get("passed") is not True
+                or any(saved.get(key) for key in ("token_differences", "unexplained_method_vs_greedy_differences"))):
+            raise ValueError("Legacy smoke cannot claim numerical or nonexact correctness without an immutable original")
+        if store.identity["batch_size"] > 1 and (not saved.get("shared_decode_forward")
+                or (store.identity["method"] != "greedy" and not saved.get("shared_speculative_forward"))):
+            raise ValueError("Legacy smoke lacks shared-forward correctness evidence")
+        inherited = bool(saved.get("same_path_method_vs_greedy_differences"))
+        if inherited and (store.identity["method"] not in {"sam", "pld", "recycling"}
+                          or "serial_records" not in saved or "greedy_serial_records" not in saved):
+            raise ValueError("Legacy smoke needs complete raw evidence for inherited differences")
+        if "serial_records" in saved or "greedy_serial_records" in saved:
+            if not {"serial_records", "greedy_serial_records"} <= saved.keys():
+                raise ValueError("Legacy smoke has incomplete serial evidence")
+            legacy = smoke_validation(store.identity, completed_records(store), saved["serial_records"], saved["greedy_serial_records"])
+            if not legacy["passed"] or any(saved.get(key) != value for key, value in legacy.items()):
+                raise ValueError("Legacy smoke disagrees with raw correctness evidence")
+        return {**saved, "status": "validated_inherited" if inherited else "exact", "bitwise_equivalent": not inherited,
+                "documented_inherited_differences_checked": inherited,
+                "numerical_evidence_passed": False, "legacy_validation": True}
+    original = bound_original_validation(store)
+    expected_hash = hashlib.sha256((store.directory / "original_validation.json").read_bytes()).hexdigest()
+    if saved.get("original_validation_sha256") != expected_hash:
+        raise ValueError("Original validation content binding changed")
+    binding = saved.get("numerical_evidence_binding") or {}
+    certificate_path, report_root = None, None
+    if binding:
+        if Path(binding["certificate_path"]).is_absolute() or Path(binding["report_root"]).is_absolute():
+            raise ValueError("Numerical evidence bindings must use portable relative paths")
+        report_root = (store.directory / binding["report_root"]).resolve(strict=True)
+        certificate_path = (report_root / binding["certificate_path"]).resolve(strict=True)
+    recalculated = smoke_decision(store.identity, original, certificate_path, report_root, directory=store.directory)
+    recalculated["original_validation_sha256"] = expected_hash
+    if not recalculated["passed"] or recalculated != saved:
+        raise ValueError("Saved smoke correctness or numerical evidence no longer validates")
+    return saved
+
+
+def validate_saved_smoke(directory, identity, cohorts):
+    """Read-only shared validation API for pilot completion and offline analysis."""
+    if identity.get("stage") != "smoke":
+        raise ValueError("Expected a smoke identity")
+    directory = Path(directory)
+    if not (directory / "plan.json").is_file():
+        raise ValueError("Saved smoke has no workload plan")
+    store = RunStore(directory, identity, cohorts)
+    completed_records(store)
+    return revalidate_smoke(store)
+
+
+def finish_cell(store, config_id):
+    summary = summarize(completed_records(store))
+    atomic_json(store.directory / "summary.json", summary)
+    store.status("completed", **summary, hardware_config_id=config_id, updated_at=time.time())
+
+
+def resume_saved_smoke(store, config_id, certificate_path=None, report_root=None):
+    if store.identity["stage"] != "smoke" or not (store.directory / "original_validation.json").exists():
+        return False
+    finish_smoke_validation(store, certificate_path, report_root)
+    finish_cell(store, config_id)
+    return True
+
+
+def selected_numerical_certificate(args, config_id):
+    explicit = getattr(args, "numerical_certificate", None)
+    if explicit is not None:
+        return Path(explicit)
+    directory = getattr(args, "numerical_certificate_dir", None)
+    if directory is not None:
+        path = Path(directory) / config_id / f"batch_{args.batch_size}" / f"{args.method}.json"
+        return path if path.is_file() else None
+    return None
 
 
 def unexplained_greedy_differences(method, serial, greedy_serial, differences):
@@ -302,7 +540,7 @@ def execute(args):
     execution_modules = ["run_cell.py", "engine.py", "core.py", "artifacts.py",
                          "tree_engine.py", "drafter_adapter.py", "medusa_adapter.py", "sam_adapter.py",
                          "eagle3_adapter.py", "msd_adapter.py", "lookahead_adapter.py", "recycling_adapter.py",
-                         "target_forward.py", "runtime.py"]
+                         "target_forward.py", "runtime.py", "numerical_evidence.py"]
     source = {name: hashlib.sha256((Path(__file__).parent / name).read_bytes()).hexdigest()
               for name in execution_modules if (Path(__file__).parent / name).exists()}
     comparable_env = {k: env[k] for k in ["python", "torch", "transformers", "cuda", "hardware", "cpu_threads"]}
@@ -311,6 +549,7 @@ def execute(args):
               "prefill_logits_policy": "last_token_except_recycling",
               "backend_flags": env["backend_flags"], "parameter_dtypes": ["torch.bfloat16"]}
     config_id = digest(common)[:16]
+    numerical_certificate = selected_numerical_certificate(args, config_id)
     batch_root = OUTPUT_ROOT / f"batch_{args.batch_size}" / config_id
     directory = batch_root / args.stage / args.method
     identity = {**common, "method": args.method, "batch_size": args.batch_size,
@@ -320,14 +559,10 @@ def execute(args):
     store = RunStore(directory, identity, [[s["id"] for s in group] for group in groups])
     print(f"CELL_DIRECTORY={directory}", flush=True)
     prior_status = directory / "status.json"
-    if prior_status.exists() and json.loads(prior_status.read_text())["status"] == "completed":
-        existing = store.completed()
-        if len(existing) != len(groups):
-            raise ValueError("Completed run is missing cohorts")
-        print(f"Already complete: {directory}", flush=True)
-        return
     try:
         def prerequisite(stage, batch_size):
+            if stage != "smoke":
+                prerequisite("smoke", batch_size)
             needed_split = "test" if stage == "smoke" and batch_size > 60 else "testmini"
             if needed_split not in dataset_cache:
                 dataset_cache[needed_split] = load_samples(args.dataset_root / needed_split)
@@ -348,6 +583,16 @@ def execute(args):
         if args.stage == "full":
             pilot_size = min(args.batch_size, 2)
             prerequisite("testmini", pilot_size)
+        if prior_status.exists() and json.loads(prior_status.read_text())["status"] == "completed":
+            require_complete(directory, identity, store.cohorts)
+            print(f"Already complete: {directory}", flush=True)
+            return
+        # Re-certify saved evidence before loading a model. Re-running serial
+        # comparisons would change their timing fields and certificate digests.
+        if resume_saved_smoke(store, config_id, numerical_certificate,
+                              getattr(args, "evidence_root", None)):
+            print(f"Validated saved smoke evidence: {directory}", flush=True)
+            return
         other_pids = subprocess.check_output([
             "nvidia-smi", "--query-compute-apps=gpu_uuid,pid", "--format=csv,noheader,nounits"], text=True).strip()
         for line in other_pids.splitlines():
@@ -430,55 +675,12 @@ def execute(args):
             records = [completed[i] for i in range(len(groups))]
             if args.stage == "smoke":
                 serial = [run_cohort(engine, processor, [s], config, args.method) for s in samples]
-                differences = compare_outputs(records, serial)
                 greedy_serial = ([run_cohort(greedy_engine, processor, [s], config, "greedy") for s in samples]
                                  if args.method != "greedy" else serial)
-                greedy_differences = compare_outputs(serial, greedy_serial)
-                unexplained = unexplained_greedy_differences(args.method, serial, greedy_serial, greedy_differences)
-                trace = [entry for record in records for entry in record["trace"]]
-                shared = [entry for entry in trace if entry["phase"] != "prefill" and len(entry["request_ids"]) > 1]
-                spec_shared = [entry for entry in shared if any(r["proposed"] for r in entry["requests"])]
-                image_hashes = {s["id"]: s["image_sha256"] for s in samples}
-                distinct_images = any(len({image_hashes[q] for q in entry["request_ids"]}) > 1 for entry in shared)
-                unequal_prompt_lengths = any(entry["phase"] == "prefill" and len(set(entry["prompt_lengths"])) > 1
-                                             for entry in trace)
-                unequal_acceptance = any(len({r["accepted"] for r in entry["requests"]}) > 1 for entry in spec_shared)
-                early_retirement = False
-                for record in records:
-                    seen_counts = {}
-                    for entry in record["trace"]:
-                        turn = entry["turn_index"]
-                        count = len(entry["request_ids"])
-                        early_retirement |= count < seen_counts.get(turn, count)
-                        seen_counts[turn] = max(count, seen_counts.get(turn, count))
-                # No-draft PLD fallbacks alone are insufficient speculative batching proof.
-                proof = args.batch_size == 1 or (bool(shared) and (args.method == "greedy" or bool(spec_shared)))
-                if args.batch_size == 2:
-                    proof = (proof and distinct_images and unequal_prompt_lengths and early_retirement
-                             and (args.method == "greedy" or unequal_acceptance))
-                projection_checks = [entry["projection_check"] for entry in trace
-                                     if entry["phase"] == "prefill" and entry.get("projection_check") is not None]
-                projection_passed = (bool(projection_checks) and all(c.get("checked") and c.get("passed")
-                                                                   for c in projection_checks))
-                if args.batch_size <= 2 and args.method != "recycling":
-                    proof = proof and projection_passed
-                atomic_json(directory / "validation.json", {"token_differences": differences,
-                            "same_path_method_vs_greedy_differences": greedy_differences,
-                            "unexplained_method_vs_greedy_differences": unexplained,
-                            "shared_decode_forward": bool(shared), "shared_speculative_forward": bool(spec_shared),
-                            "distinct_images": distinct_images,
-                            "unequal_prompt_lengths": unequal_prompt_lengths,
-                            "different_acceptance_lengths_in_shared_forward": unequal_acceptance,
-                            "early_request_retirement_observed": early_retirement,
-                            "prefill_projection_checks": projection_checks,
-                            "prefill_projection_checks_passed": projection_passed if projection_checks else None,
-                            "serial_records": serial, "greedy_serial_records": greedy_serial,
-                            "passed": not differences and not unexplained and proof})
-                if differences or unexplained or not proof:
-                    raise RuntimeError("Smoke failed: inspect validation.json; no automatic promotion")
-            summary = summarize(records)
-            atomic_json(directory / "summary.json", summary)
-            store.status("completed", **summary, hardware_config_id=config_id, updated_at=time.time())
+                preserve_original_validation(store, smoke_validation(identity, records, serial, greedy_serial))
+                finish_smoke_validation(store, numerical_certificate,
+                                         getattr(args, "evidence_root", None))
+            finish_cell(store, config_id)
     except Exception as error:
         category = "observed_oom" if isinstance(error, torch.cuda.OutOfMemoryError) else "validation_or_environment"
         memory = subprocess.run(["nvidia-smi", "-i", env["selected_gpu_uuid"],
@@ -500,6 +702,12 @@ def main():
     parser.add_argument("--stage", choices=["smoke", "testmini", "full"], required=True)
     parser.add_argument("--checkpoint-manifest", type=Path, help="Resolved local checkpoint manifest")
     parser.add_argument("--upstream-root", type=Path, help="Clean checkout of pinned MMSpec source")
+    parser.add_argument("--numerical-certificate", type=Path, default=os.environ.get("VLM_NUMERICAL_CERTIFICATE"),
+                        help="Existing content-bound numerical certificate; never generated by this runner")
+    parser.add_argument("--numerical-certificate-dir", type=Path, default=os.environ.get("VLM_NUMERICAL_CERTIFICATE_DIR"),
+                        help="Look up CONFIG_ID/batch_B/METHOD.json unless an explicit certificate is supplied")
+    parser.add_argument("--evidence-root", type=Path, default=os.environ.get("VLM_EVIDENCE_ROOT"),
+                        help="Root containing all immutable reports referenced by the numerical certificate")
     execute(parser.parse_args())
 
 

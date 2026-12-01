@@ -3,7 +3,7 @@ import csv
 
 import pytest
 
-from artifacts import RunStore, atomic_json, digest
+from artifacts import RunStore, atomic_json, digest, summarize
 from analyze import build_coverage, collect, make_plots, write_csv
 
 
@@ -143,3 +143,57 @@ def test_csv_retains_status_nulls_and_nested_stage_evidence(tmp_path):
     assert json.loads(parsed[0]["stage_gate_evidence"])["full"]["status"] == "unattempted"
     assert make_plots(rows, tmp_path / "plots") == []
     assert not (tmp_path / "plots").exists()
+
+
+def test_analysis_rejects_forged_numerical_pass_and_retains_raw_differences(tmp_path):
+    directory = write_run(tmp_path, "greedy", 1, stage="smoke")
+    differences = [{"question_id": "a", "turn": 0, "first_difference_token": 1}]
+    atomic_json(directory / "validation.json", {"passed": True, "status": "validated_numerical",
+                "shared_decode_forward": True, "token_differences": differences,
+                "numerical_evidence_passed": True, "bitwise_equivalent": False})
+    row = next(row for row in build_coverage(tmp_path) if row["method"] == "greedy" and row["batch_size"] == 2)
+    assert row["status"] == "blocked" and row["validation_status"] == "invalid"
+    assert row["numerical_evidence_passed"] is False and row["token_difference_count"] == 1
+    assert row["stage_gate_evidence"]["smoke"]["validation"]["token_differences"] == differences
+    assert row["tokens_per_second"] is None and row["certificate_sha256"] is None
+
+
+def test_performance_revalidates_certificate_and_surfaces_numerical_scope(tmp_path_factory):
+    from test_pilot import numerical_result_cell
+    tmp_path = tmp_path_factory.mktemp("an")
+    store, original, certificate = numerical_result_cell(tmp_path)
+    root = tmp_path / "results"
+    for stage, count in (("testmini", 60), ("full", 600)):
+        identity = {**store.identity, "stage": stage,
+                    "dataset_sha256": "f" * 64 if stage == "full" else store.identity["dataset_sha256"]}
+        groups = [[f"{stage}-{index}", f"{stage}-{index + 1}"] for index in range(0, count, 2)]
+        destination = RunStore(root / "batch_2" / "configuration" / stage / "vispec", identity, groups)
+        records = []
+        for index, group in enumerate(groups):
+            record = {"identity_hash": digest(identity), "elapsed_s": 1.0,
+                      "active_requests_per_decode_forward": {"2": 1}, "questions": [
+                        {"question_id": key, "expected_turns": 1, "turns": [
+                            {"request_id": key, "turn_index": 0, "token_ids": [11, 99], "new_tokens": 2,
+                             "finish_reason": "eos", "text": "fixture", "accepted_draft_tokens": None,
+                             "verification_rounds": None}]} for key in group]}
+            destination.save(index, record)
+            records.append(record)
+        summary = summarize(records)
+        atomic_json(destination.directory / "summary.json", summary)
+        destination.status("completed", **summary)
+    row = collect(root)[0]
+    assert row["validation_status"] == "validated_numerical" and row["validation_scope"] == "smoke"
+    assert row["bitwise_equivalent"] is False and row["numerical_evidence_passed"] is True
+    assert row["token_difference_count"] == len(original["token_differences"]) == 1
+    assert len(row["certificate_sha256"]) == 64 and row["tokens_per_second"] == 4
+    coverage = next(row for row in build_coverage(root) if row["method"] == "vispec" and row["batch_size"] == 2)
+    assert coverage["status"] == "completed" and coverage["certificate_sha256"] == row["certificate_sha256"]
+    # Even a JSON-preserving byte change must invalidate the bound certificate
+    # on a later analysis invocation, rather than trusting saved passed flags.
+    certificate.write_bytes(certificate.read_bytes() + b" ")
+    with pytest.raises(ValueError, match="revalidated"):
+        collect(root)
+    failed = next(row for row in build_coverage(root) if row["method"] == "vispec" and row["batch_size"] == 2)
+    assert failed["status"] == "blocked" and failed["numerical_evidence_passed"] is False
+    assert failed["token_difference_count"] == 1 and failed["tokens_per_second"] is None
+    assert failed["stage_gate_evidence"]["smoke"]["validation"]["token_differences"] == original["token_differences"]

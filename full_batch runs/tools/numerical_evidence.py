@@ -1,0 +1,531 @@
+"""Read-only, content-bound numerical validation for the initial B1/B2 methods.
+
+Certificate schema 1 (``fp32_full_smoke_v1``) contains method, batch_sizes,
+production_identity_sha256, original_validation_sha256, production_plan and
+production_records references, fp32_smoke, two bf16_oracles and two matching
+fp32_oracles references.
+References are {path: <relative to report_root>, sha256: <file-byte digest>}.
+Nested diagnostic references are relative to their report directory. All paths
+must resolve inside report_root. This is integrity/provenance checking, not a
+digital signature or a claim that arbitrary JSON cannot be fabricated.
+
+No statuses, reports, token differences, or runtime settings are modified. A
+certificate authorizes only its exact production identity/validation payload.
+It does not establish bitwise equivalence or certify unseen batch sizes.
+"""
+import hashlib
+import json
+import math
+from pathlib import Path
+import re
+
+
+POLICY = "fp32_full_smoke_v1"
+UPSTREAM = "290486861eabd746075ca776adb66175636c1fc0"
+SUPPORTED = {"greedy", "vispec", "eagle"}
+COMMON = {"run_cell.py", "core.py", "artifacts.py", "target_forward.py", "engine.py", "runtime.py"}
+LEGACY_FIELDS = (
+    "token_differences", "same_path_method_vs_greedy_differences",
+    "unexplained_method_vs_greedy_differences", "shared_decode_forward",
+    "shared_speculative_forward", "distinct_images", "unequal_prompt_lengths",
+    "different_acceptance_lengths_in_shared_forward", "early_request_retirement_observed",
+    "prefill_projection_checks", "prefill_projection_checks_passed", "serial_records",
+    "greedy_serial_records", "passed",
+)
+ORACLE_PAIRS = {frozenset(("mmspec_401", "mmspec_236")),
+                frozenset(("mmspec_459", "mmspec_565"))}
+
+
+def _require(condition, message):
+    if not condition:
+        raise ValueError(message)
+
+
+def _digest(value):
+    return hashlib.sha256(json.dumps(value, sort_keys=True, separators=(",", ":"),
+                                     allow_nan=False).encode()).hexdigest()
+
+
+def legacy_validation(validation):
+    """Exclude later certificate fields to avoid self-referential digests."""
+    _require(all(key in validation for key in LEGACY_FIELDS), "Incomplete original validation payload")
+    return {key: validation[key] for key in LEGACY_FIELDS}
+
+
+def execution_dependencies(method):
+    _require(method in SUPPORTED, f"Numerical exception unsupported for {method}")
+    return COMMON | ({"tree_engine.py", "drafter_adapter.py"} if method != "greedy" else set())
+
+
+def _json(path):
+    def unique(pairs):
+        result = {}
+        for key, value in pairs:
+            _require(key not in result, f"Duplicate JSON key: {key}")
+            result[key] = value
+        return result
+    return json.loads(path.read_text(encoding="utf-8"), object_pairs_hook=unique,
+                      parse_constant=lambda value: (_ for _ in ()).throw(ValueError(f"Nonfinite JSON {value}")))
+
+
+def _path(path, root, base=None):
+    candidate = Path(path)
+    _require(not candidate.is_absolute() and ".." not in candidate.parts, "Evidence path must be relative and confined")
+    resolved = ((base or root) / candidate).resolve()
+    _require(resolved.is_relative_to(root) and resolved.is_file(), "Evidence file missing or outside report root")
+    return resolved
+
+
+def _load(reference, root, base=None):
+    _require(isinstance(reference, dict) and re.fullmatch(r"[a-f0-9]{64}", reference.get("sha256", "")),
+             "Evidence reference lacks SHA256")
+    path = _path(reference["path"], root, base)
+    _require(hashlib.sha256(path.read_bytes()).hexdigest() == reference["sha256"], f"Evidence hash mismatch: {path.name}")
+    return _json(path), path
+
+
+def _reference(path, root):
+    path = Path(path).resolve()
+    _require(path.is_relative_to(root) and path.is_file(), "Evidence file missing or outside report root")
+    return {"path": path.relative_to(root).as_posix(), "sha256": hashlib.sha256(path.read_bytes()).hexdigest()}
+
+
+def _pin(value):
+    _require(isinstance(value, dict) and isinstance(value.get("repo_id"), str)
+             and re.fullmatch(r"[a-f0-9]{40}", value.get("revision", "")), "Invalid pinned checkpoint")
+    return {key: value[key] for key in ("repo_id", "revision")}
+
+
+def _processor(identity):
+    config = identity["config"]
+    return {"padding_side": "left", "use_fast": True,
+            "min_pixels": config["min_pixels"], "max_pixels": config["max_pixels"]}
+
+
+def _provenance(report, identity, method, dtype):
+    _require(report.get("status") == "completed" and report.get("diagnostic_only") is True,
+             "Independent diagnostic is not completed")
+    _require(report.get("dtype") == dtype, "Diagnostic dtype mismatch")
+    actual = report.get("target_parameter_dtypes", report.get("actual_parameter_dtypes"))
+    _require(actual == [f"torch.{dtype}"], "Actual target parameter dtype missing or mismatched")
+    target = {"repo_id": identity["config"]["target_model"], "revision": identity["model_revision"]}
+    _require(_pin(report["target"]) == _pin(target), "Target checkpoint mismatch")
+    _require(report.get("config") == identity["config"], "Diagnostic experiment/processor config mismatch")
+    _require(report.get("processor_config") == _processor(identity), "Processor settings mismatch")
+    _require(report.get("dataset_sha256") == identity["dataset_sha256"], "Dataset fingerprint mismatch")
+    _require(report.get("attention_implementation") == identity["attention"] == "sdpa",
+             "Attention implementation mismatch")
+    _require(report.get("repetition_penalty") == 1.0 and identity["config"]["temperature"] == 0,
+             "Decoding settings mismatch")
+    for key in ("python", "torch", "transformers", "cuda", "hardware", "cpu_threads"):
+        _require(report.get("environment", {}).get(key) == identity["environment"].get(key)
+                 and key in identity["environment"], f"Runtime/hardware mismatch: {key}")
+    _require(identity["config"]["upstream_commit"] == UPSTREAM, "Production upstream revision mismatch")
+    if method != "greedy":
+        _require(report.get("upstream", {}).get("commit") == UPSTREAM
+                 and report["upstream"].get("method_source_clean") is True, "Upstream source not pinned and clean")
+    for name in execution_dependencies(method):
+        expected = identity["source"].get(name)
+        _require(isinstance(expected, str) and re.fullmatch(r"[a-f0-9]{64}", expected)
+                 and report.get("source_sha256", {}).get(name) == expected, f"Execution source mismatch: {name}")
+    effective = report.get("backend_flags", {}).get("effective", {})
+    production = identity["backend_flags"]
+    _require(set(effective) == set(production), "Backend flags missing or unmatched")
+    for key, value in production.items():
+        expected = False if dtype == "float32" and key in {"cuda_matmul.allow_tf32", "cudnn.allow_tf32"} else value
+        _require(effective[key] == expected, f"Backend flag mismatch: {key}")
+    if dtype == "float32":
+        _require(effective.get("cuda_matmul.allow_tf32") is False and effective.get("cudnn.allow_tf32") is False,
+                 "FP32 witness must disable both TF32 settings")
+
+
+def _records(records, cohorts, turns, maximum, identity_hash=None):
+    _require(len(records) == len(cohorts), "Missing or extra cohort records")
+    rows = []
+    for record, cohort in zip(records, cohorts):
+        _require([row["question_id"] for row in record["questions"]] == cohort, "Cohort question order mismatch")
+        if identity_hash:
+            _require(record.get("identity_hash") == identity_hash, "Raw record identity mismatch")
+        _require(isinstance(record.get("elapsed_s"), (int, float)) and math.isfinite(record["elapsed_s"])
+                 and record["elapsed_s"] > 0, "Invalid recorded workload duration")
+        for row in record["questions"]:
+            key = row["question_id"]
+            _require(row.get("expected_turns") == turns[key] and len(row["turns"]) == turns[key], "Incomplete turn accounting")
+            for index, turn in enumerate(row["turns"]):
+                _require(type(turn.get("turn_index")) is int and turn["turn_index"] == index
+                         and turn.get("request_id") == key, "Turn identity/order mismatch")
+                tokens = turn["token_ids"]
+                _require(isinstance(tokens, list) and 0 < len(tokens) <= maximum
+                         and all(type(token) is int and token >= 0 for token in tokens)
+                         and turn.get("new_tokens") == len(tokens), "Invalid token accounting")
+                _require(turn.get("finish_reason") in {"eos", "length"}, "Unexplained finish reason")
+                _require(turn["finish_reason"] != "length" or len(tokens) == maximum, "Truncated output before configured limit")
+            rows.append(row)
+    _require(len(rows) == len(turns) and {row["question_id"] for row in rows} == set(turns), "Question accounting mismatch")
+    return rows
+
+
+def _differences(left, right):
+    a = {row["question_id"]: row for record in left for row in record["questions"]}
+    b = {row["question_id"]: row for record in right for row in record["questions"]}
+    _require(a.keys() == b.keys(), "Comparison question sets differ")
+    result = []
+    for key in a:
+        _require(len(a[key]["turns"]) == len(b[key]["turns"]), "Comparison turn counts differ")
+        for index, (x, y) in enumerate(zip(a[key]["turns"], b[key]["turns"])):
+            left_ids, right_ids = x["token_ids"], y["token_ids"]
+            if left_ids != right_ids or x["finish_reason"] != y["finish_reason"]:
+                first = next((i for i, (u, v) in enumerate(zip(left_ids, right_ids)) if u != v), min(len(left_ids), len(right_ids)))
+                result.append({"question_id": key, "turn": index, "first_difference_token": first,
+                               "batch_length": len(left_ids), "serial_length": len(right_ids),
+                               "batch_window": left_ids[max(0, first - 3):first + 4],
+                               "serial_window": right_ids[max(0, first - 3):first + 4]})
+    return result
+
+
+def _terminal_rows(rows, stop_ids, maximum):
+    _require(isinstance(stop_ids, list) and stop_ids and len(stop_ids) == len(set(stop_ids))
+             and all(type(token) is int and token >= 0 for token in stop_ids), "Missing or invalid EOS IDs")
+    for row in rows:
+        tokens = row["token_ids"]
+        _require(tokens and len(tokens) <= maximum and not any(token in stop_ids for token in tokens[:-1]),
+                 "Output continued after EOS or exceeded its cap")
+        _require((row["finish_reason"] == "eos" and tokens[-1] in stop_ids)
+                 or (row["finish_reason"] == "length" and len(tokens) == maximum and tokens[-1] not in stop_ids),
+                 "Terminal accounting disagrees with output tokens")
+
+
+def _normal_structure(validation, method, batch_size):
+    _require(validation.get("prefill_projection_checks_passed") is True, "Projection structural gate failed")
+    checks = validation.get("prefill_projection_checks", [])
+    _require(checks and all(c.get("checked") is True and c.get("passed") is True for c in checks), "Missing projection evidence")
+    if batch_size == 2:
+        required = ["shared_decode_forward", "distinct_images", "unequal_prompt_lengths", "early_request_retirement_observed"]
+        if method != "greedy":
+            required += ["shared_speculative_forward", "different_acceptance_lengths_in_shared_forward"]
+        _require(all(validation.get(key) is True for key in required), "Normal structural gate failed")
+
+
+def _observed_structure(records, method, batch_size):
+    trace = [entry for record in records for entry in record["trace"]]
+    image_hashes = {row["question_id"]: row["image_sha256"] for record in records for row in record["questions"]}
+    shared, speculative, retirement = [], [], False
+    for record in records:
+        row_ids = {row["question_id"] for row in record["questions"]}
+        counts = {}
+        for entry in record["trace"]:
+            ids = entry["request_ids"]
+            _require(ids and len(ids) == len(set(ids)) and set(ids) <= row_ids, "Trace request ownership mismatch")
+            count, turn = len(ids), entry["turn_index"]
+            retirement |= count < counts.get(turn, count)
+            counts[turn] = max(count, counts.get(turn, count))
+            if entry["phase"] != "prefill":
+                _require(entry.get("active_sequence_count") == count and entry["input_shape"][0] == count,
+                         "Trace active batch does not match target tensor")
+                _require([r["request_id"] for r in entry["requests"]] == ids, "Trace detail request order mismatch")
+                if count > 1:
+                    shared.append(entry)
+                    if any(row["proposed"] for row in entry["requests"]):
+                        speculative.append(entry)
+    checks = [entry["projection_check"] for entry in trace if entry["phase"] == "prefill" and entry.get("projection_check") is not None]
+    flags = {"shared_decode_forward": bool(shared), "shared_speculative_forward": bool(speculative),
+             "distinct_images": any(len({image_hashes[key] for key in entry["request_ids"]}) > 1 for entry in shared),
+             "unequal_prompt_lengths": any(entry["phase"] == "prefill" and len(set(entry["prompt_lengths"])) > 1 for entry in trace),
+             "different_acceptance_lengths_in_shared_forward": any(len({row["accepted"] for row in entry["requests"]}) > 1 for entry in speculative),
+             "early_request_retirement_observed": retirement, "prefill_projection_checks": checks,
+             "prefill_projection_checks_passed": bool(checks) and all(c.get("checked") is True and c.get("passed") is True for c in checks)}
+    _normal_structure(flags, method, batch_size)
+    return flags
+
+
+def _diagnostic_run(run, report, report_path, root, expected_cohorts, turns, identity, method, checkpoint):
+    _require(run.get("status") == "completed", "Diagnostic run incomplete")
+    for prefix in ("expected", "completed"):
+        _require(run.get(f"{prefix}_questions") == 6 and run.get(f"{prefix}_turns") == 9,
+                 "Diagnostic run lacks full six-question/nine-turn coverage")
+    plan, _ = _load(run["plan"], root, report_path.parent)
+    _require(plan.get("cohorts") == expected_cohorts, "Diagnostic cohort plan mismatch")
+    planned = plan["identity"]
+    expected = {"diagnostic_only": True, "diagnostic_mode": "smoke_cohorts", "method": method,
+                "batch_size": max(map(len, expected_cohorts)), "config": identity["config"], "dtype": "float32",
+                "target": {"repo_id": identity["config"]["target_model"], "revision": identity["model_revision"]},
+                "drafter_checkpoint": checkpoint, "upstream_commit": UPSTREAM,
+                "dataset_sha256": identity["dataset_sha256"], "processor_config": _processor(identity),
+                "expected_turns_by_question": turns}
+    for key, value in expected.items():
+        _require(planned.get(key) == value, f"Diagnostic planned identity mismatch: {key}")
+    for key, value in (("environment", report["environment"]), ("source_sha256", report["source_sha256"]),
+                       ("backend_flags", report["backend_flags"]["effective"])):
+        _require(planned.get(key) == value, f"Diagnostic plan/report provenance mismatch: {key}")
+    references = run["records"]
+    _require([ref.get("index") for ref in references] == list(range(len(expected_cohorts))), "Diagnostic record indices missing or duplicated")
+    records = [_load(ref, root, report_path.parent)[0] for ref in references]
+    _records(records, expected_cohorts, turns, 1024, _digest(planned))
+    _terminal_rows([turn for record in records for row in record["questions"] for turn in row["turns"]],
+                   report["stop_ids"], 1024)
+    for ref, record in zip(references, records):
+        _require(ref.get("question_ids") == [row["question_id"] for row in record["questions"]]
+                 and ref.get("completed_questions") == len(record["questions"])
+                 and ref.get("completed_turns") == sum(len(row["turns"]) for row in record["questions"]),
+                 "Diagnostic record reference accounting mismatch")
+    _observed_structure(records, method, max(map(len, expected_cohorts)))
+    return records
+
+
+def _fp32(report, path, root, identity, turns, cohort2):
+    method = identity["method"]
+    _provenance(report, identity, method, "float32")
+    _require(report.get("mode") == "smoke_cohorts" and report.get("max_new_tokens") == 1024,
+             "FP32 evidence must be full-length original smoke, not a short diagnostic")
+    expected_work = {"batch_size": 2, "cohorts": cohort2, "expected_questions": 6,
+                     "expected_turns": 9, "expected_turns_by_question": turns}
+    _require(all(report.get("smoke_workload", {}).get(key) == value for key, value in expected_work.items()),
+             "FP32 smoke workload differs")
+    single = [[key] for cohort in cohort2 for key in cohort]
+    _require(report.get("question_ids") == [key for cohort in cohort2 for key in cohort], "FP32 question order mismatch")
+    greedy_b = _diagnostic_run(report["runs"]["greedy_batch"], report, path, root, cohort2, turns, identity, "greedy", None)
+    greedy_s = _diagnostic_run(report["runs"]["greedy_serial"], report, path, root, single, turns, identity, "greedy", None)
+    _require(not _differences(greedy_b, greedy_s) and report.get("greedy_batch_vs_serial") == [], "FP32 greedy output differs")
+    if method == "greedy":
+        return
+    item = report["methods"][method]
+    _require(item.get("status") == "completed", "FP32 requested method incomplete")
+    checkpoint = _pin(identity["drafter_checkpoint"])
+    _require(_pin(item["checkpoint"]) == checkpoint, "Drafter checkpoint mismatch")
+    _require(item.get("drafter_parameter_dtypes") == ["torch.float32"], "FP32 drafter parameters have mixed/wrong dtype")
+    batched = _diagnostic_run(item["runs"]["batch"], report, path, root, cohort2, turns, identity, method, checkpoint)
+    serial = _diagnostic_run(item["runs"]["serial"], report, path, root, single, turns, identity, method, checkpoint)
+    for name, left, right in (("batch_vs_own_serial", batched, serial), ("batch_vs_greedy_batch", batched, greedy_b),
+                              ("own_serial_vs_greedy_serial", serial, greedy_s)):
+        _require(not _differences(left, right) and item["comparisons"].get(name) == [], f"FP32 method equality failed: {name}")
+
+
+def _request_map(run, expected):
+    rows = run["requests"]
+    _require(len(rows) == len(expected) and [row["request_id"] for row in rows] == expected, "Oracle request accounting mismatch")
+    result = {}
+    for row in rows:
+        tokens = row["token_ids"]
+        _require(tokens and row.get("new_tokens") == len(tokens) and row.get("finish_reason") in {"eos", "length"},
+                 "Oracle output unfinished or miscounted")
+        result[row["request_id"]] = (tokens, row["finish_reason"])
+    return result
+
+
+def _same_geometry(left, right):
+    # A row permutation changes physical numerical layout even at the same shape.
+    return (left.get("request_ids") == right.get("request_ids") and
+            all(key in left and key in right and left[key] == right[key]
+                for key in ("input_shape", "attention_shape", "position_shape")))
+
+
+def _isolation(comparison):
+    count = 0
+    geometry_changed = False
+    steps = comparison.get("steps", [])
+    _require([row.get("step") for row in steps] == list(range(len(steps))), "Isolation steps incomplete")
+    for row in steps:
+        geometry = row.get("forward_geometry", {})
+        same = _same_geometry(geometry.get("left", {}), geometry.get("right", {}))
+        if not same:
+            geometry_changed = True
+            continue
+        if row.get("identical_emitted_prefix") is not True:
+            _require(geometry_changed, "Request changed before any geometry change")
+            continue
+        _require(row.get("logit_delta", {}).get("equal") is True, "Request-isolation logits changed at identical prefix/geometry")
+        count += 1
+    _require(count >= 2, "Insufficient same-geometry isolation evidence")
+    return count
+
+
+def _comparison_evidence(comparison, left, right, *, exact=False):
+    """Check saved comparisons against raw output, retaining numerical deltas."""
+    first = next((index for index, (a, b) in enumerate(zip(left, right)) if a != b),
+                 None if len(left) == len(right) else min(len(left), len(right)))
+    _require(comparison.get("left_tokens") == left and comparison.get("right_tokens") == right
+             and comparison.get("exact_tokens") is (first is None)
+             and comparison.get("first_difference_token") == first, "Oracle comparison disagrees with raw tokens")
+    _require(not exact or first is None, "FP32 isolation/row-swap tokens differ")
+    steps = comparison.get("steps", [])
+    _require([row.get("step") for row in steps] == list(range(min(len(left), len(right)))),
+             "Oracle per-prefix logit evidence incomplete")
+    maxima, rms = [], []
+    for row in steps:
+        step = row["step"]
+        same_prefix = left[:step] == right[:step]
+        _require(row.get("identical_emitted_prefix") is same_prefix, "Oracle prefix flag disagrees with raw tokens")
+        delta = row.get("logit_delta", {})
+        _require(delta.get("nonfinite_mismatches") == 0, "Nonfinite oracle logit evidence")
+        for field in ("max_abs_delta", "rms_delta"):
+            value = delta.get(field)
+            _require(type(value) in (int, float) and math.isfinite(value) and value >= 0,
+                     "Missing/nonfinite oracle logit delta")
+        if same_prefix:
+            maxima.append(delta["max_abs_delta"])
+            rms.append(delta["rms_delta"])
+    _require(maxima, "Oracle lacks identical-prefix logits")
+    return {"exact_tokens": first is None, "first_difference_token": first,
+            "same_prefix_steps": len(maxima), "max_same_prefix_logit_delta": max(maxima),
+            "max_same_prefix_rms_delta": max(rms)}
+
+
+def _oracle(report, identity, stop_ids, dtype):
+    _provenance(report, identity, "greedy", dtype)
+    ids = report["question_ids"]
+    _require(frozenset(ids) in ORACLE_PAIRS and len(ids) == 2 and report.get("turn_index") == 0,
+             "Unexpected independent oracle workload")
+    _require(report.get("max_new_tokens", 0) >= 224 and report.get("isolation_check") is True,
+             "Oracle is short or lacks isolation checks")
+    alignment = report["processor_alignment"]
+    _require([row["request_id"] for row in alignment] == ids and all(
+        row.get(key, {}).get("equal") is True for row in alignment
+        for key in ("input_ids", "position_ids", "pixel_values", "image_grid_thw")), "Oracle preprocessing is not aligned")
+    runs = report["runs"]
+    baseline = _request_map(runs["engine_batch"], ids)
+    for layout in ("batch", "serial"):
+        a, b = runs[f"engine_{layout}"], runs[f"hf_{layout}"]
+        if layout == "batch":
+            _require(_request_map(a, ids) == _request_map(b, ids), "Independent HF batch parity failed")
+            _terminal_rows(a["requests"] + b["requests"], stop_ids, report["max_new_tokens"])
+        else:
+            _require(len(a) == len(b) == 2, "Oracle singleton runs missing")
+            for key, left, right in zip(ids, a, b):
+                _require(_request_map(left, [key]) == _request_map(right, [key]), "Independent HF singleton parity failed")
+                _terminal_rows(left["requests"] + right["requests"], stop_ids, report["max_new_tokens"])
+    if dtype == "float32":
+        serial = {key: _request_map(run, [key])[key] for key, run in zip(ids, runs["engine_serial"])}
+        _require(baseline == serial, "FP32 batch/serial token parity failed")
+    counts = [len(row["request_ids"]) for row in runs["engine_batch"]["trace"]]
+    _require(2 in counts and any(n == 1 and 2 in counts[:i] for i, n in enumerate(counts)), "Oracle never exercised retirement")
+    isolation = report["isolation"]
+    change = isolation["pixel_perturbation"]
+    _require(all(change.get(key, {}).get("equal") is True for key in
+                 ("first_image_unchanged", "input_ids_unchanged", "attention_mask_unchanged"))
+             and change.get("second_image_change", {}).get("equal") is False, "Oracle perturbation did not isolate request two")
+    perturbed = _request_map(isolation["perturbed_run"], ids)
+    swapped = _request_map(isolation["swapped_run"], list(reversed(ids)))
+    _terminal_rows(isolation["perturbed_run"]["requests"] + isolation["swapped_run"]["requests"],
+                   stop_ids, report["max_new_tokens"])
+    swapped_alignment = isolation["swapped_processor_alignment"]
+    _require([row["request_id"] for row in swapped_alignment] == list(reversed(ids)) and all(
+        row.get(key, {}).get("equal") is True for row in swapped_alignment
+        for key in ("input_ids", "position_ids", "pixel_values", "image_grid_thw")),
+        "Oracle swapped preprocessing is not aligned")
+    companion = _comparison_evidence(isolation["unchanged_first_request"], baseline[ids[0]][0], perturbed[ids[0]][0],
+                                     exact=dtype == "float32")
+    if dtype == "float32":
+        _require(baseline[ids[0]] == perturbed[ids[0]], "FP32 unchanged-companion termination differs")
+    count = _isolation(isolation["unchanged_first_request"])
+    _require(set(isolation["row_swap"]) == set(ids), "Oracle row-swap coverage missing")
+    swap_evidence = {}
+    for key, comparison in isolation["row_swap"].items():
+        swap_evidence[key] = _comparison_evidence(comparison, baseline[key][0], swapped[key][0], exact=dtype == "float32")
+        if dtype == "float32":
+            _require(baseline[key] == swapped[key], "FP32 row-swap termination differs")
+    # BF16 permutations are explicitly measured; only ordered same-row companion
+    # comparisons above assert bitwise logits. FP32 paired witnesses independently
+    # establish token stability under row swaps; no general logit tolerance exists.
+    return frozenset(ids), {"dtype": dtype, "question_ids": ids, "max_new_tokens": report["max_new_tokens"],
+                           "input_shapes": report["input_shapes"], "same_geometry_steps": count,
+                           "unchanged_companion": companion, "row_swap": swap_evidence}
+
+
+def _verify(identity, validation, certificate, root):
+    method, batch = identity["method"], identity["batch_size"]
+    execution_dependencies(method)
+    _require(type(batch) is int and batch in (1, 2) and identity.get("stage") == "smoke", "Evidence only covers B1/B2 smoke")
+    _require(identity["config"]["dtype"] == "bfloat16" and identity["config"]["max_new_tokens"] == 1024,
+             "Production workload must retain BF16 and 1024-token cap")
+    _require(identity.get("parameter_dtypes") == ["torch.bfloat16"], "Actual production parameter dtype missing/mismatched")
+    _require(isinstance(identity.get("backend_flags"), dict) and identity["backend_flags"], "Production backend flags missing")
+    _require(certificate.get("schema_version") == 1 and certificate.get("policy") == POLICY, "Unknown certificate schema/policy")
+    _require(certificate.get("method") == method and certificate.get("batch_sizes") == [batch], "Certificate method/batch scope mismatch")
+    _require(certificate.get("production_identity_sha256") == _digest(identity), "Production identity binding mismatch")
+    _require(certificate.get("original_validation_sha256") == _digest(legacy_validation(validation)), "Original validation binding mismatch")
+    _normal_structure(validation, method, batch)
+    plan, _ = _load(certificate["production_plan"], root)
+    _require(plan.get("identity") == identity, "Production plan identity mismatch")
+    cohorts = plan["cohorts"]
+    if "identity_hash" in validation:
+        _require(validation["identity_hash"] == _digest(identity), "Original validation identity binding mismatch")
+    if "cohort_hashes" in validation:
+        bound = validation["cohort_hashes"]
+        names = [f"cohort_{index:04d}.json" for index in range(len(cohorts))]
+        references = certificate["production_records"]
+        _require(isinstance(bound, dict) and set(bound) == set(names) and len(references) == len(names)
+                 and all(bound[name] == reference.get("sha256") for name, reference in zip(names, references)),
+                 "Certificate production records differ from original cohort byte bindings")
+    ids = [key for cohort in cohorts for key in cohort]
+    _require(len(ids) == 6 and len(set(ids)) == 6 and all(len(cohort) == batch for cohort in cohorts), "Production smoke plan incomplete")
+    serial, greedy_serial = validation["serial_records"], validation["greedy_serial_records"]
+    turns = {row["question_id"]: row["expected_turns"] for record in serial for row in record["questions"]}
+    _require(set(turns) == set(ids) and all(type(n) is int and n > 0 for n in turns.values()) and sum(turns.values()) == 9,
+             "Production smoke must include all six questions and nine turns")
+    single, cohort2 = [[key] for key in ids], [ids[i:i + 2] for i in range(0, len(ids), 2)]
+    _records(serial, single, turns, 1024)
+    _records(greedy_serial, single, turns, 1024)
+    records = [_load(ref, root)[0] for ref in certificate["production_records"]]
+    _records(records, cohorts, turns, 1024, _digest(identity))
+    observed = _observed_structure(records, method, batch)
+    _require(all(validation[key] == value for key, value in observed.items()), "Saved structural gates disagree with raw trace")
+    differences, greedy_differences = _differences(records, serial), _differences(serial, greedy_serial)
+    _require(differences == validation["token_differences"] and greedy_differences == validation["same_path_method_vs_greedy_differences"]
+             and greedy_differences == validation["unexplained_method_vs_greedy_differences"], "Saved BF16 output differences do not match raw records")
+    fp32, fp32_path = _load(certificate["fp32_smoke"], root)
+    _fp32(fp32, fp32_path, root, identity, turns, cohort2)
+    _terminal_rows([turn for record in records + serial + greedy_serial for row in record["questions"] for turn in row["turns"]],
+                   fp32["stop_ids"], 1024)
+    all_evidence = {}
+    for dtype, key in (("bfloat16", "bf16_oracles"), ("float32", "fp32_oracles")):
+        oracles = certificate[key]
+        label = "BF16" if dtype == "bfloat16" else "FP32"
+        _require(len(oracles) == 2, f"Two independent {label} oracle reports are required")
+        evidence = {}
+        for reference in oracles:
+            pair, details = _oracle(_load(reference, root)[0], identity, fp32["stop_ids"], dtype)
+            _require(pair not in evidence, "Duplicate oracle pair")
+            evidence[pair] = details
+        _require(set(evidence) == ORACLE_PAIRS, f"Independent {label} oracle coverage incomplete")
+        all_evidence[dtype] = evidence
+    for pair in ORACLE_PAIRS:
+        low, high = all_evidence["bfloat16"][pair], all_evidence["float32"][pair]
+        _require(all(low[key] == high[key] for key in ("question_ids", "max_new_tokens", "input_shapes")),
+                 "BF16/FP32 oracle workload/layout mismatch")
+    return {"passed": True, "classification": "validated_numerical", "policy": POLICY,
+            "bitwise_equivalent": not differences and not greedy_differences,
+            "token_difference_count": len(differences), "method_vs_greedy_difference_count": len(greedy_differences),
+            "certificate_sha256": _digest(certificate), "fp32_report_sha256": certificate["fp32_smoke"]["sha256"],
+            "bf16_oracle_sha256": [ref["sha256"] for ref in certificate["bf16_oracles"]],
+            "fp32_oracle_sha256": [ref["sha256"] for ref in certificate["fp32_oracles"]],
+            "oracle_diagnostics": {dtype: list(evidence.values()) for dtype, evidence in all_evidence.items()},
+            "isolation_same_geometry_steps": [row["same_geometry_steps"] for row in all_evidence["bfloat16"].values()],
+            "reasons": []}
+
+
+def verify_numerical_evidence(identity, original_validation, certificate_path, report_root):
+    """Return fail-closed details; never mutate a run, report, or supplied mapping."""
+    try:
+        root = Path(report_root).resolve()
+        certificate = certificate_path if isinstance(certificate_path, dict) else _json(Path(certificate_path))
+        return _verify(identity, original_validation, certificate, root)
+    except (ValueError, KeyError, TypeError, IndexError, AttributeError, OSError) as error:
+        return {"passed": False, "classification": "unvalidated", "policy": POLICY,
+                "reasons": [f"{type(error).__name__}: {error}"]}
+
+
+def build_certificate(identity, original_validation, report_root, *, production_plan,
+                      production_records, fp32_smoke, bf16_oracles, fp32_oracles):
+    """Build deterministic references only after validating all existing evidence."""
+    root = Path(report_root).resolve()
+    certificate = {"schema_version": 1, "policy": POLICY, "method": identity["method"],
+                   "batch_sizes": [identity["batch_size"]], "production_identity_sha256": _digest(identity),
+                   "original_validation_sha256": _digest(legacy_validation(original_validation)),
+                   "production_plan": _reference(production_plan, root),
+                   "production_records": [_reference(path, root) for path in production_records],
+                   "fp32_smoke": _reference(fp32_smoke, root),
+                   "bf16_oracles": [_reference(path, root) for path in bf16_oracles],
+                   "fp32_oracles": [_reference(path, root) for path in fp32_oracles]}
+    result = verify_numerical_evidence(identity, original_validation, certificate, root)
+    _require(result["passed"], "; ".join(result["reasons"]))
+    return certificate

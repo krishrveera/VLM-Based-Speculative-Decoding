@@ -172,3 +172,42 @@ def test_zero_preflight_exit_without_new_proof_blocks_inference(campaign, monkey
     calls = fake_children(campaign, monkeypatch, no_results=[("gpu_preflight", "all", "preflight")])
     assert campaign.run() == 1
     assert len(calls) == 2 and campaign.ledger["status"] == "incomplete"
+
+
+def numerical_result_cell(root):
+    """Fabricated content-bound evidence for consumer tests, never GPU evidence."""
+    from test_runner_numerical import numerical_cell
+    from run_cell import resume_saved_smoke
+    original_store, original, certificate = numerical_cell(root / "evidence")
+    directory = root / "results" / "batch_2" / "configuration" / "smoke" / "vispec"
+    store = RunStore(directory, original_store.identity, original_store.cohorts)
+    for path in [*original_store.directory.glob("cohort_*.json"), original_store.directory / "original_validation.json"]:
+        (directory / path.name).write_bytes(path.read_bytes())
+    assert resume_saved_smoke(store, "configuration", certificate, root / "evidence")
+    return store, original, certificate
+
+
+def test_pilot_revalidates_numerical_evidence_and_preserves_differences(tmp_path):
+    store, original, _ = numerical_result_cell(tmp_path)
+    identity = store.identity
+    summary = verified_cell(store.directory, tmp_path / "results", "vispec", "smoke", 2,
+                            identity["model_revision"], identity["config"])
+    assert summary["completed_questions"] == 6 and summary["completed_turns"] == 9
+    path = store.directory / "validation.json"
+    validation = json.loads(path.read_text())
+    assert validation["token_differences"] == original["token_differences"]
+    assert validation["numerical_evidence_passed"] and not validation["bitwise_equivalent"]
+    validation["numerical_evidence_binding"]["paths_sha256"] = "f" * 64
+    atomic_json(path, validation)
+    with pytest.raises(ValueError, match="no longer validates"):
+        verified_cell(store.directory, tmp_path / "results", "vispec", "smoke", 2,
+                      identity["model_revision"], identity["config"])
+
+
+def test_pilot_rejects_forged_numerical_pass_without_bound_evidence(campaign):
+    directory = result_cell(campaign, "greedy", "smoke")
+    atomic_json(directory / "validation.json", {"passed": True, "status": "validated_numerical",
+                "shared_decode_forward": True, "token_differences": [{"question_id": "q0", "turn": 0}],
+                "numerical_evidence_passed": True, "bitwise_equivalent": False})
+    with pytest.raises(ValueError, match="immutable original"):
+        verified_cell(directory, campaign.output, "greedy", "smoke", 2, campaign.revision, campaign.config)

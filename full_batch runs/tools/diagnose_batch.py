@@ -417,6 +417,8 @@ def run(args):
         processor = AutoProcessor.from_pretrained(target["repo_id"], revision=target["revision"], local_files_only=True,
             use_fast=True, min_pixels=config["min_pixels"], max_pixels=config["max_pixels"])
         processor.tokenizer.padding_side = "left"
+        report["processor_config"] = {"padding_side": "left", "use_fast": True,
+                                      "min_pixels": config["min_pixels"], "max_pixels": config["max_pixels"]}
         dataset_root = args.dataset_root or campaign / "assets" / "MMSpec" / "dataset" / "MMSpec"
         samples, fingerprint = load_samples(dataset_root / args.split)
         by_id = {str(sample["id"]): sample for sample in samples}

@@ -5,6 +5,7 @@ import json
 from pathlib import Path
 
 from artifacts import RunStore, atomic_json, digest, summarize
+from run_cell import validate_saved_smoke
 
 
 METHODS = ["greedy", "vispec", "eagle", "eagle2", "eagle3", "medusa", "msd",
@@ -22,6 +23,30 @@ def _read(path):
 def _sum_available(values):
     values = list(values)
     return sum(values) if values and all(value is not None for value in values) else None
+
+
+VALIDATION_FIELDS = ("validation_status", "validation_scope", "bitwise_equivalent", "numerical_evidence_passed",
+                     "token_difference_count", "same_path_method_vs_greedy_difference_count",
+                     "unexplained_method_vs_greedy_difference_count", "certificate_sha256")
+
+
+def _validation_fields(validation=None, verified=False):
+    """Separate revalidated smoke conclusions from preserved raw discrepancies."""
+    value = validation or {}
+    result = {"validation_status": (value.get("status", "exact") if verified else
+                                    "failed" if value.get("passed") is False else "unverified" if validation else None),
+              "validation_scope": "smoke" if validation is not None else None,
+              "bitwise_equivalent": value.get("bitwise_equivalent") if verified else None,
+              "numerical_evidence_passed": value.get("numerical_evidence_passed", False) if verified else
+                                           False if validation is not None else None,
+              "certificate_sha256": ((value.get("numerical_evidence_binding") or {}).get("certificate_sha256")
+                                     if verified else None)}
+    for source, target in (("token_differences", "token_difference_count"),
+                           ("same_path_method_vs_greedy_differences", "same_path_method_vs_greedy_difference_count"),
+                           ("unexplained_method_vs_greedy_differences", "unexplained_method_vs_greedy_difference_count")):
+        differences = value.get(source, [])
+        result[target] = len(differences) if validation is not None and isinstance(differences, list) else None
+    return result
 
 
 def _complete(directory):
@@ -102,6 +127,18 @@ def _collect(root, errors=None):
             plan, summary, turns = _complete(directory)
             if plan["identity"].get("stage", "full") != "full":
                 raise ValueError("A non-full workload is stored in a full-test directory")
+            identity = plan["identity"]
+            smoke_directory = directory.parents[1] / "smoke" / identity["method"]
+            smoke = _stage_evidence(smoke_directory)
+            if identity.get("config") or smoke_directory.exists():
+                mini_directory = root / f"batch_{min(identity['batch_size'], 2)}" / directory.parents[1].name / "testmini" / identity["method"]
+                mini = _stage_evidence(mini_directory)
+                if not all(gate["status"] == "completed" and _same_engine_gate(identity, gate["identity"])
+                           for gate in (smoke, mini)):
+                    raise ValueError("Full performance lacks matching revalidated smoke/testmini prerequisites")
+                reference_dataset = identity.get("dataset_sha256") if identity["batch_size"] > 60 else mini["identity"].get("dataset_sha256")
+                if smoke["identity"].get("dataset_sha256") != reference_dataset:
+                    raise ValueError("Smoke prerequisite dataset does not match the required split")
         except (ValueError, KeyError, OSError, TypeError) as error:
             if errors is None:
                 raise
@@ -115,6 +152,7 @@ def _collect(root, errors=None):
         output.append({"method": identity["method"], "batch_size": identity["batch_size"],
                        "hardware_config_id": directory.parents[1].name,
                        "source": str(directory.relative_to(root)), "comparison_key": compare_key,
+                       **{field: smoke.get(field) for field in VALIDATION_FIELDS},
                        **summary, "_turns": turns})
     greedy = {r["comparison_key"]: r for r in output if r["method"] == "greedy"}
     for row in output:
@@ -146,7 +184,8 @@ def collect(root):
 
 
 def _stage_evidence(directory):
-    evidence = {"source": str(directory), "status": "unattempted", "reason": "No saved stage artifacts"}
+    evidence = {"source": str(directory), "status": "unattempted", "reason": "No saved stage artifacts",
+                **_validation_fields()}
     if not directory.exists():
         return evidence
     try:
@@ -158,21 +197,18 @@ def _stage_evidence(directory):
         if validation is not None:
             evidence["validation"] = {key: validation.get(key) for key in (
                 "passed", "shared_decode_forward", "shared_speculative_forward", "token_differences",
-                "same_path_method_vs_greedy_differences", "unexplained_method_vs_greedy_differences")}
+                "same_path_method_vs_greedy_differences", "unexplained_method_vs_greedy_differences",
+                "status", "bitwise_equivalent", "numerical_evidence_passed", "numerical_evidence_binding")}
+            evidence.update(_validation_fields(validation))
         if status.get("category") == "observed_oom" or status.get("status") in {"OOM", "oom"}:
             evidence.update(status="OOM", reason=message or "CUDA out of memory")
         elif validation is not None and validation.get("passed") is False:
             evidence.update(status="correctness_failure", reason=message or "Saved correctness validation failed")
         elif status.get("status") == "completed":
             plan, summary, _ = _complete(directory)
-            if directory.parent.name == "smoke" and (validation is None or validation.get("passed") is not True):
-                raise ValueError("Completed smoke lacks passing correctness proof")
-            if directory.parent.name == "smoke" and (validation.get("token_differences")
-                    or validation.get("unexplained_method_vs_greedy_differences")
-                    or (plan["identity"]["batch_size"] > 1 and not validation.get("shared_decode_forward"))
-                    or (plan["identity"]["batch_size"] > 1 and plan["identity"]["method"] != "greedy"
-                        and not validation.get("shared_speculative_forward"))):
-                raise ValueError("Smoke lacks valid shared-forward/serial correctness evidence")
+            if directory.parent.name == "smoke":
+                validated = validate_saved_smoke(directory, plan["identity"], plan["cohorts"])
+                evidence.update(_validation_fields(validated, verified=True))
             evidence.update(status="completed", reason="Raw terminal cohorts and counts verified",
                             completed_questions=summary["completed_questions"], completed_turns=summary["completed_turns"],
                             identity=plan["identity"])
@@ -182,6 +218,9 @@ def _stage_evidence(directory):
             evidence.update(status="blocked", reason="Stage directory has no terminal status")
     except (ValueError, KeyError, OSError, TypeError) as error:
         evidence.update(status="correctness_failure", reason=f"Invalid stage artifacts: {error}")
+        if evidence["validation_scope"] == "smoke":
+            evidence.update(validation_status="invalid", numerical_evidence_passed=False,
+                            bitwise_equivalent=None, certificate_sha256=None)
     return evidence
 
 
@@ -233,6 +272,7 @@ def build_coverage(root):
                 row = {"method": method, "batch_size": size, "hardware_config_id": hardware_id,
                        "hardware": hardware, "role": "batch_1_anchor" if size == 1 else "requested_full_test",
                        "status": full["status"], "reason": full["reason"],
+                       **{field: smoke.get(field) for field in VALIDATION_FIELDS},
                        "stage_gate_evidence": {"smoke": smoke, "testmini": mini, "full": full}}
                 metrics = performance.get((hardware_id, size, method))
                 full_identity = full.get("identity", {})

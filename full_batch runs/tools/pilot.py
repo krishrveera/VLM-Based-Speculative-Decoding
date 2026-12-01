@@ -10,6 +10,7 @@ import sys
 import time
 
 from artifacts import RunStore, atomic_json, gpu_lock, summarize
+from run_cell import validate_saved_smoke
 
 
 def verified_cell(directory, output_root, method, stage, size, revision, config):
@@ -34,12 +35,7 @@ def verified_cell(directory, output_root, method, stage, size, revision, config)
     expected = config["splits"][split]
     if stage == "smoke":
         expected = min(expected, max(6, size))
-        validation = json.loads((directory / "validation.json").read_text())
-        if (validation.get("passed") is not True or validation.get("token_differences")
-                or validation.get("unexplained_method_vs_greedy_differences")
-                or (size > 1 and not validation.get("shared_decode_forward"))
-                or (size > 1 and method != "greedy" and not validation.get("shared_speculative_forward"))):
-            raise ValueError("Smoke correctness/shared-forward evidence did not pass")
+        validate_saved_smoke(directory, identity, plan["cohorts"])
     if summary["completed_questions"] != expected:
         raise ValueError("Cell question count does not match the requested workload")
     if json.loads((directory / "summary.json").read_text()) != summary:

@@ -67,6 +67,26 @@
       "reason": "Greedy batch/serial tokens diverged on all 9 smoke turns; HF numerical-reference diagnosis pending. ViSpec and EAGLE-1 failed before inference because checkpoint symlink resolution lost the safetensors suffix; loader fix committed as 406a50a. No performance cell was promoted."
     }
   ],
-  "state": "real_batch2_forward_observed_correctness_diagnosis_in_progress",
+  "later_pilots": [
+    {"job_id": "14196384", "source_sha": "72ef5cf050ce30d54baa6aca76838a77828f7e06", "state": "FAILED", "exit_code": "1:0", "elapsed": "00:06:45", "reason": "ViSpec completed genuine batch-2 smoke with all structural flags passing but token differences; EAGLE unused exported weight rejected by an over-strict loader, subsequently fixed in 9a31710."},
+    {"job_id": "14197014", "source_sha": "9c661f9e3663e59f73f4ed6ab8e564f474a1da56", "state": "FAILED", "exit_code": "1:0", "elapsed": "00:04:34", "allocated_tests_passed": 213, "reason": "EAGLE completed genuine batch-2 smoke with all structural flags passing but BF16 token differences. No performance promotion."}
+  ],
+  "numerical_diagnostics": {
+    "performance_measurements": false,
+    "short_greedy_jobs": ["14196516", "14196517", "14196518"],
+    "long_greedy_jobs": ["14196905", "14196906", "14196907", "14196908"],
+    "first_method_jobs": ["14197012", "14197013"],
+    "remaining_method_jobs": ["14197334", "14200012"],
+    "findings": [
+      "BF16 greedy batch-versus-serial differences for 401/236 and 459/565 reproduce in independent HF generation; engine and HF tokens match at each corresponding batch size.",
+      "FP32 comparisons through 192/224 tokens match across batch sizes, HF, and request permutations; identical-prefix replay deltas are below 0.00007.",
+      "Companion-image perturbation leaves the unchanged request logits bitwise equal while ordered request rows and forward geometry stay unchanged.",
+      "All ten methods executed batch-2 target forwards and matched their own serial and greedy outputs in the short 64-token FP32 diagnostics.",
+      "PLD's short BF16 case did not propose draft tokens; longer speculative-forward coverage remains necessary."
+    ],
+    "limitations": "Short numerical witnesses do not constitute completed 60-question pilots or 600-question cells. Full original smoke conversations remain required for the new numerical validation path."
+  },
+  "remaining_checkpoint_staging": {"job_id": "14197317", "state": "COMPLETED", "exit_code": "0:0", "elapsed": "00:02:21", "gpu_requested": false},
+  "state": "all_methods_executed_batch2_full_conversation_validation_pending",
   "historical_results": "Preserved in mmspec_repro; not mixed with this hardware/engine."
 }
