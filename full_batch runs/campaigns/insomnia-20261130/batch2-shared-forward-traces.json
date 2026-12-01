@@ -1,0 +1,5546 @@
+{
+  "schema_version": 1,
+  "kind": "exact_batch2_trace_excerpts",
+  "created_at_utc": "2026-12-01T18:09:15.740061+00:00",
+  "evidence_root": "D:\\SpecVLM-experiments\\specvlm-20261130T072137Z",
+  "performance_measurements": false,
+  "new_correctness_admission": false,
+  "selection": "First shared decode/verify, first unequal accepted-prefix event, and first one-request forward in the same source cohort/turn after retirement. Exact original events are copied with indices and file hashes.",
+  "verified_results": {
+    "path": "C:\\Users\\Srikars Den\\OneDrive\\Desktop\\VLM-Based-Speculative-Decoding\\full_batch runs\\campaigns\\insomnia-20261130\\verified-results-20261201T175744Z.json",
+    "sha256": "94e5d20e151db9219054fa28fc7305dd2f071b70074df551b53f1e590360c9b6"
+  },
+  "extractor_sha256": "df0468b59c6b08967b3e8bc64ef261427e9cd9983407a57af6e11bac0af1750f",
+  "methods": [
+    {
+      "method": "eagle",
+      "batch_size": 2,
+      "correctness_scope": "Admission comes from the separately verified smoke/pilot/full evidence, not these excerpts.",
+      "raw_plan": {
+        "path": "results/batch_2/5a8ff73d85003be6/smoke/eagle/plan.json",
+        "sha256": "096a85c97c495ad2f0fdbf35952fb49049e1b2ebaef171f6feed6d421292c956"
+      },
+      "raw_cohorts": [
+        {
+          "path": "results/batch_2/5a8ff73d85003be6/smoke/eagle/cohort_0000.json",
+          "sha256": "19bcb20694797aa45be4c80b63d07d3003142fffacf98fa9e82fa5618d7d3725"
+        },
+        {
+          "path": "results/batch_2/5a8ff73d85003be6/smoke/eagle/cohort_0001.json",
+          "sha256": "161ccdf067be8eeedc882dfef369a4d155d1e5a9f8914cbe3d3e4f3dd278a560"
+        },
+        {
+          "path": "results/batch_2/5a8ff73d85003be6/smoke/eagle/cohort_0002.json",
+          "sha256": "1cd662461fc0c65949fed99b4bb6a22d9f3c070edcdee42544277dcdee7d9812"
+        }
+      ],
+      "first_cohort_requests": [
+        {
+          "request_id": "mmspec_459",
+          "image_sha256": "36012f5442e7354df23d6623a733ed71957206d266886ed83994554abdbf8e98",
+          "first_turn_output_tokens": 1024,
+          "first_turn_finish_reason": "length"
+        },
+        {
+          "request_id": "mmspec_565",
+          "image_sha256": "880b765d11f9d3f4a722a82b59eae8116bdefcf24e50c0d9142c25b9f47fe353",
+          "first_turn_output_tokens": 168,
+          "first_turn_finish_reason": "eos"
+        }
+      ],
+      "prefill": {
+        "source": {
+          "path": "results/batch_2/5a8ff73d85003be6/smoke/eagle/cohort_0000.json",
+          "sha256": "19bcb20694797aa45be4c80b63d07d3003142fffacf98fa9e82fa5618d7d3725"
+        },
+        "trace_index": 0,
+        "event": {
+          "turn_index": 0,
+          "phase": "prefill",
+          "request_ids": [
+            "mmspec_459",
+            "mmspec_565"
+          ],
+          "active_sequence_count": 2,
+          "input_shape": [
+            2,
+            1281
+          ],
+          "image_token_counts": [
+            275,
+            1230
+          ],
+          "image_grid_thw": [
+            [
+              1,
+              22,
+              50
+            ],
+            [
+              1,
+              60,
+              82
+            ]
+          ],
+          "projection_check": {
+            "enabled": true,
+            "checked": true,
+            "passed": true,
+            "calls": [
+              {
+                "input_shape": [
+                  2,
+                  1281,
+                  3584
+                ],
+                "full_logits_shape": [
+                  2,
+                  1281,
+                  152064
+                ],
+                "reduced_logits_shape": [
+                  2,
+                  1,
+                  152064
+                ],
+                "last_argmax_equal": [
+                  true,
+                  true
+                ],
+                "full_last_argmax": [
+                  1249,
+                  785
+                ],
+                "reduced_last_argmax": [
+                  1249,
+                  785
+                ],
+                "max_abs_delta": 0.0,
+                "max_abs_delta_per_row": [
+                  0.0,
+                  0.0
+                ]
+              }
+            ]
+          },
+          "prompt_lengths": [
+            700,
+            1281
+          ]
+        }
+      },
+      "shared_target_forward": {
+        "source": {
+          "path": "results/batch_2/5a8ff73d85003be6/smoke/eagle/cohort_0000.json",
+          "sha256": "19bcb20694797aa45be4c80b63d07d3003142fffacf98fa9e82fa5618d7d3725"
+        },
+        "trace_index": 1,
+        "event": {
+          "turn_index": 0,
+          "phase": "verify",
+          "request_ids": [
+            "mmspec_459",
+            "mmspec_565"
+          ],
+          "active_sequence_count": 2,
+          "input_shape": [
+            2,
+            30
+          ],
+          "attention_shape": [
+            2,
+            1,
+            30,
+            1311
+          ],
+          "position_shape": [
+            3,
+            2,
+            30
+          ],
+          "requests": [
+            {
+              "request_id": "mmspec_459",
+              "batch_row": 0,
+              "past_tokens": 700,
+              "query_tokens": 30,
+              "tree_tokens": [
+                1249,
+                11625,
+                8253,
+                1477,
+                11047,
+                23643,
+                4226,
+                279,
+                419,
+                279,
+                279,
+                279,
+                279,
+                2661,
+                3491,
+                2701,
+                220,
+                3897,
+                4396,
+                4396,
+                6291,
+                3491,
+                3491,
+                11,
+                304,
+                10449,
+                1667,
+                369,
+                3491,
+                11
+              ],
+              "tree_depths": [
+                0,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                3,
+                3,
+                3,
+                3,
+                3,
+                3,
+                3,
+                3,
+                3,
+                4,
+                4,
+                4,
+                4,
+                4,
+                4,
+                4,
+                4
+              ],
+              "selected_path": [
+                0,
+                3,
+                10
+              ],
+              "cached_path": [
+                0,
+                3,
+                10
+              ],
+              "proposed": 29,
+              "accepted": 2,
+              "committed": [
+                1477,
+                279,
+                1482
+              ],
+              "finish_reason": null
+            },
+            {
+              "request_id": "mmspec_565",
+              "batch_row": 1,
+              "past_tokens": 1281,
+              "query_tokens": 30,
+              "tree_tokens": [
+                785,
+                386,
+                3070,
+                296,
+                34098,
+                1378,
+                1565,
+                78553,
+                330,
+                44783,
+                3145,
+                73,
+                9985,
+                2361,
+                39216,
+                3846,
+                1315,
+                44,
+                3461,
+                44,
+                44,
+                380,
+                1614,
+                380,
+                3461,
+                380,
+                1614,
+                3461,
+                3461,
+                3461
+              ],
+              "tree_depths": [
+                0,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                3,
+                3,
+                3,
+                3,
+                3,
+                4,
+                4,
+                4,
+                4
+              ],
+              "selected_path": [
+                0,
+                4,
+                18,
+                22
+              ],
+              "cached_path": [
+                0,
+                4,
+                18,
+                22
+              ],
+              "proposed": 29,
+              "accepted": 3,
+              "committed": [
+                34098,
+                3461,
+                1614,
+                374
+              ],
+              "finish_reason": null
+            }
+          ]
+        }
+      },
+      "unequal_accepted_lengths": {
+        "source": {
+          "path": "results/batch_2/5a8ff73d85003be6/smoke/eagle/cohort_0000.json",
+          "sha256": "19bcb20694797aa45be4c80b63d07d3003142fffacf98fa9e82fa5618d7d3725"
+        },
+        "trace_index": 1,
+        "event": {
+          "turn_index": 0,
+          "phase": "verify",
+          "request_ids": [
+            "mmspec_459",
+            "mmspec_565"
+          ],
+          "active_sequence_count": 2,
+          "input_shape": [
+            2,
+            30
+          ],
+          "attention_shape": [
+            2,
+            1,
+            30,
+            1311
+          ],
+          "position_shape": [
+            3,
+            2,
+            30
+          ],
+          "requests": [
+            {
+              "request_id": "mmspec_459",
+              "batch_row": 0,
+              "past_tokens": 700,
+              "query_tokens": 30,
+              "tree_tokens": [
+                1249,
+                11625,
+                8253,
+                1477,
+                11047,
+                23643,
+                4226,
+                279,
+                419,
+                279,
+                279,
+                279,
+                279,
+                2661,
+                3491,
+                2701,
+                220,
+                3897,
+                4396,
+                4396,
+                6291,
+                3491,
+                3491,
+                11,
+                304,
+                10449,
+                1667,
+                369,
+                3491,
+                11
+              ],
+              "tree_depths": [
+                0,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                3,
+                3,
+                3,
+                3,
+                3,
+                3,
+                3,
+                3,
+                3,
+                4,
+                4,
+                4,
+                4,
+                4,
+                4,
+                4,
+                4
+              ],
+              "selected_path": [
+                0,
+                3,
+                10
+              ],
+              "cached_path": [
+                0,
+                3,
+                10
+              ],
+              "proposed": 29,
+              "accepted": 2,
+              "committed": [
+                1477,
+                279,
+                1482
+              ],
+              "finish_reason": null
+            },
+            {
+              "request_id": "mmspec_565",
+              "batch_row": 1,
+              "past_tokens": 1281,
+              "query_tokens": 30,
+              "tree_tokens": [
+                785,
+                386,
+                3070,
+                296,
+                34098,
+                1378,
+                1565,
+                78553,
+                330,
+                44783,
+                3145,
+                73,
+                9985,
+                2361,
+                39216,
+                3846,
+                1315,
+                44,
+                3461,
+                44,
+                44,
+                380,
+                1614,
+                380,
+                3461,
+                380,
+                1614,
+                3461,
+                3461,
+                3461
+              ],
+              "tree_depths": [
+                0,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                3,
+                3,
+                3,
+                3,
+                3,
+                4,
+                4,
+                4,
+                4
+              ],
+              "selected_path": [
+                0,
+                4,
+                18,
+                22
+              ],
+              "cached_path": [
+                0,
+                4,
+                18,
+                22
+              ],
+              "proposed": 29,
+              "accepted": 3,
+              "committed": [
+                34098,
+                3461,
+                1614,
+                374
+              ],
+              "finish_reason": null
+            }
+          ]
+        }
+      },
+      "after_request_retirement": {
+        "source": {
+          "path": "results/batch_2/5a8ff73d85003be6/smoke/eagle/cohort_0000.json",
+          "sha256": "19bcb20694797aa45be4c80b63d07d3003142fffacf98fa9e82fa5618d7d3725"
+        },
+        "trace_index": 49,
+        "event": {
+          "turn_index": 0,
+          "phase": "verify",
+          "request_ids": [
+            "mmspec_459"
+          ],
+          "active_sequence_count": 1,
+          "input_shape": [
+            1,
+            30
+          ],
+          "attention_shape": [
+            1,
+            1,
+            30,
+            880
+          ],
+          "position_shape": [
+            3,
+            1,
+            30
+          ],
+          "requests": [
+            {
+              "request_id": "mmspec_459",
+              "batch_row": 0,
+              "past_tokens": 850,
+              "query_tokens": 30,
+              "tree_tokens": [
+                348,
+                1155,
+                15159,
+                5318,
+                284,
+                62,
+                528,
+                666,
+                75738,
+                8,
+                10699,
+                34,
+                2351,
+                1155,
+                220,
+                16,
+                1155,
+                284,
+                1124,
+                92,
+                59,
+                1124,
+                16,
+                1155,
+                8,
+                1318,
+                37018,
+                1318,
+                1124,
+                8
+              ],
+              "tree_depths": [
+                0,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                3,
+                3,
+                3,
+                3,
+                3,
+                3,
+                3,
+                4,
+                4,
+                4,
+                4,
+                4
+              ],
+              "selected_path": [
+                0,
+                1,
+                9
+              ],
+              "cached_path": [
+                0,
+                1,
+                9
+              ],
+              "proposed": 29,
+              "accepted": 2,
+              "committed": [
+                1155,
+                8,
+                284
+              ],
+              "finish_reason": null
+            }
+          ]
+        }
+      }
+    },
+    {
+      "method": "eagle2",
+      "batch_size": 2,
+      "correctness_scope": "Admission comes from the separately verified smoke/pilot/full evidence, not these excerpts.",
+      "raw_plan": {
+        "path": "results/batch_2/892fd57d7a4c0cd2/smoke/eagle2/plan.json",
+        "sha256": "98f2bcb2d7665ae7b5ebfe3a937fccbd5ed8a214f80a8592a1e8b7a7a1651bb4"
+      },
+      "raw_cohorts": [
+        {
+          "path": "results/batch_2/892fd57d7a4c0cd2/smoke/eagle2/cohort_0000.json",
+          "sha256": "fdef2a60f58eed629dd372d5c4d974bbf41c25bd9bd899b8241a0e019a148a20"
+        },
+        {
+          "path": "results/batch_2/892fd57d7a4c0cd2/smoke/eagle2/cohort_0001.json",
+          "sha256": "a19a956cf03857c1341943ec7c97b3b0369199666a71670297153768dc00b512"
+        },
+        {
+          "path": "results/batch_2/892fd57d7a4c0cd2/smoke/eagle2/cohort_0002.json",
+          "sha256": "97284976accc5da45511d46fbebc7d7c97ae7ee309bbcbd399a507ccc671e51c"
+        }
+      ],
+      "first_cohort_requests": [
+        {
+          "request_id": "mmspec_459",
+          "image_sha256": "36012f5442e7354df23d6623a733ed71957206d266886ed83994554abdbf8e98",
+          "first_turn_output_tokens": 1024,
+          "first_turn_finish_reason": "length"
+        },
+        {
+          "request_id": "mmspec_565",
+          "image_sha256": "880b765d11f9d3f4a722a82b59eae8116bdefcf24e50c0d9142c25b9f47fe353",
+          "first_turn_output_tokens": 168,
+          "first_turn_finish_reason": "eos"
+        }
+      ],
+      "prefill": {
+        "source": {
+          "path": "results/batch_2/892fd57d7a4c0cd2/smoke/eagle2/cohort_0000.json",
+          "sha256": "fdef2a60f58eed629dd372d5c4d974bbf41c25bd9bd899b8241a0e019a148a20"
+        },
+        "trace_index": 0,
+        "event": {
+          "turn_index": 0,
+          "phase": "prefill",
+          "request_ids": [
+            "mmspec_459",
+            "mmspec_565"
+          ],
+          "active_sequence_count": 2,
+          "input_shape": [
+            2,
+            1281
+          ],
+          "image_token_counts": [
+            275,
+            1230
+          ],
+          "image_grid_thw": [
+            [
+              1,
+              22,
+              50
+            ],
+            [
+              1,
+              60,
+              82
+            ]
+          ],
+          "projection_check": {
+            "enabled": true,
+            "checked": true,
+            "passed": true,
+            "calls": [
+              {
+                "input_shape": [
+                  2,
+                  1281,
+                  3584
+                ],
+                "full_logits_shape": [
+                  2,
+                  1281,
+                  152064
+                ],
+                "reduced_logits_shape": [
+                  2,
+                  1,
+                  152064
+                ],
+                "last_argmax_equal": [
+                  true,
+                  true
+                ],
+                "full_last_argmax": [
+                  1249,
+                  785
+                ],
+                "reduced_last_argmax": [
+                  1249,
+                  785
+                ],
+                "max_abs_delta": 0.0,
+                "max_abs_delta_per_row": [
+                  0.0,
+                  0.0
+                ]
+              }
+            ]
+          },
+          "prompt_lengths": [
+            700,
+            1281
+          ]
+        }
+      },
+      "shared_target_forward": {
+        "source": {
+          "path": "results/batch_2/892fd57d7a4c0cd2/smoke/eagle2/cohort_0000.json",
+          "sha256": "fdef2a60f58eed629dd372d5c4d974bbf41c25bd9bd899b8241a0e019a148a20"
+        },
+        "trace_index": 1,
+        "event": {
+          "turn_index": 0,
+          "phase": "verify",
+          "request_ids": [
+            "mmspec_459",
+            "mmspec_565"
+          ],
+          "active_sequence_count": 2,
+          "input_shape": [
+            2,
+            9
+          ],
+          "attention_shape": [
+            2,
+            1,
+            9,
+            1290
+          ],
+          "position_shape": [
+            3,
+            2,
+            9
+          ],
+          "requests": [
+            {
+              "request_id": "mmspec_459",
+              "batch_row": 0,
+              "past_tokens": 700,
+              "query_tokens": 9,
+              "tree_tokens": [
+                1249,
+                11625,
+                8253,
+                1477,
+                279,
+                279,
+                279,
+                2661,
+                3491
+              ],
+              "tree_depths": [
+                0,
+                1,
+                1,
+                1,
+                2,
+                2,
+                2,
+                3,
+                3
+              ],
+              "selected_path": [
+                0,
+                3,
+                6
+              ],
+              "cached_path": [
+                0,
+                3,
+                6
+              ],
+              "proposed": 8,
+              "accepted": 2,
+              "committed": [
+                1477,
+                279,
+                1482
+              ],
+              "finish_reason": null
+            },
+            {
+              "request_id": "mmspec_565",
+              "batch_row": 1,
+              "past_tokens": 1281,
+              "query_tokens": 9,
+              "tree_tokens": [
+                785,
+                386,
+                3070,
+                296,
+                34098,
+                1378,
+                44783,
+                44,
+                3461
+              ],
+              "tree_depths": [
+                0,
+                1,
+                1,
+                1,
+                1,
+                1,
+                2,
+                2,
+                2
+              ],
+              "selected_path": [
+                0,
+                4,
+                8
+              ],
+              "cached_path": [
+                0,
+                4,
+                8
+              ],
+              "proposed": 8,
+              "accepted": 2,
+              "committed": [
+                34098,
+                3461,
+                1614
+              ],
+              "finish_reason": null
+            }
+          ]
+        }
+      },
+      "unequal_accepted_lengths": {
+        "source": {
+          "path": "results/batch_2/892fd57d7a4c0cd2/smoke/eagle2/cohort_0000.json",
+          "sha256": "fdef2a60f58eed629dd372d5c4d974bbf41c25bd9bd899b8241a0e019a148a20"
+        },
+        "trace_index": 3,
+        "event": {
+          "turn_index": 0,
+          "phase": "verify",
+          "request_ids": [
+            "mmspec_459",
+            "mmspec_565"
+          ],
+          "active_sequence_count": 2,
+          "input_shape": [
+            2,
+            9
+          ],
+          "attention_shape": [
+            2,
+            1,
+            9,
+            1295
+          ],
+          "position_shape": [
+            3,
+            2,
+            9
+          ],
+          "requests": [
+            {
+              "request_id": "mmspec_459",
+              "batch_row": 0,
+              "past_tokens": 705,
+              "query_tokens": 9,
+              "tree_tokens": [
+                600,
+                15159,
+                47822,
+                61,
+                90,
+                59,
+                62,
+                75,
+                35702
+              ],
+              "tree_depths": [
+                0,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                2,
+                2
+              ],
+              "selected_path": [
+                0
+              ],
+              "cached_path": [
+                0
+              ],
+              "proposed": 8,
+              "accepted": 0,
+              "committed": [
+                2351
+              ],
+              "finish_reason": null
+            },
+            {
+              "request_id": "mmspec_565",
+              "batch_row": 1,
+              "past_tokens": 1286,
+              "query_tokens": 9,
+              "tree_tokens": [
+                16380,
+                1632,
+                304,
+                389,
+                518,
+                5008,
+                304,
+                389,
+                279
+              ],
+              "tree_depths": [
+                0,
+                1,
+                1,
+                1,
+                1,
+                1,
+                2,
+                2,
+                2
+              ],
+              "selected_path": [
+                0,
+                1,
+                7
+              ],
+              "cached_path": [
+                0,
+                1,
+                7
+              ],
+              "proposed": 8,
+              "accepted": 2,
+              "committed": [
+                1632,
+                389,
+                279
+              ],
+              "finish_reason": null
+            }
+          ]
+        }
+      },
+      "after_request_retirement": {
+        "source": {
+          "path": "results/batch_2/892fd57d7a4c0cd2/smoke/eagle2/cohort_0000.json",
+          "sha256": "fdef2a60f58eed629dd372d5c4d974bbf41c25bd9bd899b8241a0e019a148a20"
+        },
+        "trace_index": 60,
+        "event": {
+          "turn_index": 0,
+          "phase": "verify",
+          "request_ids": [
+            "mmspec_459"
+          ],
+          "active_sequence_count": 1,
+          "input_shape": [
+            1,
+            9
+          ],
+          "attention_shape": [
+            1,
+            1,
+            9,
+            868
+          ],
+          "position_shape": [
+            3,
+            1,
+            9
+          ],
+          "requests": [
+            {
+              "request_id": "mmspec_459",
+              "batch_row": 0,
+              "past_tokens": 859,
+              "query_tokens": 9,
+              "tree_tokens": [
+                1155,
+                8,
+                1124,
+                488,
+                481,
+                1318,
+                50853,
+                37018,
+                220
+              ],
+              "tree_depths": [
+                0,
+                1,
+                2,
+                2,
+                2,
+                3,
+                3,
+                3,
+                3
+              ],
+              "selected_path": [
+                0,
+                1,
+                2
+              ],
+              "cached_path": [
+                0,
+                1,
+                2
+              ],
+              "proposed": 8,
+              "accepted": 2,
+              "committed": [
+                8,
+                1124,
+                11
+              ],
+              "finish_reason": null
+            }
+          ]
+        }
+      }
+    },
+    {
+      "method": "eagle3",
+      "batch_size": 2,
+      "correctness_scope": "Admission comes from the separately verified smoke/pilot/full evidence, not these excerpts.",
+      "raw_plan": {
+        "path": "results/batch_2/892fd57d7a4c0cd2/smoke/eagle3/plan.json",
+        "sha256": "62dbf2faf7e9448515b2c8534e0cd6beef7b912d93d7357100a069c414f1b5dd"
+      },
+      "raw_cohorts": [
+        {
+          "path": "results/batch_2/892fd57d7a4c0cd2/smoke/eagle3/cohort_0000.json",
+          "sha256": "47632eb4747959ed742b3b6621cc10b7719c264668a41896010bd97790227799"
+        },
+        {
+          "path": "results/batch_2/892fd57d7a4c0cd2/smoke/eagle3/cohort_0001.json",
+          "sha256": "ee49b815eac676a91f2ddb9d41c9631b7ab62822a506950c87281bf71f56fb61"
+        },
+        {
+          "path": "results/batch_2/892fd57d7a4c0cd2/smoke/eagle3/cohort_0002.json",
+          "sha256": "99c798cfb1856013107468bb74487bc54e7c34376d0e9673a4d83abba8514cf0"
+        }
+      ],
+      "first_cohort_requests": [
+        {
+          "request_id": "mmspec_459",
+          "image_sha256": "36012f5442e7354df23d6623a733ed71957206d266886ed83994554abdbf8e98",
+          "first_turn_output_tokens": 1024,
+          "first_turn_finish_reason": "length"
+        },
+        {
+          "request_id": "mmspec_565",
+          "image_sha256": "880b765d11f9d3f4a722a82b59eae8116bdefcf24e50c0d9142c25b9f47fe353",
+          "first_turn_output_tokens": 170,
+          "first_turn_finish_reason": "eos"
+        }
+      ],
+      "prefill": {
+        "source": {
+          "path": "results/batch_2/892fd57d7a4c0cd2/smoke/eagle3/cohort_0000.json",
+          "sha256": "47632eb4747959ed742b3b6621cc10b7719c264668a41896010bd97790227799"
+        },
+        "trace_index": 0,
+        "event": {
+          "turn_index": 0,
+          "phase": "prefill",
+          "request_ids": [
+            "mmspec_459",
+            "mmspec_565"
+          ],
+          "active_sequence_count": 2,
+          "input_shape": [
+            2,
+            1281
+          ],
+          "image_token_counts": [
+            275,
+            1230
+          ],
+          "image_grid_thw": [
+            [
+              1,
+              22,
+              50
+            ],
+            [
+              1,
+              60,
+              82
+            ]
+          ],
+          "projection_check": {
+            "enabled": true,
+            "checked": true,
+            "passed": true,
+            "calls": [
+              {
+                "input_shape": [
+                  2,
+                  1281,
+                  3584
+                ],
+                "full_logits_shape": [
+                  2,
+                  1281,
+                  152064
+                ],
+                "reduced_logits_shape": [
+                  2,
+                  1,
+                  152064
+                ],
+                "last_argmax_equal": [
+                  true,
+                  true
+                ],
+                "full_last_argmax": [
+                  1249,
+                  785
+                ],
+                "reduced_last_argmax": [
+                  1249,
+                  785
+                ],
+                "max_abs_delta": 0.0,
+                "max_abs_delta_per_row": [
+                  0.0,
+                  0.0
+                ]
+              }
+            ]
+          },
+          "prompt_lengths": [
+            700,
+            1281
+          ]
+        }
+      },
+      "shared_target_forward": {
+        "source": {
+          "path": "results/batch_2/892fd57d7a4c0cd2/smoke/eagle3/cohort_0000.json",
+          "sha256": "47632eb4747959ed742b3b6621cc10b7719c264668a41896010bd97790227799"
+        },
+        "trace_index": 1,
+        "event": {
+          "turn_index": 0,
+          "phase": "verify",
+          "request_ids": [
+            "mmspec_459",
+            "mmspec_565"
+          ],
+          "active_sequence_count": 2,
+          "input_shape": [
+            2,
+            30
+          ],
+          "attention_shape": [
+            2,
+            1,
+            30,
+            1311
+          ],
+          "position_shape": [
+            3,
+            2,
+            30
+          ],
+          "requests": [
+            {
+              "request_id": "mmspec_459",
+              "batch_row": 0,
+              "past_tokens": 700,
+              "query_tokens": 30,
+              "tree_tokens": [
+                1249,
+                74,
+                17,
+                16,
+                10,
+                14,
+                15,
+                11,
+                18,
+                15345,
+                14691,
+                12808,
+                13226,
+                8898,
+                8097,
+                9766,
+                11630,
+                4461,
+                3416,
+                74,
+                339,
+                15,
+                11,
+                16,
+                17,
+                23,
+                22,
+                18,
+                19,
+                15
+              ],
+              "tree_depths": [
+                0,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2
+              ],
+              "selected_path": [
+                0
+              ],
+              "cached_path": [
+                0
+              ],
+              "proposed": 29,
+              "accepted": 0,
+              "committed": [
+                1477
+              ],
+              "finish_reason": null
+            },
+            {
+              "request_id": "mmspec_565",
+              "batch_row": 1,
+              "past_tokens": 1281,
+              "query_tokens": 30,
+              "tree_tokens": [
+                785,
+                125003,
+                71228,
+                36315,
+                27859,
+                33151,
+                34225,
+                31816,
+                40406,
+                36315,
+                63642,
+                88903,
+                146553,
+                71228,
+                43719,
+                92684,
+                125003,
+                36315,
+                125003,
+                43719,
+                89712,
+                36315,
+                43719,
+                71228,
+                92684,
+                57407,
+                27859,
+                71804,
+                76172,
+                36315
+              ],
+              "tree_depths": [
+                0,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2
+              ],
+              "selected_path": [
+                0
+              ],
+              "cached_path": [
+                0
+              ],
+              "proposed": 29,
+              "accepted": 0,
+              "committed": [
+                34098
+              ],
+              "finish_reason": null
+            }
+          ]
+        }
+      },
+      "unequal_accepted_lengths": {
+        "source": {
+          "path": "results/batch_2/892fd57d7a4c0cd2/smoke/eagle3/cohort_0000.json",
+          "sha256": "47632eb4747959ed742b3b6621cc10b7719c264668a41896010bd97790227799"
+        },
+        "trace_index": 14,
+        "event": {
+          "turn_index": 0,
+          "phase": "verify",
+          "request_ids": [
+            "mmspec_459",
+            "mmspec_565"
+          ],
+          "active_sequence_count": 2,
+          "input_shape": [
+            2,
+            30
+          ],
+          "attention_shape": [
+            2,
+            1,
+            30,
+            1324
+          ],
+          "position_shape": [
+            3,
+            2,
+            30
+          ],
+          "requests": [
+            {
+              "request_id": "mmspec_459",
+              "batch_row": 0,
+              "past_tokens": 713,
+              "query_tokens": 30,
+              "tree_tokens": [
+                16224,
+                315,
+                11,
+                0,
+                1,
+                6,
+                9,
+                12,
+                10,
+                7435,
+                7115,
+                4691,
+                6332,
+                17,
+                11,
+                3860,
+                4461,
+                22755,
+                16,
+                885,
+                4576,
+                19,
+                11,
+                3860,
+                4394,
+                38299,
+                31715,
+                24221,
+                38299,
+                22755
+              ],
+              "tree_depths": [
+                0,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2
+              ],
+              "selected_path": [
+                0,
+                2
+              ],
+              "cached_path": [
+                0,
+                2
+              ],
+              "proposed": 29,
+              "accepted": 1,
+              "committed": [
+                11,
+                582
+              ],
+              "finish_reason": null
+            },
+            {
+              "request_id": "mmspec_565",
+              "batch_row": 1,
+              "past_tokens": 1294,
+              "query_tokens": 30,
+              "tree_tokens": [
+                13,
+                6461,
+                2727,
+                2415,
+                2432,
+                330,
+                198,
+                1186,
+                1467,
+                36315,
+                95658,
+                76172,
+                88903,
+                43719,
+                27859,
+                74348,
+                74348,
+                43719,
+                36315,
+                36315,
+                36315,
+                88903,
+                36315,
+                36315,
+                43719,
+                43719,
+                36315,
+                74348,
+                95658,
+                36315
+              ],
+              "tree_depths": [
+                0,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2
+              ],
+              "selected_path": [
+                0
+              ],
+              "cached_path": [
+                0
+              ],
+              "proposed": 29,
+              "accepted": 0,
+              "committed": [
+                44763
+              ],
+              "finish_reason": null
+            }
+          ]
+        }
+      },
+      "after_request_retirement": {
+        "source": {
+          "path": "results/batch_2/892fd57d7a4c0cd2/smoke/eagle3/cohort_0000.json",
+          "sha256": "47632eb4747959ed742b3b6621cc10b7719c264668a41896010bd97790227799"
+        },
+        "trace_index": 170,
+        "event": {
+          "turn_index": 0,
+          "phase": "verify",
+          "request_ids": [
+            "mmspec_459"
+          ],
+          "active_sequence_count": 1,
+          "input_shape": [
+            1,
+            30
+          ],
+          "attention_shape": [
+            1,
+            1,
+            30,
+            920
+          ],
+          "position_shape": [
+            3,
+            1,
+            30
+          ],
+          "requests": [
+            {
+              "request_id": "mmspec_459",
+              "batch_row": 0,
+              "past_tokens": 890,
+              "query_tokens": 30,
+              "tree_tokens": [
+                49309,
+                296,
+                220,
+                20,
+                63,
+                11,
+                6,
+                16,
+                17,
+                8097,
+                516,
+                60267,
+                145556,
+                74348,
+                13226,
+                11630,
+                50492,
+                76278,
+                65312,
+                74348,
+                50492,
+                76278,
+                74348,
+                50492,
+                65312,
+                5361,
+                516,
+                8097,
+                11630,
+                50492
+              ],
+              "tree_depths": [
+                0,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2
+              ],
+              "selected_path": [
+                0
+              ],
+              "cached_path": [
+                0
+              ],
+              "proposed": 29,
+              "accepted": 0,
+              "committed": [
+                8
+              ],
+              "finish_reason": null
+            }
+          ]
+        }
+      }
+    },
+    {
+      "method": "greedy",
+      "batch_size": 2,
+      "correctness_scope": "Admission comes from the separately verified smoke/pilot/full evidence, not these excerpts.",
+      "raw_plan": {
+        "path": "results/batch_2/5a8ff73d85003be6/smoke/greedy/plan.json",
+        "sha256": "6f5729c3410c707c4d7da481310cfd75e4d183ef3ab2ef9fc27933b78e17fdfc"
+      },
+      "raw_cohorts": [
+        {
+          "path": "results/batch_2/5a8ff73d85003be6/smoke/greedy/cohort_0000.json",
+          "sha256": "b9c14c016a8e9a103aa3cb42b622ce4ac1114a9f323bcd9d832ba2973b0bdc4c"
+        },
+        {
+          "path": "results/batch_2/5a8ff73d85003be6/smoke/greedy/cohort_0001.json",
+          "sha256": "7006ce596f82bc7d85aef5bd8b1e2d291aa143794d154c36fdf26b1905bebfb3"
+        },
+        {
+          "path": "results/batch_2/5a8ff73d85003be6/smoke/greedy/cohort_0002.json",
+          "sha256": "99c00b0c03bd3b0a5fed6f46fe7b76dc8d480759bd1305bad92713239878ada5"
+        }
+      ],
+      "first_cohort_requests": [
+        {
+          "request_id": "mmspec_459",
+          "image_sha256": "36012f5442e7354df23d6623a733ed71957206d266886ed83994554abdbf8e98",
+          "first_turn_output_tokens": 1024,
+          "first_turn_finish_reason": "length"
+        },
+        {
+          "request_id": "mmspec_565",
+          "image_sha256": "880b765d11f9d3f4a722a82b59eae8116bdefcf24e50c0d9142c25b9f47fe353",
+          "first_turn_output_tokens": 170,
+          "first_turn_finish_reason": "eos"
+        }
+      ],
+      "prefill": {
+        "source": {
+          "path": "results/batch_2/5a8ff73d85003be6/smoke/greedy/cohort_0000.json",
+          "sha256": "b9c14c016a8e9a103aa3cb42b622ce4ac1114a9f323bcd9d832ba2973b0bdc4c"
+        },
+        "trace_index": 0,
+        "event": {
+          "turn_index": 0,
+          "phase": "prefill",
+          "request_ids": [
+            "mmspec_459",
+            "mmspec_565"
+          ],
+          "active_sequence_count": 2,
+          "input_shape": [
+            2,
+            1281
+          ],
+          "image_token_counts": [
+            275,
+            1230
+          ],
+          "image_grid_thw": [
+            [
+              1,
+              22,
+              50
+            ],
+            [
+              1,
+              60,
+              82
+            ]
+          ],
+          "projection_check": {
+            "enabled": true,
+            "checked": true,
+            "passed": true,
+            "calls": [
+              {
+                "input_shape": [
+                  2,
+                  1281,
+                  3584
+                ],
+                "full_logits_shape": [
+                  2,
+                  1281,
+                  152064
+                ],
+                "reduced_logits_shape": [
+                  2,
+                  1,
+                  152064
+                ],
+                "last_argmax_equal": [
+                  true,
+                  true
+                ],
+                "full_last_argmax": [
+                  1249,
+                  785
+                ],
+                "reduced_last_argmax": [
+                  1249,
+                  785
+                ],
+                "max_abs_delta": 0.0,
+                "max_abs_delta_per_row": [
+                  0.0,
+                  0.0
+                ]
+              }
+            ]
+          },
+          "prompt_lengths": [
+            700,
+            1281
+          ]
+        }
+      },
+      "shared_target_forward": {
+        "source": {
+          "path": "results/batch_2/5a8ff73d85003be6/smoke/greedy/cohort_0000.json",
+          "sha256": "b9c14c016a8e9a103aa3cb42b622ce4ac1114a9f323bcd9d832ba2973b0bdc4c"
+        },
+        "trace_index": 1,
+        "event": {
+          "turn_index": 0,
+          "phase": "decode",
+          "active_sequence_count": 2,
+          "request_ids": [
+            "mmspec_459",
+            "mmspec_565"
+          ],
+          "input_shape": [
+            2,
+            1
+          ],
+          "attention_shape": [
+            2,
+            1282
+          ],
+          "position_shape": [
+            3,
+            2,
+            1
+          ],
+          "requests": [
+            {
+              "request_id": "mmspec_459",
+              "batch_row": 0,
+              "past_tokens": 700,
+              "query_tokens": 1,
+              "proposed": [],
+              "accepted": 0,
+              "committed": [
+                1477
+              ],
+              "finish_reason": null,
+              "repetition_trim": null,
+              "cycle_escape": null,
+              "raw_accepted": null
+            },
+            {
+              "request_id": "mmspec_565",
+              "batch_row": 1,
+              "past_tokens": 1281,
+              "query_tokens": 1,
+              "proposed": [],
+              "accepted": 0,
+              "committed": [
+                34098
+              ],
+              "finish_reason": null,
+              "repetition_trim": null,
+              "cycle_escape": null,
+              "raw_accepted": null
+            }
+          ]
+        }
+      },
+      "unequal_accepted_lengths": null,
+      "after_request_retirement": {
+        "source": {
+          "path": "results/batch_2/5a8ff73d85003be6/smoke/greedy/cohort_0000.json",
+          "sha256": "b9c14c016a8e9a103aa3cb42b622ce4ac1114a9f323bcd9d832ba2973b0bdc4c"
+        },
+        "trace_index": 170,
+        "event": {
+          "turn_index": 0,
+          "phase": "decode",
+          "active_sequence_count": 1,
+          "request_ids": [
+            "mmspec_459"
+          ],
+          "input_shape": [
+            1,
+            1
+          ],
+          "attention_shape": [
+            1,
+            870
+          ],
+          "position_shape": [
+            3,
+            1,
+            1
+          ],
+          "requests": [
+            {
+              "request_id": "mmspec_459",
+              "batch_row": 0,
+              "past_tokens": 869,
+              "query_tokens": 1,
+              "proposed": [],
+              "accepted": 0,
+              "committed": [
+                49309
+              ],
+              "finish_reason": null,
+              "repetition_trim": null,
+              "cycle_escape": null,
+              "raw_accepted": null
+            }
+          ]
+        }
+      }
+    },
+    {
+      "method": "lookahead",
+      "batch_size": 2,
+      "correctness_scope": "Trace excerpts establish batching only. Lookahead full runs failed ancestry checks.",
+      "raw_plan": {
+        "path": "results/batch_2/fdb79e62ea78c449/smoke/lookahead/plan.json",
+        "sha256": "10cd51d36acb989601c8bbf10ce54c2890d4ebff99e4ce607a1a0aa8c96d459a"
+      },
+      "raw_cohorts": [
+        {
+          "path": "results/batch_2/fdb79e62ea78c449/smoke/lookahead/cohort_0000.json",
+          "sha256": "b69e1f75a85aa3048b294bcaf066f48022beb8a37b38f1f2587503a9c050a1c0"
+        },
+        {
+          "path": "results/batch_2/fdb79e62ea78c449/smoke/lookahead/cohort_0001.json",
+          "sha256": "ae7888af33a461373a0aa6adbc6c14e3de36c518cf7a9c17c719662d42a7e1b2"
+        },
+        {
+          "path": "results/batch_2/fdb79e62ea78c449/smoke/lookahead/cohort_0002.json",
+          "sha256": "4e658b55d7cf5d6f7251e6d160911f00f3977e88aadeaeb5f8da219977e846e9"
+        }
+      ],
+      "first_cohort_requests": [
+        {
+          "request_id": "mmspec_459",
+          "image_sha256": "36012f5442e7354df23d6623a733ed71957206d266886ed83994554abdbf8e98",
+          "first_turn_output_tokens": 974,
+          "first_turn_finish_reason": "eos"
+        },
+        {
+          "request_id": "mmspec_565",
+          "image_sha256": "880b765d11f9d3f4a722a82b59eae8116bdefcf24e50c0d9142c25b9f47fe353",
+          "first_turn_output_tokens": 170,
+          "first_turn_finish_reason": "eos"
+        }
+      ],
+      "prefill": {
+        "source": {
+          "path": "results/batch_2/fdb79e62ea78c449/smoke/lookahead/cohort_0000.json",
+          "sha256": "b69e1f75a85aa3048b294bcaf066f48022beb8a37b38f1f2587503a9c050a1c0"
+        },
+        "trace_index": 0,
+        "event": {
+          "turn_index": 0,
+          "phase": "prefill",
+          "request_ids": [
+            "mmspec_459",
+            "mmspec_565"
+          ],
+          "active_sequence_count": 2,
+          "input_shape": [
+            2,
+            1281
+          ],
+          "image_token_counts": [
+            275,
+            1230
+          ],
+          "image_grid_thw": [
+            [
+              1,
+              22,
+              50
+            ],
+            [
+              1,
+              60,
+              82
+            ]
+          ],
+          "projection_check": {
+            "enabled": true,
+            "checked": true,
+            "passed": true,
+            "calls": [
+              {
+                "input_shape": [
+                  2,
+                  1281,
+                  3584
+                ],
+                "full_logits_shape": [
+                  2,
+                  1281,
+                  152064
+                ],
+                "reduced_logits_shape": [
+                  2,
+                  1,
+                  152064
+                ],
+                "last_argmax_equal": [
+                  true,
+                  true
+                ],
+                "full_last_argmax": [
+                  1249,
+                  785
+                ],
+                "reduced_last_argmax": [
+                  1249,
+                  785
+                ],
+                "max_abs_delta": 0.0,
+                "max_abs_delta_per_row": [
+                  0.0,
+                  0.0
+                ]
+              }
+            ]
+          },
+          "prompt_lengths": [
+            700,
+            1281
+          ]
+        }
+      },
+      "shared_target_forward": {
+        "source": {
+          "path": "results/batch_2/fdb79e62ea78c449/smoke/lookahead/cohort_0000.json",
+          "sha256": "b69e1f75a85aa3048b294bcaf066f48022beb8a37b38f1f2587503a9c050a1c0"
+        },
+        "trace_index": 1,
+        "event": {
+          "turn_index": 0,
+          "phase": "verify",
+          "request_ids": [
+            "mmspec_459",
+            "mmspec_565"
+          ],
+          "active_sequence_count": 2,
+          "input_shape": [
+            2,
+            1
+          ],
+          "attention_shape": [
+            2,
+            1,
+            1,
+            1282
+          ],
+          "position_shape": [
+            3,
+            2,
+            1
+          ],
+          "requests": [
+            {
+              "request_id": "mmspec_459",
+              "batch_row": 0,
+              "past_tokens": 700,
+              "query_tokens": 1,
+              "tree_tokens": [
+                1249
+              ],
+              "tree_depths": [
+                0
+              ],
+              "selected_path": [
+                0
+              ],
+              "cached_path": [
+                0
+              ],
+              "proposed": 0,
+              "accepted": 0,
+              "committed": [
+                1477
+              ],
+              "finish_reason": null
+            },
+            {
+              "request_id": "mmspec_565",
+              "batch_row": 1,
+              "past_tokens": 1281,
+              "query_tokens": 1,
+              "tree_tokens": [
+                785
+              ],
+              "tree_depths": [
+                0
+              ],
+              "selected_path": [
+                0
+              ],
+              "cached_path": [
+                0
+              ],
+              "proposed": 0,
+              "accepted": 0,
+              "committed": [
+                34098
+              ],
+              "finish_reason": null
+            }
+          ]
+        }
+      },
+      "unequal_accepted_lengths": {
+        "source": {
+          "path": "results/batch_2/fdb79e62ea78c449/smoke/lookahead/cohort_0000.json",
+          "sha256": "b69e1f75a85aa3048b294bcaf066f48022beb8a37b38f1f2587503a9c050a1c0"
+        },
+        "trace_index": 3,
+        "event": {
+          "turn_index": 0,
+          "phase": "verify",
+          "request_ids": [
+            "mmspec_459",
+            "mmspec_565"
+          ],
+          "active_sequence_count": 2,
+          "input_shape": [
+            2,
+            25
+          ],
+          "attention_shape": [
+            2,
+            1,
+            25,
+            1308
+          ],
+          "position_shape": [
+            3,
+            2,
+            25
+          ],
+          "requests": [
+            {
+              "request_id": "mmspec_459",
+              "batch_row": 0,
+              "past_tokens": 702,
+              "query_tokens": 25,
+              "tree_tokens": [
+                279,
+                3738,
+                594,
+                4755,
+                13,
+                151645,
+                198,
+                151644,
+                872,
+                198,
+                151652,
+                151655,
+                151655,
+                16224,
+                304,
+                366,
+                1805,
+                220,
+                16,
+                29,
+                1667,
+                40164,
+                37906,
+                624,
+                3798
+              ],
+              "tree_depths": [
+                0,
+                1,
+                2,
+                3,
+                4,
+                5,
+                6,
+                7,
+                8,
+                9,
+                10,
+                11,
+                12,
+                1,
+                2,
+                3,
+                4,
+                5,
+                6,
+                7,
+                8,
+                9,
+                10,
+                11,
+                12
+              ],
+              "selected_path": [
+                0
+              ],
+              "cached_path": [
+                0
+              ],
+              "proposed": 24,
+              "accepted": 0,
+              "committed": [
+                1482
+              ],
+              "finish_reason": null
+            },
+            {
+              "request_id": "mmspec_565",
+              "batch_row": 1,
+              "past_tokens": 1283,
+              "query_tokens": 10,
+              "tree_tokens": [
+                3461,
+                1614,
+                3730,
+                1588,
+                30,
+                151645,
+                198,
+                151644,
+                77091,
+                198
+              ],
+              "tree_depths": [
+                0,
+                1,
+                2,
+                3,
+                4,
+                5,
+                6,
+                7,
+                8,
+                9
+              ],
+              "selected_path": [
+                0,
+                1
+              ],
+              "cached_path": [
+                0,
+                1
+              ],
+              "proposed": 9,
+              "accepted": 1,
+              "committed": [
+                1614,
+                374
+              ],
+              "finish_reason": null
+            }
+          ]
+        }
+      },
+      "after_request_retirement": {
+        "source": {
+          "path": "results/batch_2/fdb79e62ea78c449/smoke/lookahead/cohort_0000.json",
+          "sha256": "b69e1f75a85aa3048b294bcaf066f48022beb8a37b38f1f2587503a9c050a1c0"
+        },
+        "trace_index": 123,
+        "event": {
+          "turn_index": 0,
+          "phase": "verify",
+          "request_ids": [
+            "mmspec_459"
+          ],
+          "active_sequence_count": 1,
+          "input_shape": [
+            1,
+            22
+          ],
+          "attention_shape": [
+            1,
+            1,
+            22,
+            862
+          ],
+          "position_shape": [
+            3,
+            1,
+            22
+          ],
+          "requests": [
+            {
+              "request_id": "mmspec_459",
+              "batch_row": 0,
+              "past_tokens": 840,
+              "query_tokens": 22,
+              "tree_tokens": [
+                11,
+                1124,
+                1318,
+                90,
+                39,
+                92,
+                1124,
+                340,
+                12,
+                17767,
+                431,
+                284,
+                77335,
+                1124,
+                340,
+                12,
+                17767,
+                356,
+                284,
+                220,
+                16,
+                1124
+              ],
+              "tree_depths": [
+                0,
+                1,
+                2,
+                3,
+                4,
+                5,
+                6,
+                7,
+                8,
+                9,
+                10,
+                11,
+                2,
+                3,
+                4,
+                5,
+                6,
+                7,
+                8,
+                9,
+                10,
+                11
+              ],
+              "selected_path": [
+                0,
+                1,
+                2,
+                3
+              ],
+              "cached_path": [
+                0,
+                1,
+                2,
+                3
+              ],
+              "proposed": 21,
+              "accepted": 3,
+              "committed": [
+                1124,
+                1318,
+                90,
+                37
+              ],
+              "finish_reason": null
+            }
+          ]
+        }
+      }
+    },
+    {
+      "method": "medusa",
+      "batch_size": 2,
+      "correctness_scope": "Admission comes from the separately verified smoke/pilot/full evidence, not these excerpts.",
+      "raw_plan": {
+        "path": "results/batch_2/892fd57d7a4c0cd2/smoke/medusa/plan.json",
+        "sha256": "c6142b9bb41f613d4a6a5aa80cef3645ba31ff330adccb4bc440e317b9ac2355"
+      },
+      "raw_cohorts": [
+        {
+          "path": "results/batch_2/892fd57d7a4c0cd2/smoke/medusa/cohort_0000.json",
+          "sha256": "e200cc37d828d8648d9f4b4fe1ec64a621a6cf6b0bf9b1b471d6780cac5dea3c"
+        },
+        {
+          "path": "results/batch_2/892fd57d7a4c0cd2/smoke/medusa/cohort_0001.json",
+          "sha256": "d6a6751e1182422b3f2c20191991b959ed88e122aa93e9a54b1d44d4855fd1f6"
+        },
+        {
+          "path": "results/batch_2/892fd57d7a4c0cd2/smoke/medusa/cohort_0002.json",
+          "sha256": "3a386d1987153a3f2515ffe3202ad26ca3f16cf1dce1f6886b4230c68e1eaf59"
+        }
+      ],
+      "first_cohort_requests": [
+        {
+          "request_id": "mmspec_459",
+          "image_sha256": "36012f5442e7354df23d6623a733ed71957206d266886ed83994554abdbf8e98",
+          "first_turn_output_tokens": 1024,
+          "first_turn_finish_reason": "length"
+        },
+        {
+          "request_id": "mmspec_565",
+          "image_sha256": "880b765d11f9d3f4a722a82b59eae8116bdefcf24e50c0d9142c25b9f47fe353",
+          "first_turn_output_tokens": 170,
+          "first_turn_finish_reason": "eos"
+        }
+      ],
+      "prefill": {
+        "source": {
+          "path": "results/batch_2/892fd57d7a4c0cd2/smoke/medusa/cohort_0000.json",
+          "sha256": "e200cc37d828d8648d9f4b4fe1ec64a621a6cf6b0bf9b1b471d6780cac5dea3c"
+        },
+        "trace_index": 0,
+        "event": {
+          "turn_index": 0,
+          "phase": "prefill",
+          "request_ids": [
+            "mmspec_459",
+            "mmspec_565"
+          ],
+          "active_sequence_count": 2,
+          "input_shape": [
+            2,
+            1281
+          ],
+          "image_token_counts": [
+            275,
+            1230
+          ],
+          "image_grid_thw": [
+            [
+              1,
+              22,
+              50
+            ],
+            [
+              1,
+              60,
+              82
+            ]
+          ],
+          "projection_check": {
+            "enabled": true,
+            "checked": true,
+            "passed": true,
+            "calls": [
+              {
+                "input_shape": [
+                  2,
+                  1281,
+                  3584
+                ],
+                "full_logits_shape": [
+                  2,
+                  1281,
+                  152064
+                ],
+                "reduced_logits_shape": [
+                  2,
+                  1,
+                  152064
+                ],
+                "last_argmax_equal": [
+                  true,
+                  true
+                ],
+                "full_last_argmax": [
+                  1249,
+                  785
+                ],
+                "reduced_last_argmax": [
+                  1249,
+                  785
+                ],
+                "max_abs_delta": 0.0,
+                "max_abs_delta_per_row": [
+                  0.0,
+                  0.0
+                ]
+              }
+            ]
+          },
+          "prompt_lengths": [
+            700,
+            1281
+          ]
+        }
+      },
+      "shared_target_forward": {
+        "source": {
+          "path": "results/batch_2/892fd57d7a4c0cd2/smoke/medusa/cohort_0000.json",
+          "sha256": "e200cc37d828d8648d9f4b4fe1ec64a621a6cf6b0bf9b1b471d6780cac5dea3c"
+        },
+        "trace_index": 1,
+        "event": {
+          "turn_index": 0,
+          "phase": "verify",
+          "request_ids": [
+            "mmspec_459",
+            "mmspec_565"
+          ],
+          "active_sequence_count": 2,
+          "input_shape": [
+            2,
+            30
+          ],
+          "attention_shape": [
+            2,
+            1,
+            30,
+            1311
+          ],
+          "position_shape": [
+            3,
+            2,
+            30
+          ],
+          "requests": [
+            {
+              "request_id": "mmspec_459",
+              "batch_row": 0,
+              "past_tokens": 700,
+              "query_tokens": 30,
+              "tree_tokens": [
+                1249,
+                198,
+                1156,
+                785,
+                11625,
+                13,
+                2999,
+                5338,
+                10061,
+                785,
+                279,
+                198,
+                10061,
+                1249,
+                5338,
+                576,
+                16,
+                785,
+                279,
+                198,
+                10061,
+                785,
+                279,
+                785,
+                279,
+                785,
+                785,
+                785,
+                785,
+                785
+              ],
+              "tree_depths": [
+                0,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                3
+              ],
+              "selected_path": [
+                0
+              ],
+              "cached_path": [
+                0
+              ],
+              "proposed": 29,
+              "accepted": 0,
+              "committed": [
+                1477
+              ],
+              "finish_reason": null
+            },
+            {
+              "request_id": "mmspec_565",
+              "batch_row": 1,
+              "past_tokens": 1281,
+              "query_tokens": 30,
+              "tree_tokens": [
+                785,
+                785,
+                44,
+                641,
+                20629,
+                386,
+                279,
+                11190,
+                304,
+                785,
+                279,
+                44,
+                386,
+                304,
+                641,
+                220,
+                198,
+                785,
+                279,
+                44,
+                386,
+                304,
+                641,
+                220,
+                198,
+                785,
+                279,
+                44,
+                785,
+                785
+              ],
+              "tree_depths": [
+                0,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2
+              ],
+              "selected_path": [
+                0
+              ],
+              "cached_path": [
+                0
+              ],
+              "proposed": 29,
+              "accepted": 0,
+              "committed": [
+                34098
+              ],
+              "finish_reason": null
+            }
+          ]
+        }
+      },
+      "unequal_accepted_lengths": {
+        "source": {
+          "path": "results/batch_2/892fd57d7a4c0cd2/smoke/medusa/cohort_0000.json",
+          "sha256": "e200cc37d828d8648d9f4b4fe1ec64a621a6cf6b0bf9b1b471d6780cac5dea3c"
+        },
+        "trace_index": 2,
+        "event": {
+          "turn_index": 0,
+          "phase": "verify",
+          "request_ids": [
+            "mmspec_459",
+            "mmspec_565"
+          ],
+          "active_sequence_count": 2,
+          "input_shape": [
+            2,
+            30
+          ],
+          "attention_shape": [
+            2,
+            1,
+            30,
+            1312
+          ],
+          "position_shape": [
+            3,
+            2,
+            30
+          ],
+          "requests": [
+            {
+              "request_id": "mmspec_459",
+              "batch_row": 0,
+              "past_tokens": 701,
+              "query_tokens": 30,
+              "tree_tokens": [
+                1477,
+                279,
+                264,
+                11625,
+                8253,
+                1477,
+                419,
+                11047,
+                458,
+                11625,
+                6291,
+                279,
+                8253,
+                1477,
+                16224,
+                11047,
+                23643,
+                11625,
+                11625,
+                11625,
+                315,
+                8253,
+                1477,
+                279,
+                11625,
+                315,
+                11625,
+                315,
+                11625,
+                315
+              ],
+              "tree_depths": [
+                0,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                3,
+                3,
+                3,
+                3,
+                3,
+                3,
+                3,
+                3,
+                3,
+                3,
+                3
+              ],
+              "selected_path": [
+                0,
+                1
+              ],
+              "cached_path": [
+                0,
+                1
+              ],
+              "proposed": 29,
+              "accepted": 1,
+              "committed": [
+                279,
+                1482
+              ],
+              "finish_reason": null
+            },
+            {
+              "request_id": "mmspec_565",
+              "batch_row": 1,
+              "past_tokens": 1282,
+              "query_tokens": 30,
+              "tree_tokens": [
+                34098,
+                34098,
+                8600,
+                78924,
+                44,
+                380,
+                717,
+                3192,
+                1614,
+                8600,
+                34098,
+                279,
+                304,
+                1614,
+                78924,
+                11,
+                3070,
+                8600,
+                34098,
+                279,
+                8600,
+                34098,
+                279,
+                8600,
+                8600,
+                34098,
+                279,
+                8600,
+                34098,
+                279
+              ],
+              "tree_depths": [
+                0,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                3,
+                3,
+                3,
+                3,
+                3,
+                3
+              ],
+              "selected_path": [
+                0
+              ],
+              "cached_path": [
+                0
+              ],
+              "proposed": 29,
+              "accepted": 0,
+              "committed": [
+                3461
+              ],
+              "finish_reason": null
+            }
+          ]
+        }
+      },
+      "after_request_retirement": {
+        "source": {
+          "path": "results/batch_2/892fd57d7a4c0cd2/smoke/medusa/cohort_0000.json",
+          "sha256": "e200cc37d828d8648d9f4b4fe1ec64a621a6cf6b0bf9b1b471d6780cac5dea3c"
+        },
+        "trace_index": 92,
+        "event": {
+          "turn_index": 0,
+          "phase": "verify",
+          "request_ids": [
+            "mmspec_459"
+          ],
+          "active_sequence_count": 1,
+          "input_shape": [
+            1,
+            30
+          ],
+          "attention_shape": [
+            1,
+            1,
+            30,
+            896
+          ],
+          "position_shape": [
+            3,
+            1,
+            30
+          ],
+          "requests": [
+            {
+              "request_id": "mmspec_459",
+              "batch_row": 0,
+              "past_tokens": 866,
+              "query_tokens": 30,
+              "tree_tokens": [
+                348,
+                600,
+                348,
+                284,
+                72,
+                1124,
+                85,
+                647,
+                75738,
+                348,
+                600,
+                647,
+                72,
+                1124,
+                356,
+                348,
+                600,
+                647,
+                72,
+                348,
+                600,
+                348,
+                600,
+                348,
+                600,
+                348,
+                348,
+                600,
+                348,
+                348
+              ],
+              "tree_depths": [
+                0,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                3,
+                3,
+                3,
+                3
+              ],
+              "selected_path": [
+                0
+              ],
+              "cached_path": [
+                0
+              ],
+              "proposed": 29,
+              "accepted": 0,
+              "committed": [
+                920
+              ],
+              "finish_reason": null
+            }
+          ]
+        }
+      }
+    },
+    {
+      "method": "msd",
+      "batch_size": 2,
+      "correctness_scope": "Admission comes from the separately verified smoke/pilot/full evidence, not these excerpts.",
+      "raw_plan": {
+        "path": "results/batch_2/892fd57d7a4c0cd2/smoke/msd/plan.json",
+        "sha256": "5707b69d7000e3691bf9b807bf93748204c2bdd34f444f1c3c7c855144e0c502"
+      },
+      "raw_cohorts": [
+        {
+          "path": "results/batch_2/892fd57d7a4c0cd2/smoke/msd/cohort_0000.json",
+          "sha256": "78e8019cecb41135ddd9557576b3110140fdd8fbf19e64e41b2c62a5d3b7ca41"
+        },
+        {
+          "path": "results/batch_2/892fd57d7a4c0cd2/smoke/msd/cohort_0001.json",
+          "sha256": "4564504492738fe21f56b5fba44d15be1e8bf0b73b8bc85862eee106660e657d"
+        },
+        {
+          "path": "results/batch_2/892fd57d7a4c0cd2/smoke/msd/cohort_0002.json",
+          "sha256": "b9898cef4e113a942e5afe0e49af1f0b1d07e6695f06e6e35b2eaa9be72507e2"
+        }
+      ],
+      "first_cohort_requests": [
+        {
+          "request_id": "mmspec_459",
+          "image_sha256": "36012f5442e7354df23d6623a733ed71957206d266886ed83994554abdbf8e98",
+          "first_turn_output_tokens": 949,
+          "first_turn_finish_reason": "eos"
+        },
+        {
+          "request_id": "mmspec_565",
+          "image_sha256": "880b765d11f9d3f4a722a82b59eae8116bdefcf24e50c0d9142c25b9f47fe353",
+          "first_turn_output_tokens": 170,
+          "first_turn_finish_reason": "eos"
+        }
+      ],
+      "prefill": {
+        "source": {
+          "path": "results/batch_2/892fd57d7a4c0cd2/smoke/msd/cohort_0000.json",
+          "sha256": "78e8019cecb41135ddd9557576b3110140fdd8fbf19e64e41b2c62a5d3b7ca41"
+        },
+        "trace_index": 0,
+        "event": {
+          "turn_index": 0,
+          "phase": "prefill",
+          "request_ids": [
+            "mmspec_459",
+            "mmspec_565"
+          ],
+          "active_sequence_count": 2,
+          "input_shape": [
+            2,
+            1281
+          ],
+          "image_token_counts": [
+            275,
+            1230
+          ],
+          "image_grid_thw": [
+            [
+              1,
+              22,
+              50
+            ],
+            [
+              1,
+              60,
+              82
+            ]
+          ],
+          "projection_check": {
+            "enabled": true,
+            "checked": true,
+            "passed": true,
+            "calls": [
+              {
+                "input_shape": [
+                  2,
+                  1281,
+                  3584
+                ],
+                "full_logits_shape": [
+                  2,
+                  1281,
+                  152064
+                ],
+                "reduced_logits_shape": [
+                  2,
+                  1,
+                  152064
+                ],
+                "last_argmax_equal": [
+                  true,
+                  true
+                ],
+                "full_last_argmax": [
+                  1249,
+                  785
+                ],
+                "reduced_last_argmax": [
+                  1249,
+                  785
+                ],
+                "max_abs_delta": 0.0,
+                "max_abs_delta_per_row": [
+                  0.0,
+                  0.0
+                ]
+              }
+            ]
+          },
+          "prompt_lengths": [
+            700,
+            1281
+          ]
+        }
+      },
+      "shared_target_forward": {
+        "source": {
+          "path": "results/batch_2/892fd57d7a4c0cd2/smoke/msd/cohort_0000.json",
+          "sha256": "78e8019cecb41135ddd9557576b3110140fdd8fbf19e64e41b2c62a5d3b7ca41"
+        },
+        "trace_index": 1,
+        "event": {
+          "turn_index": 0,
+          "phase": "verify",
+          "request_ids": [
+            "mmspec_459",
+            "mmspec_565"
+          ],
+          "active_sequence_count": 2,
+          "input_shape": [
+            2,
+            59
+          ],
+          "attention_shape": [
+            2,
+            1,
+            59,
+            1340
+          ],
+          "position_shape": [
+            3,
+            2,
+            59
+          ],
+          "requests": [
+            {
+              "request_id": "mmspec_459",
+              "batch_row": 0,
+              "past_tokens": 700,
+              "query_tokens": 59,
+              "tree_tokens": [
+                1249,
+                11625,
+                1477,
+                8253,
+                11047,
+                4226,
+                23643,
+                3535,
+                279,
+                279,
+                279,
+                279,
+                279,
+                279,
+                3491,
+                2661,
+                23606,
+                4396,
+                6291,
+                4226,
+                4396,
+                4734,
+                3070,
+                304,
+                11,
+                315,
+                369,
+                10449,
+                15860,
+                448,
+                1667,
+                2661,
+                4226,
+                6291,
+                3491,
+                369,
+                311,
+                279,
+                582,
+                279,
+                279,
+                11,
+                279,
+                369,
+                311,
+                304,
+                279,
+                369,
+                279,
+                2661,
+                2661,
+                1156,
+                2661,
+                279,
+                1156,
+                279,
+                1156,
+                279,
+                279
+              ],
+              "tree_depths": [
+                0,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                3,
+                3,
+                3,
+                3,
+                3,
+                3,
+                3,
+                3,
+                3,
+                4,
+                4,
+                4,
+                4,
+                4,
+                4,
+                4,
+                4,
+                4,
+                4,
+                4,
+                4,
+                4,
+                4,
+                5,
+                5,
+                5,
+                5,
+                5,
+                5,
+                5,
+                5,
+                5,
+                5,
+                5,
+                5,
+                6,
+                6,
+                6,
+                6,
+                6,
+                6,
+                6,
+                6,
+                6,
+                6
+              ],
+              "selected_path": [
+                0,
+                2,
+                9
+              ],
+              "cached_path": [
+                0,
+                2,
+                9
+              ],
+              "proposed": 58,
+              "accepted": 2,
+              "committed": [
+                1477,
+                279,
+                1482
+              ],
+              "finish_reason": null
+            },
+            {
+              "request_id": "mmspec_565",
+              "batch_row": 1,
+              "past_tokens": 1281,
+              "query_tokens": 59,
+              "tree_tokens": [
+                785,
+                386,
+                296,
+                3070,
+                1565,
+                78553,
+                34098,
+                28827,
+                84280,
+                32559,
+                5068,
+                477,
+                28300,
+                3846,
+                8698,
+                3758,
+                380,
+                8832,
+                2819,
+                267,
+                615,
+                25112,
+                1716,
+                380,
+                2819,
+                1671,
+                44,
+                76,
+                44,
+                76,
+                3461,
+                3461,
+                3461,
+                3461,
+                956,
+                380,
+                3461,
+                81,
+                956,
+                1614,
+                380,
+                3461,
+                477,
+                477,
+                1614,
+                323,
+                3461,
+                3461,
+                1614,
+                323,
+                1614,
+                1614,
+                3461,
+                3461,
+                323,
+                702,
+                374,
+                374,
+                1012
+              ],
+              "tree_depths": [
+                0,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                3,
+                3,
+                3,
+                3,
+                3,
+                3,
+                3,
+                3,
+                3,
+                3,
+                3,
+                4,
+                4,
+                4,
+                4,
+                4,
+                4,
+                4,
+                4,
+                4,
+                4,
+                5,
+                5,
+                5,
+                5,
+                6
+              ],
+              "selected_path": [
+                0,
+                6,
+                30,
+                39
+              ],
+              "cached_path": [
+                0,
+                6,
+                30,
+                39
+              ],
+              "proposed": 58,
+              "accepted": 3,
+              "committed": [
+                34098,
+                3461,
+                1614,
+                374
+              ],
+              "finish_reason": null
+            }
+          ]
+        }
+      },
+      "unequal_accepted_lengths": {
+        "source": {
+          "path": "results/batch_2/892fd57d7a4c0cd2/smoke/msd/cohort_0000.json",
+          "sha256": "78e8019cecb41135ddd9557576b3110140fdd8fbf19e64e41b2c62a5d3b7ca41"
+        },
+        "trace_index": 1,
+        "event": {
+          "turn_index": 0,
+          "phase": "verify",
+          "request_ids": [
+            "mmspec_459",
+            "mmspec_565"
+          ],
+          "active_sequence_count": 2,
+          "input_shape": [
+            2,
+            59
+          ],
+          "attention_shape": [
+            2,
+            1,
+            59,
+            1340
+          ],
+          "position_shape": [
+            3,
+            2,
+            59
+          ],
+          "requests": [
+            {
+              "request_id": "mmspec_459",
+              "batch_row": 0,
+              "past_tokens": 700,
+              "query_tokens": 59,
+              "tree_tokens": [
+                1249,
+                11625,
+                1477,
+                8253,
+                11047,
+                4226,
+                23643,
+                3535,
+                279,
+                279,
+                279,
+                279,
+                279,
+                279,
+                3491,
+                2661,
+                23606,
+                4396,
+                6291,
+                4226,
+                4396,
+                4734,
+                3070,
+                304,
+                11,
+                315,
+                369,
+                10449,
+                15860,
+                448,
+                1667,
+                2661,
+                4226,
+                6291,
+                3491,
+                369,
+                311,
+                279,
+                582,
+                279,
+                279,
+                11,
+                279,
+                369,
+                311,
+                304,
+                279,
+                369,
+                279,
+                2661,
+                2661,
+                1156,
+                2661,
+                279,
+                1156,
+                279,
+                1156,
+                279,
+                279
+              ],
+              "tree_depths": [
+                0,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                3,
+                3,
+                3,
+                3,
+                3,
+                3,
+                3,
+                3,
+                3,
+                4,
+                4,
+                4,
+                4,
+                4,
+                4,
+                4,
+                4,
+                4,
+                4,
+                4,
+                4,
+                4,
+                4,
+                5,
+                5,
+                5,
+                5,
+                5,
+                5,
+                5,
+                5,
+                5,
+                5,
+                5,
+                5,
+                6,
+                6,
+                6,
+                6,
+                6,
+                6,
+                6,
+                6,
+                6,
+                6
+              ],
+              "selected_path": [
+                0,
+                2,
+                9
+              ],
+              "cached_path": [
+                0,
+                2,
+                9
+              ],
+              "proposed": 58,
+              "accepted": 2,
+              "committed": [
+                1477,
+                279,
+                1482
+              ],
+              "finish_reason": null
+            },
+            {
+              "request_id": "mmspec_565",
+              "batch_row": 1,
+              "past_tokens": 1281,
+              "query_tokens": 59,
+              "tree_tokens": [
+                785,
+                386,
+                296,
+                3070,
+                1565,
+                78553,
+                34098,
+                28827,
+                84280,
+                32559,
+                5068,
+                477,
+                28300,
+                3846,
+                8698,
+                3758,
+                380,
+                8832,
+                2819,
+                267,
+                615,
+                25112,
+                1716,
+                380,
+                2819,
+                1671,
+                44,
+                76,
+                44,
+                76,
+                3461,
+                3461,
+                3461,
+                3461,
+                956,
+                380,
+                3461,
+                81,
+                956,
+                1614,
+                380,
+                3461,
+                477,
+                477,
+                1614,
+                323,
+                3461,
+                3461,
+                1614,
+                323,
+                1614,
+                1614,
+                3461,
+                3461,
+                323,
+                702,
+                374,
+                374,
+                1012
+              ],
+              "tree_depths": [
+                0,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                3,
+                3,
+                3,
+                3,
+                3,
+                3,
+                3,
+                3,
+                3,
+                3,
+                3,
+                4,
+                4,
+                4,
+                4,
+                4,
+                4,
+                4,
+                4,
+                4,
+                4,
+                5,
+                5,
+                5,
+                5,
+                6
+              ],
+              "selected_path": [
+                0,
+                6,
+                30,
+                39
+              ],
+              "cached_path": [
+                0,
+                6,
+                30,
+                39
+              ],
+              "proposed": 58,
+              "accepted": 3,
+              "committed": [
+                34098,
+                3461,
+                1614,
+                374
+              ],
+              "finish_reason": null
+            }
+          ]
+        }
+      },
+      "after_request_retirement": {
+        "source": {
+          "path": "results/batch_2/892fd57d7a4c0cd2/smoke/msd/cohort_0000.json",
+          "sha256": "78e8019cecb41135ddd9557576b3110140fdd8fbf19e64e41b2c62a5d3b7ca41"
+        },
+        "trace_index": 47,
+        "event": {
+          "turn_index": 0,
+          "phase": "verify",
+          "request_ids": [
+            "mmspec_459"
+          ],
+          "active_sequence_count": 1,
+          "input_shape": [
+            1,
+            59
+          ],
+          "attention_shape": [
+            1,
+            1,
+            59,
+            910
+          ],
+          "position_shape": [
+            3,
+            1,
+            59
+          ],
+          "requests": [
+            {
+              "request_id": "mmspec_459",
+              "batch_row": 0,
+              "past_tokens": 851,
+              "query_tokens": 59,
+              "tree_tokens": [
+                1155,
+                8,
+                11730,
+                284,
+                1124,
+                220,
+                220,
+                1124,
+                647,
+                16,
+                17,
+                15,
+                19,
+                18,
+                37018,
+                1318,
+                11,
+                1124,
+                59,
+                13,
+                1124,
+                13,
+                59,
+                1124,
+                59,
+                90,
+                90,
+                1124,
+                1124,
+                220,
+                1318,
+                11,
+                37018,
+                50853,
+                15136,
+                48053,
+                31610,
+                2359,
+                26888,
+                91550,
+                1318,
+                11,
+                37018,
+                15136,
+                50853,
+                15,
+                1318,
+                11,
+                37018,
+                50853,
+                15136,
+                16,
+                1318,
+                11,
+                37018,
+                53,
+                85,
+                1318,
+                15
+              ],
+              "tree_depths": [
+                0,
+                1,
+                1,
+                2,
+                2,
+                2,
+                3,
+                3,
+                3,
+                4,
+                4,
+                4,
+                4,
+                4,
+                4,
+                4,
+                4,
+                5,
+                5,
+                5,
+                5,
+                5,
+                5,
+                5,
+                5,
+                5,
+                5,
+                5,
+                5,
+                5,
+                6,
+                6,
+                6,
+                6,
+                6,
+                6,
+                6,
+                6,
+                6,
+                6,
+                6,
+                6,
+                6,
+                6,
+                6,
+                6,
+                6,
+                6,
+                6,
+                6,
+                6,
+                6,
+                6,
+                6,
+                6,
+                6,
+                6,
+                6,
+                6
+              ],
+              "selected_path": [
+                0,
+                1,
+                3,
+                6,
+                10
+              ],
+              "cached_path": [
+                0,
+                1,
+                3,
+                6,
+                10
+              ],
+              "proposed": 58,
+              "accepted": 4,
+              "committed": [
+                8,
+                284,
+                220,
+                17,
+                575
+              ],
+              "finish_reason": null
+            }
+          ]
+        }
+      }
+    },
+    {
+      "method": "pld",
+      "batch_size": 2,
+      "correctness_scope": "Admission comes from the separately verified smoke/pilot/full evidence, not these excerpts.",
+      "raw_plan": {
+        "path": "results/batch_2/892fd57d7a4c0cd2/smoke/pld/plan.json",
+        "sha256": "95b33a82395f8f32f51c4279003576434facbde969333eadfb449bea8a05ad7a"
+      },
+      "raw_cohorts": [
+        {
+          "path": "results/batch_2/892fd57d7a4c0cd2/smoke/pld/cohort_0000.json",
+          "sha256": "85c1db51e13f3c8cc165654cda77b6adf8fa546c3e411181822067c204db1b82"
+        },
+        {
+          "path": "results/batch_2/892fd57d7a4c0cd2/smoke/pld/cohort_0001.json",
+          "sha256": "7d4d5e8e37657c54ee6c840f822bb13e22c8a71e433e94b4aaa60008489a97f3"
+        },
+        {
+          "path": "results/batch_2/892fd57d7a4c0cd2/smoke/pld/cohort_0002.json",
+          "sha256": "8d29942a2778fb53c4d7b6687e141eea09b86c1ed73274bcf89e1962d0110642"
+        }
+      ],
+      "first_cohort_requests": [
+        {
+          "request_id": "mmspec_459",
+          "image_sha256": "36012f5442e7354df23d6623a733ed71957206d266886ed83994554abdbf8e98",
+          "first_turn_output_tokens": 1024,
+          "first_turn_finish_reason": "length"
+        },
+        {
+          "request_id": "mmspec_565",
+          "image_sha256": "880b765d11f9d3f4a722a82b59eae8116bdefcf24e50c0d9142c25b9f47fe353",
+          "first_turn_output_tokens": 170,
+          "first_turn_finish_reason": "eos"
+        }
+      ],
+      "prefill": {
+        "source": {
+          "path": "results/batch_2/892fd57d7a4c0cd2/smoke/pld/cohort_0000.json",
+          "sha256": "85c1db51e13f3c8cc165654cda77b6adf8fa546c3e411181822067c204db1b82"
+        },
+        "trace_index": 0,
+        "event": {
+          "turn_index": 0,
+          "phase": "prefill",
+          "request_ids": [
+            "mmspec_459",
+            "mmspec_565"
+          ],
+          "active_sequence_count": 2,
+          "input_shape": [
+            2,
+            1281
+          ],
+          "image_token_counts": [
+            275,
+            1230
+          ],
+          "image_grid_thw": [
+            [
+              1,
+              22,
+              50
+            ],
+            [
+              1,
+              60,
+              82
+            ]
+          ],
+          "projection_check": {
+            "enabled": true,
+            "checked": true,
+            "passed": true,
+            "calls": [
+              {
+                "input_shape": [
+                  2,
+                  1281,
+                  3584
+                ],
+                "full_logits_shape": [
+                  2,
+                  1281,
+                  152064
+                ],
+                "reduced_logits_shape": [
+                  2,
+                  1,
+                  152064
+                ],
+                "last_argmax_equal": [
+                  true,
+                  true
+                ],
+                "full_last_argmax": [
+                  1249,
+                  785
+                ],
+                "reduced_last_argmax": [
+                  1249,
+                  785
+                ],
+                "max_abs_delta": 0.0,
+                "max_abs_delta_per_row": [
+                  0.0,
+                  0.0
+                ]
+              }
+            ]
+          },
+          "prompt_lengths": [
+            700,
+            1281
+          ]
+        }
+      },
+      "shared_target_forward": {
+        "source": {
+          "path": "results/batch_2/892fd57d7a4c0cd2/smoke/pld/cohort_0000.json",
+          "sha256": "85c1db51e13f3c8cc165654cda77b6adf8fa546c3e411181822067c204db1b82"
+        },
+        "trace_index": 1,
+        "event": {
+          "turn_index": 0,
+          "phase": "verify",
+          "active_sequence_count": 2,
+          "request_ids": [
+            "mmspec_459",
+            "mmspec_565"
+          ],
+          "input_shape": [
+            2,
+            1
+          ],
+          "attention_shape": [
+            2,
+            1282
+          ],
+          "position_shape": [
+            3,
+            2,
+            1
+          ],
+          "requests": [
+            {
+              "request_id": "mmspec_459",
+              "batch_row": 0,
+              "past_tokens": 700,
+              "query_tokens": 1,
+              "proposed": [],
+              "accepted": 0,
+              "committed": [
+                1477
+              ],
+              "finish_reason": null,
+              "repetition_trim": null,
+              "cycle_escape": null,
+              "raw_accepted": null
+            },
+            {
+              "request_id": "mmspec_565",
+              "batch_row": 1,
+              "past_tokens": 1281,
+              "query_tokens": 1,
+              "proposed": [],
+              "accepted": 0,
+              "committed": [
+                34098
+              ],
+              "finish_reason": null,
+              "repetition_trim": null,
+              "cycle_escape": null,
+              "raw_accepted": null
+            }
+          ]
+        }
+      },
+      "unequal_accepted_lengths": {
+        "source": {
+          "path": "results/batch_2/892fd57d7a4c0cd2/smoke/pld/cohort_0000.json",
+          "sha256": "85c1db51e13f3c8cc165654cda77b6adf8fa546c3e411181822067c204db1b82"
+        },
+        "trace_index": 54,
+        "event": {
+          "turn_index": 0,
+          "phase": "verify",
+          "active_sequence_count": 2,
+          "request_ids": [
+            "mmspec_459",
+            "mmspec_565"
+          ],
+          "input_shape": [
+            2,
+            11
+          ],
+          "attention_shape": [
+            2,
+            1345
+          ],
+          "position_shape": [
+            3,
+            2,
+            11
+          ],
+          "requests": [
+            {
+              "request_id": "mmspec_459",
+              "batch_row": 0,
+              "past_tokens": 753,
+              "query_tokens": 1,
+              "proposed": [],
+              "accepted": 0,
+              "committed": [
+                331
+              ],
+              "finish_reason": null,
+              "repetition_trim": null,
+              "cycle_escape": null,
+              "raw_accepted": null
+            },
+            {
+              "request_id": "mmspec_565",
+              "batch_row": 1,
+              "past_tokens": 1334,
+              "query_tokens": 11,
+              "proposed": [
+                39148,
+                12,
+                17,
+                19,
+                15,
+                22,
+                1614,
+                320,
+                6754,
+                5765
+              ],
+              "accepted": 9,
+              "committed": [
+                39148,
+                12,
+                17,
+                19,
+                15,
+                22,
+                1614,
+                320,
+                6754,
+                8979
+              ],
+              "finish_reason": null,
+              "repetition_trim": null,
+              "cycle_escape": null,
+              "raw_accepted": null
+            }
+          ]
+        }
+      },
+      "after_request_retirement": {
+        "source": {
+          "path": "results/batch_2/892fd57d7a4c0cd2/smoke/pld/cohort_0000.json",
+          "sha256": "85c1db51e13f3c8cc165654cda77b6adf8fa546c3e411181822067c204db1b82"
+        },
+        "trace_index": 147,
+        "event": {
+          "turn_index": 0,
+          "phase": "verify",
+          "active_sequence_count": 1,
+          "request_ids": [
+            "mmspec_459"
+          ],
+          "input_shape": [
+            1,
+            1
+          ],
+          "attention_shape": [
+            1,
+            848
+          ],
+          "position_shape": [
+            3,
+            1,
+            1
+          ],
+          "requests": [
+            {
+              "request_id": "mmspec_459",
+              "batch_row": 0,
+              "past_tokens": 847,
+              "query_tokens": 1,
+              "proposed": [],
+              "accepted": 0,
+              "committed": [
+                12
+              ],
+              "finish_reason": null,
+              "repetition_trim": null,
+              "cycle_escape": null,
+              "raw_accepted": null
+            }
+          ]
+        }
+      }
+    },
+    {
+      "method": "recycling",
+      "batch_size": 2,
+      "correctness_scope": "Admission comes from the separately verified smoke/pilot/full evidence, not these excerpts.",
+      "raw_plan": {
+        "path": "results/batch_2/fdb79e62ea78c449/smoke/recycling/plan.json",
+        "sha256": "078b896c0c00e518e10d72d13597864b323753601688b4d6d1c0c86ccc39c4dd"
+      },
+      "raw_cohorts": [
+        {
+          "path": "results/batch_2/fdb79e62ea78c449/smoke/recycling/cohort_0000.json",
+          "sha256": "2529045756230e72646810ca5c49b5452d429abb38de15c9de52d5d864c93d5c"
+        },
+        {
+          "path": "results/batch_2/fdb79e62ea78c449/smoke/recycling/cohort_0001.json",
+          "sha256": "a2e865d7353c5be01103d95f1100d9241ffc2f4bcc19ee122a5ad91dcec940c3"
+        },
+        {
+          "path": "results/batch_2/fdb79e62ea78c449/smoke/recycling/cohort_0002.json",
+          "sha256": "36a2b1b54b5fe07e5bacfd17c9a6df2880a05ab09453c0ba6c50fe0855d76330"
+        }
+      ],
+      "first_cohort_requests": [
+        {
+          "request_id": "mmspec_459",
+          "image_sha256": "36012f5442e7354df23d6623a733ed71957206d266886ed83994554abdbf8e98",
+          "first_turn_output_tokens": 900,
+          "first_turn_finish_reason": "upstream_recycling_repetition_guard"
+        },
+        {
+          "request_id": "mmspec_565",
+          "image_sha256": "880b765d11f9d3f4a722a82b59eae8116bdefcf24e50c0d9142c25b9f47fe353",
+          "first_turn_output_tokens": 170,
+          "first_turn_finish_reason": "eos"
+        }
+      ],
+      "prefill": {
+        "source": {
+          "path": "results/batch_2/fdb79e62ea78c449/smoke/recycling/cohort_0000.json",
+          "sha256": "2529045756230e72646810ca5c49b5452d429abb38de15c9de52d5d864c93d5c"
+        },
+        "trace_index": 0,
+        "event": {
+          "turn_index": 0,
+          "phase": "prefill",
+          "request_ids": [
+            "mmspec_459",
+            "mmspec_565"
+          ],
+          "active_sequence_count": 2,
+          "input_shape": [
+            2,
+            1281
+          ],
+          "image_token_counts": [
+            275,
+            1230
+          ],
+          "image_grid_thw": [
+            [
+              1,
+              22,
+              50
+            ],
+            [
+              1,
+              60,
+              82
+            ]
+          ],
+          "projection_check": null,
+          "prompt_lengths": [
+            700,
+            1281
+          ]
+        }
+      },
+      "shared_target_forward": {
+        "source": {
+          "path": "results/batch_2/fdb79e62ea78c449/smoke/recycling/cohort_0000.json",
+          "sha256": "2529045756230e72646810ca5c49b5452d429abb38de15c9de52d5d864c93d5c"
+        },
+        "trace_index": 1,
+        "event": {
+          "turn_index": 0,
+          "phase": "verify",
+          "active_sequence_count": 2,
+          "request_ids": [
+            "mmspec_459",
+            "mmspec_565"
+          ],
+          "input_shape": [
+            2,
+            1
+          ],
+          "attention_shape": [
+            2,
+            1282
+          ],
+          "position_shape": [
+            3,
+            2,
+            1
+          ],
+          "requests": [
+            {
+              "request_id": "mmspec_459",
+              "batch_row": 0,
+              "past_tokens": 700,
+              "query_tokens": 1,
+              "proposed": [],
+              "accepted": 0,
+              "committed": [
+                1477
+              ],
+              "finish_reason": null,
+              "repetition_trim": null,
+              "cycle_escape": null,
+              "raw_accepted": 0
+            },
+            {
+              "request_id": "mmspec_565",
+              "batch_row": 1,
+              "past_tokens": 1281,
+              "query_tokens": 1,
+              "proposed": [],
+              "accepted": 0,
+              "committed": [
+                34098
+              ],
+              "finish_reason": null,
+              "repetition_trim": null,
+              "cycle_escape": null,
+              "raw_accepted": 0
+            }
+          ]
+        }
+      },
+      "unequal_accepted_lengths": {
+        "source": {
+          "path": "results/batch_2/fdb79e62ea78c449/smoke/recycling/cohort_0000.json",
+          "sha256": "2529045756230e72646810ca5c49b5452d429abb38de15c9de52d5d864c93d5c"
+        },
+        "trace_index": 7,
+        "event": {
+          "turn_index": 0,
+          "phase": "verify",
+          "active_sequence_count": 2,
+          "request_ids": [
+            "mmspec_459",
+            "mmspec_565"
+          ],
+          "input_shape": [
+            2,
+            6
+          ],
+          "attention_shape": [
+            2,
+            1293
+          ],
+          "position_shape": [
+            3,
+            2,
+            6
+          ],
+          "requests": [
+            {
+              "request_id": "mmspec_459",
+              "batch_row": 0,
+              "past_tokens": 706,
+              "query_tokens": 6,
+              "proposed": [
+                1155,
+                15087,
+                151645,
+                198,
+                18724
+              ],
+              "accepted": 1,
+              "committed": [
+                1155,
+                8
+              ],
+              "finish_reason": null,
+              "repetition_trim": null,
+              "cycle_escape": null,
+              "raw_accepted": 1
+            },
+            {
+              "request_id": "mmspec_565",
+              "batch_row": 1,
+              "past_tokens": 1287,
+              "query_tokens": 1,
+              "proposed": [],
+              "accepted": 0,
+              "committed": [
+                389
+              ],
+              "finish_reason": null,
+              "repetition_trim": null,
+              "cycle_escape": null,
+              "raw_accepted": 0
+            }
+          ]
+        }
+      },
+      "after_request_retirement": {
+        "source": {
+          "path": "results/batch_2/fdb79e62ea78c449/smoke/recycling/cohort_0000.json",
+          "sha256": "2529045756230e72646810ca5c49b5452d429abb38de15c9de52d5d864c93d5c"
+        },
+        "trace_index": 125,
+        "event": {
+          "turn_index": 0,
+          "phase": "verify",
+          "active_sequence_count": 1,
+          "request_ids": [
+            "mmspec_459"
+          ],
+          "input_shape": [
+            1,
+            1
+          ],
+          "attention_shape": [
+            1,
+            857
+          ],
+          "position_shape": [
+            3,
+            1,
+            1
+          ],
+          "requests": [
+            {
+              "request_id": "mmspec_459",
+              "batch_row": 0,
+              "past_tokens": 856,
+              "query_tokens": 1,
+              "proposed": [],
+              "accepted": 0,
+              "committed": [
+                62
+              ],
+              "finish_reason": null,
+              "repetition_trim": null,
+              "cycle_escape": null,
+              "raw_accepted": 0
+            }
+          ]
+        }
+      }
+    },
+    {
+      "method": "sam",
+      "batch_size": 2,
+      "correctness_scope": "Admission comes from the separately verified smoke/pilot/full evidence, not these excerpts.",
+      "raw_plan": {
+        "path": "results/batch_2/892fd57d7a4c0cd2/smoke/sam/plan.json",
+        "sha256": "78f22672e37b4b3b4fc29d2b050eb656155240514a4b7ac34069bee2d36b6124"
+      },
+      "raw_cohorts": [
+        {
+          "path": "results/batch_2/892fd57d7a4c0cd2/smoke/sam/cohort_0000.json",
+          "sha256": "ccfcf4a564c5b618c7ed2707eda6065f37244eed1877a81183510b9cd59644f3"
+        },
+        {
+          "path": "results/batch_2/892fd57d7a4c0cd2/smoke/sam/cohort_0001.json",
+          "sha256": "8e0237ba31fd41c8362caa0bbbe7914c0225105f5168630e559d8a1f809078d1"
+        },
+        {
+          "path": "results/batch_2/892fd57d7a4c0cd2/smoke/sam/cohort_0002.json",
+          "sha256": "c3dc1844743ffc48451e103b4f3d5a384aa4067aac9aaeae4b6f8b03575f11e5"
+        }
+      ],
+      "first_cohort_requests": [
+        {
+          "request_id": "mmspec_459",
+          "image_sha256": "36012f5442e7354df23d6623a733ed71957206d266886ed83994554abdbf8e98",
+          "first_turn_output_tokens": 866,
+          "first_turn_finish_reason": "eos"
+        },
+        {
+          "request_id": "mmspec_565",
+          "image_sha256": "880b765d11f9d3f4a722a82b59eae8116bdefcf24e50c0d9142c25b9f47fe353",
+          "first_turn_output_tokens": 170,
+          "first_turn_finish_reason": "eos"
+        }
+      ],
+      "prefill": {
+        "source": {
+          "path": "results/batch_2/892fd57d7a4c0cd2/smoke/sam/cohort_0000.json",
+          "sha256": "ccfcf4a564c5b618c7ed2707eda6065f37244eed1877a81183510b9cd59644f3"
+        },
+        "trace_index": 0,
+        "event": {
+          "turn_index": 0,
+          "phase": "prefill",
+          "request_ids": [
+            "mmspec_459",
+            "mmspec_565"
+          ],
+          "active_sequence_count": 2,
+          "input_shape": [
+            2,
+            1281
+          ],
+          "image_token_counts": [
+            275,
+            1230
+          ],
+          "image_grid_thw": [
+            [
+              1,
+              22,
+              50
+            ],
+            [
+              1,
+              60,
+              82
+            ]
+          ],
+          "projection_check": {
+            "enabled": true,
+            "checked": true,
+            "passed": true,
+            "calls": [
+              {
+                "input_shape": [
+                  2,
+                  1281,
+                  3584
+                ],
+                "full_logits_shape": [
+                  2,
+                  1281,
+                  152064
+                ],
+                "reduced_logits_shape": [
+                  2,
+                  1,
+                  152064
+                ],
+                "last_argmax_equal": [
+                  true,
+                  true
+                ],
+                "full_last_argmax": [
+                  1249,
+                  785
+                ],
+                "reduced_last_argmax": [
+                  1249,
+                  785
+                ],
+                "max_abs_delta": 0.0,
+                "max_abs_delta_per_row": [
+                  0.0,
+                  0.0
+                ]
+              }
+            ]
+          },
+          "prompt_lengths": [
+            700,
+            1281
+          ]
+        }
+      },
+      "shared_target_forward": {
+        "source": {
+          "path": "results/batch_2/892fd57d7a4c0cd2/smoke/sam/cohort_0000.json",
+          "sha256": "ccfcf4a564c5b618c7ed2707eda6065f37244eed1877a81183510b9cd59644f3"
+        },
+        "trace_index": 1,
+        "event": {
+          "turn_index": 0,
+          "phase": "verify",
+          "active_sequence_count": 2,
+          "request_ids": [
+            "mmspec_459",
+            "mmspec_565"
+          ],
+          "input_shape": [
+            2,
+            1
+          ],
+          "attention_shape": [
+            2,
+            1282
+          ],
+          "position_shape": [
+            3,
+            2,
+            1
+          ],
+          "requests": [
+            {
+              "request_id": "mmspec_459",
+              "batch_row": 0,
+              "past_tokens": 700,
+              "query_tokens": 1,
+              "proposed": [],
+              "accepted": 0,
+              "committed": [
+                1477
+              ],
+              "finish_reason": null,
+              "repetition_trim": null,
+              "cycle_escape": null,
+              "raw_accepted": null
+            },
+            {
+              "request_id": "mmspec_565",
+              "batch_row": 1,
+              "past_tokens": 1281,
+              "query_tokens": 1,
+              "proposed": [],
+              "accepted": 0,
+              "committed": [
+                34098
+              ],
+              "finish_reason": null,
+              "repetition_trim": null,
+              "cycle_escape": null,
+              "raw_accepted": null
+            }
+          ]
+        }
+      },
+      "unequal_accepted_lengths": {
+        "source": {
+          "path": "results/batch_2/892fd57d7a4c0cd2/smoke/sam/cohort_0000.json",
+          "sha256": "ccfcf4a564c5b618c7ed2707eda6065f37244eed1877a81183510b9cd59644f3"
+        },
+        "trace_index": 3,
+        "event": {
+          "turn_index": 0,
+          "phase": "verify",
+          "active_sequence_count": 2,
+          "request_ids": [
+            "mmspec_459",
+            "mmspec_565"
+          ],
+          "input_shape": [
+            2,
+            5
+          ],
+          "attention_shape": [
+            2,
+            1288
+          ],
+          "position_shape": [
+            3,
+            2,
+            5
+          ],
+          "requests": [
+            {
+              "request_id": "mmspec_459",
+              "batch_row": 0,
+              "past_tokens": 702,
+              "query_tokens": 5,
+              "proposed": [
+                3738,
+                594,
+                4755,
+                13
+              ],
+              "accepted": 0,
+              "committed": [
+                1482
+              ],
+              "finish_reason": null,
+              "repetition_trim": null,
+              "cycle_escape": null,
+              "raw_accepted": null
+            },
+            {
+              "request_id": "mmspec_565",
+              "batch_row": 1,
+              "past_tokens": 1283,
+              "query_tokens": 5,
+              "proposed": [
+                1614,
+                3730,
+                1588,
+                30
+              ],
+              "accepted": 1,
+              "committed": [
+                1614,
+                374
+              ],
+              "finish_reason": null,
+              "repetition_trim": null,
+              "cycle_escape": null,
+              "raw_accepted": null
+            }
+          ]
+        }
+      },
+      "after_request_retirement": {
+        "source": {
+          "path": "results/batch_2/892fd57d7a4c0cd2/smoke/sam/cohort_0000.json",
+          "sha256": "ccfcf4a564c5b618c7ed2707eda6065f37244eed1877a81183510b9cd59644f3"
+        },
+        "trace_index": 132,
+        "event": {
+          "turn_index": 0,
+          "phase": "verify",
+          "active_sequence_count": 1,
+          "request_ids": [
+            "mmspec_459"
+          ],
+          "input_shape": [
+            1,
+            5
+          ],
+          "attention_shape": [
+            1,
+            855
+          ],
+          "position_shape": [
+            3,
+            1,
+            5
+          ],
+          "requests": [
+            {
+              "request_id": "mmspec_459",
+              "batch_row": 0,
+              "past_tokens": 850,
+              "query_tokens": 5,
+              "proposed": [
+                1155,
+                8,
+                1124,
+                2533
+              ],
+              "accepted": 2,
+              "committed": [
+                1155,
+                8,
+                284
+              ],
+              "finish_reason": null,
+              "repetition_trim": null,
+              "cycle_escape": null,
+              "raw_accepted": null
+            }
+          ]
+        }
+      }
+    },
+    {
+      "method": "vispec",
+      "batch_size": 2,
+      "correctness_scope": "Admission comes from the separately verified smoke/pilot/full evidence, not these excerpts.",
+      "raw_plan": {
+        "path": "results/batch_2/5a8ff73d85003be6/smoke/vispec/plan.json",
+        "sha256": "07de742630ac335c67e31012659378a740481a37580abf3bd9255bf71a85f852"
+      },
+      "raw_cohorts": [
+        {
+          "path": "results/batch_2/5a8ff73d85003be6/smoke/vispec/cohort_0000.json",
+          "sha256": "a00c19f082500f40bd69a7e12dad969d2dc1a51ecfed64f878b3ee7452c9d183"
+        },
+        {
+          "path": "results/batch_2/5a8ff73d85003be6/smoke/vispec/cohort_0001.json",
+          "sha256": "73d45ac4d70d1b111284cdb86050678cc7a36e81499a30e0cc9e3c04a16cf112"
+        },
+        {
+          "path": "results/batch_2/5a8ff73d85003be6/smoke/vispec/cohort_0002.json",
+          "sha256": "3db397ac34af5c31438badb102093c070f2688bcd9d322388770a672f2eaa8fe"
+        }
+      ],
+      "first_cohort_requests": [
+        {
+          "request_id": "mmspec_459",
+          "image_sha256": "36012f5442e7354df23d6623a733ed71957206d266886ed83994554abdbf8e98",
+          "first_turn_output_tokens": 1024,
+          "first_turn_finish_reason": "length"
+        },
+        {
+          "request_id": "mmspec_565",
+          "image_sha256": "880b765d11f9d3f4a722a82b59eae8116bdefcf24e50c0d9142c25b9f47fe353",
+          "first_turn_output_tokens": 170,
+          "first_turn_finish_reason": "eos"
+        }
+      ],
+      "prefill": {
+        "source": {
+          "path": "results/batch_2/5a8ff73d85003be6/smoke/vispec/cohort_0000.json",
+          "sha256": "a00c19f082500f40bd69a7e12dad969d2dc1a51ecfed64f878b3ee7452c9d183"
+        },
+        "trace_index": 0,
+        "event": {
+          "turn_index": 0,
+          "phase": "prefill",
+          "request_ids": [
+            "mmspec_459",
+            "mmspec_565"
+          ],
+          "active_sequence_count": 2,
+          "input_shape": [
+            2,
+            1281
+          ],
+          "image_token_counts": [
+            275,
+            1230
+          ],
+          "image_grid_thw": [
+            [
+              1,
+              22,
+              50
+            ],
+            [
+              1,
+              60,
+              82
+            ]
+          ],
+          "projection_check": {
+            "enabled": true,
+            "checked": true,
+            "passed": true,
+            "calls": [
+              {
+                "input_shape": [
+                  2,
+                  1281,
+                  3584
+                ],
+                "full_logits_shape": [
+                  2,
+                  1281,
+                  152064
+                ],
+                "reduced_logits_shape": [
+                  2,
+                  1,
+                  152064
+                ],
+                "last_argmax_equal": [
+                  true,
+                  true
+                ],
+                "full_last_argmax": [
+                  1249,
+                  785
+                ],
+                "reduced_last_argmax": [
+                  1249,
+                  785
+                ],
+                "max_abs_delta": 0.0,
+                "max_abs_delta_per_row": [
+                  0.0,
+                  0.0
+                ]
+              }
+            ]
+          },
+          "prompt_lengths": [
+            700,
+            1281
+          ]
+        }
+      },
+      "shared_target_forward": {
+        "source": {
+          "path": "results/batch_2/5a8ff73d85003be6/smoke/vispec/cohort_0000.json",
+          "sha256": "a00c19f082500f40bd69a7e12dad969d2dc1a51ecfed64f878b3ee7452c9d183"
+        },
+        "trace_index": 1,
+        "event": {
+          "turn_index": 0,
+          "phase": "verify",
+          "request_ids": [
+            "mmspec_459",
+            "mmspec_565"
+          ],
+          "active_sequence_count": 2,
+          "input_shape": [
+            2,
+            30
+          ],
+          "attention_shape": [
+            2,
+            1,
+            30,
+            1311
+          ],
+          "position_shape": [
+            3,
+            2,
+            30
+          ],
+          "requests": [
+            {
+              "request_id": "mmspec_459",
+              "batch_row": 0,
+              "past_tokens": 700,
+              "query_tokens": 30,
+              "tree_tokens": [
+                1249,
+                11625,
+                1477,
+                8253,
+                11047,
+                23643,
+                279,
+                419,
+                369,
+                279,
+                700,
+                279,
+                279,
+                279,
+                3019,
+                40164,
+                2661,
+                882,
+                17767,
+                2168,
+                3491,
+                3070,
+                6291,
+                882,
+                882,
+                3019,
+                279,
+                279,
+                3019,
+                304
+              ],
+              "tree_depths": [
+                0,
+                1,
+                1,
+                1,
+                1,
+                1,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                3,
+                3,
+                3,
+                3,
+                3,
+                3,
+                3,
+                3,
+                3,
+                3,
+                3,
+                3,
+                3,
+                3,
+                4,
+                4
+              ],
+              "selected_path": [
+                0,
+                2,
+                9
+              ],
+              "cached_path": [
+                0,
+                2,
+                9
+              ],
+              "proposed": 29,
+              "accepted": 2,
+              "committed": [
+                1477,
+                279,
+                1482
+              ],
+              "finish_reason": null
+            },
+            {
+              "request_id": "mmspec_565",
+              "batch_row": 1,
+              "past_tokens": 1281,
+              "query_tokens": 30,
+              "tree_tokens": [
+                785,
+                386,
+                296,
+                34098,
+                78553,
+                1614,
+                1378,
+                78924,
+                34098,
+                44,
+                8600,
+                597,
+                198,
+                29532,
+                380,
+                380,
+                5054,
+                3461,
+                3461,
+                3461,
+                1614,
+                198,
+                3461,
+                3461,
+                18724,
+                374,
+                1614,
+                18724,
+                374,
+                198
+              ],
+              "tree_depths": [
+                0,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                3,
+                3,
+                3,
+                3,
+                3,
+                3,
+                3,
+                4,
+                4,
+                4,
+                4,
+                4
+              ],
+              "selected_path": [
+                0,
+                3,
+                17,
+                20,
+                28
+              ],
+              "cached_path": [
+                0,
+                3,
+                17,
+                20,
+                28
+              ],
+              "proposed": 29,
+              "accepted": 4,
+              "committed": [
+                34098,
+                3461,
+                1614,
+                374,
+                16380
+              ],
+              "finish_reason": null
+            }
+          ]
+        }
+      },
+      "unequal_accepted_lengths": {
+        "source": {
+          "path": "results/batch_2/5a8ff73d85003be6/smoke/vispec/cohort_0000.json",
+          "sha256": "a00c19f082500f40bd69a7e12dad969d2dc1a51ecfed64f878b3ee7452c9d183"
+        },
+        "trace_index": 1,
+        "event": {
+          "turn_index": 0,
+          "phase": "verify",
+          "request_ids": [
+            "mmspec_459",
+            "mmspec_565"
+          ],
+          "active_sequence_count": 2,
+          "input_shape": [
+            2,
+            30
+          ],
+          "attention_shape": [
+            2,
+            1,
+            30,
+            1311
+          ],
+          "position_shape": [
+            3,
+            2,
+            30
+          ],
+          "requests": [
+            {
+              "request_id": "mmspec_459",
+              "batch_row": 0,
+              "past_tokens": 700,
+              "query_tokens": 30,
+              "tree_tokens": [
+                1249,
+                11625,
+                1477,
+                8253,
+                11047,
+                23643,
+                279,
+                419,
+                369,
+                279,
+                700,
+                279,
+                279,
+                279,
+                3019,
+                40164,
+                2661,
+                882,
+                17767,
+                2168,
+                3491,
+                3070,
+                6291,
+                882,
+                882,
+                3019,
+                279,
+                279,
+                3019,
+                304
+              ],
+              "tree_depths": [
+                0,
+                1,
+                1,
+                1,
+                1,
+                1,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                3,
+                3,
+                3,
+                3,
+                3,
+                3,
+                3,
+                3,
+                3,
+                3,
+                3,
+                3,
+                3,
+                3,
+                4,
+                4
+              ],
+              "selected_path": [
+                0,
+                2,
+                9
+              ],
+              "cached_path": [
+                0,
+                2,
+                9
+              ],
+              "proposed": 29,
+              "accepted": 2,
+              "committed": [
+                1477,
+                279,
+                1482
+              ],
+              "finish_reason": null
+            },
+            {
+              "request_id": "mmspec_565",
+              "batch_row": 1,
+              "past_tokens": 1281,
+              "query_tokens": 30,
+              "tree_tokens": [
+                785,
+                386,
+                296,
+                34098,
+                78553,
+                1614,
+                1378,
+                78924,
+                34098,
+                44,
+                8600,
+                597,
+                198,
+                29532,
+                380,
+                380,
+                5054,
+                3461,
+                3461,
+                3461,
+                1614,
+                198,
+                3461,
+                3461,
+                18724,
+                374,
+                1614,
+                18724,
+                374,
+                198
+              ],
+              "tree_depths": [
+                0,
+                1,
+                1,
+                1,
+                1,
+                1,
+                1,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                3,
+                3,
+                3,
+                3,
+                3,
+                3,
+                3,
+                4,
+                4,
+                4,
+                4,
+                4
+              ],
+              "selected_path": [
+                0,
+                3,
+                17,
+                20,
+                28
+              ],
+              "cached_path": [
+                0,
+                3,
+                17,
+                20,
+                28
+              ],
+              "proposed": 29,
+              "accepted": 4,
+              "committed": [
+                34098,
+                3461,
+                1614,
+                374,
+                16380
+              ],
+              "finish_reason": null
+            }
+          ]
+        }
+      },
+      "after_request_retirement": {
+        "source": {
+          "path": "results/batch_2/5a8ff73d85003be6/smoke/vispec/cohort_0000.json",
+          "sha256": "a00c19f082500f40bd69a7e12dad969d2dc1a51ecfed64f878b3ee7452c9d183"
+        },
+        "trace_index": 50,
+        "event": {
+          "turn_index": 0,
+          "phase": "verify",
+          "request_ids": [
+            "mmspec_459"
+          ],
+          "active_sequence_count": 1,
+          "input_shape": [
+            1,
+            30
+          ],
+          "attention_shape": [
+            1,
+            1,
+            30,
+            870
+          ],
+          "position_shape": [
+            3,
+            1,
+            30
+          ],
+          "requests": [
+            {
+              "request_id": "mmspec_459",
+              "batch_row": 0,
+              "past_tokens": 840,
+              "query_tokens": 30,
+              "tree_tokens": [
+                11,
+                1124,
+                434,
+                282,
+                1318,
+                1124,
+                2267,
+                340,
+                434,
+                37,
+                284,
+                1124,
+                198,
+                59,
+                59,
+                1124,
+                198,
+                90,
+                198,
+                198,
+                12,
+                12,
+                198,
+                1124,
+                11,
+                151645,
+                17767,
+                12,
+                17767,
+                12
+              ],
+              "tree_depths": [
+                0,
+                1,
+                1,
+                1,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                2,
+                3,
+                3,
+                3,
+                3,
+                3,
+                3,
+                3,
+                3,
+                4,
+                4,
+                4,
+                4,
+                4,
+                4,
+                4
+              ],
+              "selected_path": [
+                0,
+                1,
+                4,
+                17
+              ],
+              "cached_path": [
+                0,
+                1,
+                4,
+                17
+              ],
+              "proposed": 29,
+              "accepted": 3,
+              "committed": [
+                1124,
+                1318,
+                90,
+                37
+              ],
+              "finish_reason": null
+            }
+          ]
+        }
+      }
+    }
+  ]
+}
