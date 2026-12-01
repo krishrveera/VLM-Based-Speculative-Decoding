@@ -1,0 +1,294 @@
+{
+  "schema_version": 1,
+  "kind": "full_workload_capacity_completion_observation",
+  "verified_at_utc": "2026-12-01T18:39:12.887021+00:00",
+  "job_id": "14215906",
+  "method": "recycling",
+  "batch_size": 16,
+  "status": "completed_diagnostic_only",
+  "diagnostic_only": true,
+  "performance_eligible": false,
+  "correctness_validated": false,
+  "numerical_certificate_created": false,
+  "measured_full_cell_promoted": false,
+  "completed_questions": 600,
+  "completed_turns": 723,
+  "completed_cohorts": 38,
+  "cohort_sizes": [
+    16,
+    16,
+    16,
+    16,
+    16,
+    16,
+    16,
+    16,
+    16,
+    16,
+    16,
+    16,
+    16,
+    16,
+    16,
+    16,
+    16,
+    16,
+    16,
+    16,
+    16,
+    16,
+    16,
+    16,
+    16,
+    16,
+    16,
+    16,
+    16,
+    16,
+    16,
+    16,
+    16,
+    16,
+    16,
+    16,
+    16,
+    8
+  ],
+  "max_new_tokens": 1024,
+  "warmup_count": 3,
+  "warmup_token_limit": 16,
+  "data_sha256": "92125389a997e21305b214ee58fad7809f4b8812b35731be77753f49324d5093",
+  "gpu": {
+    "name": "NVIDIA RTX A6000",
+    "memory_bytes": 50897289216,
+    "compute_capability": [
+      8,
+      6
+    ],
+    "driver": "575.57.08"
+  },
+  "gpu_uuid": "GPU-486dead2-0849-96f5-3f15-171451256fee",
+  "dtype": "bfloat16",
+  "source_commits": {
+    "canonical": "0bbc960fd330dc44bd105fa5b3a2d77aec5bb5a8",
+    "capacity": "4575bf8481c6ece2ea13747908e6114abdbc50a6"
+  },
+  "target_forward_count": 16045,
+  "prefill_hooks": 51,
+  "workload_prefill_hooks": 48,
+  "partial_decode_trace_available": false,
+  "max_observed_prefill_batch": 16,
+  "peak_gpu_allocated_bytes": 42566819840,
+  "peak_gpu_reserved_bytes": 50545557504,
+  "finish_reason_counts": {
+    "eos": 714,
+    "upstream_recycling_repetition_guard": 1,
+    "length": 8
+  },
+  "terminal_accounting": [
+    "14215906",
+    "COMPLETED",
+    "0:0",
+    "00:33:03",
+    "billing=4,cpu=4,gres/gpu:a6000=1,gres/gpu=1,mem=16G,node=1",
+    "2026-12-01T13:38:14"
+  ],
+  "references": {
+    "canonical_archive": {
+      "path": "manifests/evidence-snapshots/ec0e5d8dbcba4f0de8c48afac5904d12d974b5e7482bb78778ce0d60f35e6b34/source-r16.tgz",
+      "sha256": "ec0e5d8dbcba4f0de8c48afac5904d12d974b5e7482bb78778ce0d60f35e6b34"
+    },
+    "capacity_archive": {
+      "path": "manifests/evidence-snapshots/1970575e60259a3bf3e8e329e6817b0e89fe622b143af3957ca8c5a01cfb6cc0/capacity-r2.tgz",
+      "sha256": "1970575e60259a3bf3e8e329e6817b0e89fe622b143af3957ca8c5a01cfb6cc0"
+    },
+    "canonical_manifest": {
+      "path": "manifests/evidence-snapshots/dea7f6f3cfb7ffcf85277aacb6ef22ca60964db389943ea523c014633ba504bd/source-r16.json",
+      "sha256": "dea7f6f3cfb7ffcf85277aacb6ef22ca60964db389943ea523c014633ba504bd"
+    },
+    "capacity_manifest": {
+      "path": "manifests/evidence-snapshots/b46a7415b5d783dd572ec6ea7abdf8c910b5f080f184a14f00a66e9a5b2101f9/capacity-r2.json",
+      "sha256": "b46a7415b5d783dd572ec6ea7abdf8c910b5f080f184a14f00a66e9a5b2101f9"
+    },
+    "submission": {
+      "path": "manifests/evidence-snapshots/99122d519b02100c802c3857687d219021290c4c674100f0468081d03bc04314/full_capacity_submission_recycling_b16_r2.json",
+      "sha256": "99122d519b02100c802c3857687d219021290c4c674100f0468081d03bc04314"
+    },
+    "checkpoints": {
+      "path": "manifests/evidence-snapshots/9c1e92c37f667e67a8d8b34d3eefcf5d9f5d40d73019a860968d0eca8c73dc81/checkpoints.json",
+      "sha256": "9c1e92c37f667e67a8d8b34d3eefcf5d9f5d40d73019a860968d0eca8c73dc81"
+    },
+    "questions": {
+      "path": "manifests/evidence-snapshots/440028aaa95325919659675b1f7239a55fe348492b8ca4b691882bef56895c35/mmspec.jsonl",
+      "sha256": "440028aaa95325919659675b1f7239a55fe348492b8ca4b691882bef56895c35"
+    },
+    "report": {
+      "path": "results/diagnostics/full-capacity-job-14215906-recycling-1796148344023338433/report.json",
+      "sha256": "81c7e40c61b332e04ea8837802d195548907b279b30eacac3ebf8432bbefa624"
+    },
+    "plan": {
+      "path": "results/diagnostics/full-capacity-job-14215906-recycling-1796148344023338433/workload/plan.json",
+      "sha256": "9d0f638c2cbe13329d58083137f8bb6a2afa2c99a003764329f79084ce9488ad"
+    },
+    "accounting": {
+      "path": "manifests/evidence-snapshots/3f226a236a11d702ef7854ded5a96c2ddd88b38d2d2ebdee815ca6e92e5f09a3/20261201T183842Z-1796150322755852179.json",
+      "sha256": "3f226a236a11d702ef7854ded5a96c2ddd88b38d2d2ebdee815ca6e92e5f09a3",
+      "original_path": "manifests/full-capacity-b16-observations/20261201T183842Z-1796150322755852179.json"
+    }
+  },
+  "cohort_references": [
+    {
+      "path": "results/diagnostics/full-capacity-job-14215906-recycling-1796148344023338433/workload/cohort_0000.json",
+      "sha256": "8a61f0d947aeca3c95f17d4020e313d1381f3b545c9f409209d10bdcc077132b"
+    },
+    {
+      "path": "results/diagnostics/full-capacity-job-14215906-recycling-1796148344023338433/workload/cohort_0001.json",
+      "sha256": "fea257f46866b7735e7ed2d0aa114bfb4760b8fdb94a0ab08cc80313d39ddbdd"
+    },
+    {
+      "path": "results/diagnostics/full-capacity-job-14215906-recycling-1796148344023338433/workload/cohort_0002.json",
+      "sha256": "626dfb0dbdc965a762f803e83cc7255aebac5342222042523285604f437fc967"
+    },
+    {
+      "path": "results/diagnostics/full-capacity-job-14215906-recycling-1796148344023338433/workload/cohort_0003.json",
+      "sha256": "22586948819266af2ec5dfb3015c071adf94f362f98ce67fe0ea28b685e3b2a7"
+    },
+    {
+      "path": "results/diagnostics/full-capacity-job-14215906-recycling-1796148344023338433/workload/cohort_0004.json",
+      "sha256": "e45297eaa8a64a88b5117330e5915af808ce0d61c8e25b4ab672050d5ac0e5a3"
+    },
+    {
+      "path": "results/diagnostics/full-capacity-job-14215906-recycling-1796148344023338433/workload/cohort_0005.json",
+      "sha256": "2fa023f9051836d31f6b7ed5afb326f9bb6a96170fec7b43057093839b44167f"
+    },
+    {
+      "path": "results/diagnostics/full-capacity-job-14215906-recycling-1796148344023338433/workload/cohort_0006.json",
+      "sha256": "c43ac1f011ba499ee81899f1a6a1162de7abc485b18889d696d8cc9d42672099"
+    },
+    {
+      "path": "results/diagnostics/full-capacity-job-14215906-recycling-1796148344023338433/workload/cohort_0007.json",
+      "sha256": "3cbc0786319e4ea637868fb43499ce765a2bc18ef7a47ab20e8fb254f24d4ff3"
+    },
+    {
+      "path": "results/diagnostics/full-capacity-job-14215906-recycling-1796148344023338433/workload/cohort_0008.json",
+      "sha256": "28cb8f14e3c939bb29beb6524f32a8195f802996c964c582a82df042c50f5639"
+    },
+    {
+      "path": "results/diagnostics/full-capacity-job-14215906-recycling-1796148344023338433/workload/cohort_0009.json",
+      "sha256": "764e5f68f82585adca14375bcd5dd75fa9d4d6af82e21c5506b7e5e1f72a7b8e"
+    },
+    {
+      "path": "results/diagnostics/full-capacity-job-14215906-recycling-1796148344023338433/workload/cohort_0010.json",
+      "sha256": "eeda6826537998a31a452fb44144f9b18db4be67e247195c722c6451d9258647"
+    },
+    {
+      "path": "results/diagnostics/full-capacity-job-14215906-recycling-1796148344023338433/workload/cohort_0011.json",
+      "sha256": "9ba1d4ed99c2811729d6198f51729a9d71c94f0fa139c168d806a9f481c38ba1"
+    },
+    {
+      "path": "results/diagnostics/full-capacity-job-14215906-recycling-1796148344023338433/workload/cohort_0012.json",
+      "sha256": "3b6ac4ea92ac9d0b38897c445c48435c04b4376a05a6c9ea1e18259d57857884"
+    },
+    {
+      "path": "results/diagnostics/full-capacity-job-14215906-recycling-1796148344023338433/workload/cohort_0013.json",
+      "sha256": "14829c4c5def79a207cdb93e089c16e0d64decd58a2b4283bee60416b3ce5455"
+    },
+    {
+      "path": "results/diagnostics/full-capacity-job-14215906-recycling-1796148344023338433/workload/cohort_0014.json",
+      "sha256": "a53f77496d588f1c8ab14dd9604758bb8f87987d5a02b54624e90089e4713f0e"
+    },
+    {
+      "path": "results/diagnostics/full-capacity-job-14215906-recycling-1796148344023338433/workload/cohort_0015.json",
+      "sha256": "841998f1dba14c9496930b9f455c6ede91ac24ff7d300456b95f67c8c0b8c7ac"
+    },
+    {
+      "path": "results/diagnostics/full-capacity-job-14215906-recycling-1796148344023338433/workload/cohort_0016.json",
+      "sha256": "2d3cf6a84f77a4ac288a5cffae45f8f764047c13ff48ff872f5e3359270e4f40"
+    },
+    {
+      "path": "results/diagnostics/full-capacity-job-14215906-recycling-1796148344023338433/workload/cohort_0017.json",
+      "sha256": "e47e18a0608309ded3512ebd0a250ccacff9facd260e9a2c0f09d3fce59030d0"
+    },
+    {
+      "path": "results/diagnostics/full-capacity-job-14215906-recycling-1796148344023338433/workload/cohort_0018.json",
+      "sha256": "29a77bf6b32f2bd308645bb9f586c29ae1686a9e197562225550f9aca9ff7d9e"
+    },
+    {
+      "path": "results/diagnostics/full-capacity-job-14215906-recycling-1796148344023338433/workload/cohort_0019.json",
+      "sha256": "312224d8e68c32cdf6c63688178aab9d5ae1e01dcb1f05785cde7b15f956df33"
+    },
+    {
+      "path": "results/diagnostics/full-capacity-job-14215906-recycling-1796148344023338433/workload/cohort_0020.json",
+      "sha256": "1bbded7cc62ba53085224989968b269e396e8c423a05f4b771992c43813c55e1"
+    },
+    {
+      "path": "results/diagnostics/full-capacity-job-14215906-recycling-1796148344023338433/workload/cohort_0021.json",
+      "sha256": "596d9722cfa494f65dc5278ab0f7fbedad2c159394c23e07bd443a2ef858b112"
+    },
+    {
+      "path": "results/diagnostics/full-capacity-job-14215906-recycling-1796148344023338433/workload/cohort_0022.json",
+      "sha256": "2c58e0e2ca8356cb99487520f25cf4b892a95015503c1740383309097a826484"
+    },
+    {
+      "path": "results/diagnostics/full-capacity-job-14215906-recycling-1796148344023338433/workload/cohort_0023.json",
+      "sha256": "42a1ed8c9ce74eedde4b5d1d25780e77e29f67a236adb327395e4cc7593ab82f"
+    },
+    {
+      "path": "results/diagnostics/full-capacity-job-14215906-recycling-1796148344023338433/workload/cohort_0024.json",
+      "sha256": "6a3202531ead0c623a83dccd2044e1027e440732823bd42ca7c15435f6f86080"
+    },
+    {
+      "path": "results/diagnostics/full-capacity-job-14215906-recycling-1796148344023338433/workload/cohort_0025.json",
+      "sha256": "0bd14257dca64f9add93fd2a4664b9adccf41ffff6fde39f29d46365043aed30"
+    },
+    {
+      "path": "results/diagnostics/full-capacity-job-14215906-recycling-1796148344023338433/workload/cohort_0026.json",
+      "sha256": "de7ee27fe924751268b99b6c275af0ddab16b4cbb1155db227d0a9bf93097a25"
+    },
+    {
+      "path": "results/diagnostics/full-capacity-job-14215906-recycling-1796148344023338433/workload/cohort_0027.json",
+      "sha256": "587328067efaaf193a496ee19bbf1b3268440d3920377ec76248043e33b5b9c0"
+    },
+    {
+      "path": "results/diagnostics/full-capacity-job-14215906-recycling-1796148344023338433/workload/cohort_0028.json",
+      "sha256": "e72ac048e0078419968b1c1b51bf9c73ee844ec2a679a53e106554a807a8cba7"
+    },
+    {
+      "path": "results/diagnostics/full-capacity-job-14215906-recycling-1796148344023338433/workload/cohort_0029.json",
+      "sha256": "a50a7af172e4290d9be9d1ed691edd58872797da543d35dbc5efbfd499a0bf87"
+    },
+    {
+      "path": "results/diagnostics/full-capacity-job-14215906-recycling-1796148344023338433/workload/cohort_0030.json",
+      "sha256": "c47ab760be4f9adc1a20c577638d91c9b5984a6d04c5496abc9aa5317bf42162"
+    },
+    {
+      "path": "results/diagnostics/full-capacity-job-14215906-recycling-1796148344023338433/workload/cohort_0031.json",
+      "sha256": "f862a5c5ecb40133195c4a2d65b8831f178c8c553441cb54d55915d0cd4b22f8"
+    },
+    {
+      "path": "results/diagnostics/full-capacity-job-14215906-recycling-1796148344023338433/workload/cohort_0032.json",
+      "sha256": "09b960ee3f0885665f5d4cce03c23d8712e4de30fb5f54d2e6f66ee19289200c"
+    },
+    {
+      "path": "results/diagnostics/full-capacity-job-14215906-recycling-1796148344023338433/workload/cohort_0033.json",
+      "sha256": "b92a2a799706378105dda3ae9a3318a3ed36f287f9f48fdbac3463ff847e8caa"
+    },
+    {
+      "path": "results/diagnostics/full-capacity-job-14215906-recycling-1796148344023338433/workload/cohort_0034.json",
+      "sha256": "950432d60f75fcda1122709fcdca83b8f788fed75c5071751f4f157b41bffab0"
+    },
+    {
+      "path": "results/diagnostics/full-capacity-job-14215906-recycling-1796148344023338433/workload/cohort_0035.json",
+      "sha256": "b52ba405cf0e2fed4639563fb9ac99568f053a7fe2181b05ace696136c6a83fb"
+    },
+    {
+      "path": "results/diagnostics/full-capacity-job-14215906-recycling-1796148344023338433/workload/cohort_0036.json",
+      "sha256": "7c6dadc4aaedd9f62f96d85bb6f34c8a8a5b7ff9c88ffc57bd326c7df8d5fe48"
+    },
+    {
+      "path": "results/diagnostics/full-capacity-job-14215906-recycling-1796148344023338433/workload/cohort_0037.json",
+      "sha256": "c402ccfffedd2628389632c893274316153f537bf17e38c6b558af8bce3e91df"
+    }
+  ],
+  "scope": "All ordered raw cohorts, terminal token accounting, prefill geometry, source and terminal Slurm accounting independently checked. Capacity evidence only; full correctness and measured benchmark admission remain pending."
+}

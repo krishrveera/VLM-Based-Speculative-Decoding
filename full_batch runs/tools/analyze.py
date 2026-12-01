@@ -1,7 +1,9 @@
 """Recount full-test performance and report every requested hardware-specific cell."""
 import argparse
+import copy
 import csv
 import hashlib
+import importlib
 import json
 from pathlib import Path
 
@@ -317,8 +319,9 @@ def _apply_full_capacity_evidence(root, row, family, candidates):
         row[field] = None
 
 
-def _collect(root, errors=None):
+def _collect(root, errors=None, stage_reader=None):
     root = Path(root)
+    stage_reader = stage_reader or _StageEvidenceCache()
     output = []
     for plan_path in sorted(root.glob("batch_*/*/full/*/plan.json")):
         directory = plan_path.parent
@@ -331,10 +334,10 @@ def _collect(root, errors=None):
                 raise ValueError("A non-full workload is stored in a full-test directory")
             identity = plan["identity"]
             smoke_directory = directory.parents[1] / "smoke" / identity["method"]
-            smoke = _stage_evidence(smoke_directory)
+            smoke = stage_reader(smoke_directory)
             if identity.get("config") or smoke_directory.exists():
                 mini_directory = root / f"batch_{min(identity['batch_size'], 2)}" / directory.parents[1].name / "testmini" / identity["method"]
-                mini = _stage_evidence(mini_directory)
+                mini = stage_reader(mini_directory)
                 if not all(gate["status"] == "completed" and _same_engine_gate(identity, gate["identity"])
                            for gate in (smoke, mini)):
                     raise ValueError("Full performance lacks matching revalidated smoke/testmini prerequisites")
@@ -400,6 +403,7 @@ def _collect(root, errors=None):
             values = sorted(t[field] for t in turns.values() if t.get(field) is not None)
             for percentile in [50, 95]:
                 row[f"{field}_p{percentile}"] = values[min(len(values) - 1, int((len(values) - 1) * percentile / 100))] if values else None
+    stage_reader.assert_unchanged()
     return output
 
 
@@ -454,6 +458,150 @@ def _stage_evidence(directory):
     return evidence
 
 
+class _StageEvidenceCache:
+    """One analysis invocation's completed prerequisite proofs, bound to bytes.
+
+    Full cells and nonterminal stages always follow the normal reader. Resident
+    numerical certificates have a deliberately explicit dependency graph here;
+    offload extensions remain uncached. This is only duplicate-work elimination,
+    never a persisted verdict or a replacement for the first semantic replay.
+    """
+
+    def __init__(self):
+        self.entries = {}
+        numerical = importlib.import_module("numerical_evidence")
+        self.source_directories = {Path(__file__).resolve().parent,
+                                   Path(numerical.__file__).resolve().parent}
+        self.sources = self._sources()
+
+    def _sources(self):
+        return {str(path.resolve()): hashlib.sha256(path.read_bytes()).hexdigest()
+                for directory in self.source_directories for path in sorted(directory.glob("*.py"))}
+
+    def _check_sources(self):
+        if self._sources() != self.sources:
+            raise ValueError("Analysis verifier source changed during this invocation; rerun analysis")
+
+    @staticmethod
+    def _snapshot(directory):
+        files = {}
+
+        def read(path, *, json_document=True):
+            path = Path(path).absolute()
+            raw = path.read_bytes()
+            files[str(path)] = (str(path.resolve(strict=True)), hashlib.sha256(raw).hexdigest())
+            return json.loads(raw) if json_document else None
+
+        # Includes the listing: adding/removing an unexpected cohort or original
+        # validation changes the snapshot even if all old files are unchanged.
+        names = sorted(directory.glob("*.json"))
+        for path in names:
+            read(path, json_document=False)
+        status = read(directory / "status.json")
+        if status.get("status") != "completed":
+            return None
+        if directory.parent.name == "testmini":
+            return files
+        validation = read(directory / "validation.json")
+        binding = validation.get("numerical_evidence_binding")
+        if not binding:
+            return files
+        # Keep the lexical route as well as each resolved destination: retargeting
+        # a symlink must invalidate reuse even if its replacement has equal bytes.
+        root = (directory / binding["report_root"]).absolute()
+        confined_root = root.resolve(strict=True)
+        certificate_path = root / binding["certificate_path"]
+        if not certificate_path.resolve(strict=True).is_relative_to(confined_root):
+            return None
+        certificate = read(certificate_path)
+        allowed = {"schema_version", "policy", "method", "batch_sizes", "production_identity_sha256",
+                   "original_validation_sha256", "production_plan", "production_records", "fp32_smoke",
+                   "bf16_oracles", "fp32_oracles", "bf16_method_smoke", "observer_verifier_sha256"}
+        if (certificate.get("schema_version") != 1 or certificate.get("policy") != "fp32_full_smoke_v1"
+                or set(certificate) - allowed):
+            return None  # Includes offload proof extensions, intentionally.
+
+        def reference(value, base, *, json_document=True):
+            relative = Path(value["path"])
+            path = base / relative
+            if relative.is_absolute() or ".." in relative.parts or not path.resolve(strict=True).is_relative_to(confined_root):
+                raise ValueError("Unconfined evidence reference")
+            document = read(path, json_document=json_document)
+            if files[str(path.absolute())][1] != value["sha256"]:
+                raise ValueError("Evidence byte binding changed")
+            return document, path
+
+        reference(certificate["production_plan"], root)
+        for item in certificate["production_records"]:
+            reference(item, root)
+        for field in ("bf16_oracles", "fp32_oracles"):
+            for item in certificate[field]:
+                reference(item, root)
+        method = certificate["method"]
+        for field in ("fp32_smoke", "bf16_method_smoke"):
+            if field not in certificate:
+                continue
+            report, report_path = reference(certificate[field], root)
+            base = report_path.parent
+            runs = [report["runs"][name] for name in ("greedy_batch", "greedy_serial")]
+            if method != "greedy":
+                runs += [report["methods"][method]["runs"][name] for name in ("batch", "serial")]
+            for run in runs:
+                reference(run["plan"], base)
+                for item in run["records"]:
+                    reference(item, base)
+                    if method in {"recycling", "lookahead"} and item.get("diagnostic_audit"):
+                        audit, _ = reference(item["diagnostic_audit"], base)
+                        reference(audit["events_journal"], base, json_document=False)
+        return files
+
+    @staticmethod
+    def _try_snapshot(directory):
+        try:
+            return _StageEvidenceCache._snapshot(directory)
+        except (OSError, ValueError, KeyError, TypeError):
+            # An unrecognized/invalid graph gets the ordinary fail-closed reader,
+            # never a cached pass. Cache-hit errors instead abort below.
+            return None
+
+    def __call__(self, directory):
+        directory = Path(directory).resolve()
+        if (directory.parent.name not in {"smoke", "testmini"}
+                or (directory not in self.entries and not directory.exists())):
+            return _stage_evidence(directory)
+        self._check_sources()
+        if directory in self.entries:
+            original, evidence = self.entries[directory]
+            self._assert_snapshot(directory, original)
+            return copy.deepcopy(evidence)
+        before = self._try_snapshot(directory)
+        evidence = _stage_evidence(directory)
+        if evidence["status"] == "completed" and before is not None:
+            self._check_sources()
+            self._assert_snapshot(directory, before)
+            self.entries[directory] = (before, copy.deepcopy(evidence))
+        return evidence
+
+    @staticmethod
+    def _assert_snapshot(directory, snapshot):
+        # Rehash bytes even if size/mtime stayed unchanged; do not parse the large
+        # observer event arrays again merely to compare their previously bound set.
+        own_files = {str(path.absolute()) for path in directory.glob("*.json")}
+        original_files = {path for path in snapshot if Path(path).parent == directory}
+        if own_files != original_files:
+            raise ValueError(f"Prerequisite file set changed during analysis: {directory}")
+        for name, (resolved, expected) in snapshot.items():
+            path = Path(name)
+            if (not path.is_file() or str(path.resolve(strict=True)) != resolved
+                    or hashlib.sha256(path.read_bytes()).hexdigest() != expected):
+                raise ValueError(f"Prerequisite evidence changed during analysis: {path}")
+
+    def assert_unchanged(self):
+        self._check_sources()
+        for directory, (snapshot, _) in self.entries.items():
+            self._assert_snapshot(directory, snapshot)
+
+
 def _same_engine_gate(full_identity, gate_identity):
     # Splits/cohorts intentionally differ for validation, while implementation,
     # GPU/environment, target/checkpoint, and decoding settings must agree.
@@ -496,16 +644,18 @@ def build_coverage(root):
     if not observed:
         observed[None] = None
     errors = {}
-    performance = {(r["hardware_config_id"], r["batch_size"], r["method"]): r for r in _collect(root, errors)}
+    stage_reader = _StageEvidenceCache()
+    performance = {(r["hardware_config_id"], r["batch_size"], r["method"]): r
+                   for r in _collect(root, errors, stage_reader)}
     rows = []
     execution_block = lookahead_execution_block(root)
     for hardware_id, hardware in observed.items():
         for size in BATCHES:
             for method in METHODS:
                 prefix = root / f"batch_{size}" / str(hardware_id)
-                full = _stage_evidence(prefix / "full" / method)
-                smoke = _stage_evidence(prefix / "smoke" / method)
-                mini = _stage_evidence(root / f"batch_{min(size, 2)}" / str(hardware_id) / "testmini" / method)
+                full = stage_reader(prefix / "full" / method)
+                smoke = stage_reader(prefix / "smoke" / method)
+                mini = stage_reader(root / f"batch_{min(size, 2)}" / str(hardware_id) / "testmini" / method)
                 row = {"method": method, "batch_size": size, "hardware_config_id": hardware_id,
                        "hardware": hardware, "role": "batch_1_anchor" if size == 1 else "requested_full_test",
                        "status": full["status"], "reason": full["reason"],
@@ -561,6 +711,7 @@ def build_coverage(root):
             for field in ("speedup_vs_same_batch_greedy", "output_length_ratio", "exact_token_match_turn_fraction",
                           "exact_text_match_turn_fraction"):
                 row[field] = None
+    stage_reader.assert_unchanged()
     return rows
 
 

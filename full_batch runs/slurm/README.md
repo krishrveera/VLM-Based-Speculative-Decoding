@@ -68,6 +68,8 @@ scontrol show job JOB_ID
 
 Use the reviewed current monitoring source, recorded separately from the frozen inference snapshots. It writes a new `manifests/slurm-accounting-*.json` per poll, with exact job membership, input hashes, commands and scheduler responses. It leaves submission manifests and ledgers byte-identical so existing evidence bindings remain valid. Older monitoring versions rewrote ledger/submission files and must not be used on a campaign whose evidence is frozen.
 
+For the recorded `specvlm-20261130T072137Z` campaign, run `python3 "$campaign/controllers/monitor_slurm-ddaa008.py" "$campaign"`. Its exact source SHA and script hash are recorded in `manifests/monitor-controller-ddaa008.json`.
+
 Poll approximately every five minutes during an attended run. After reconnecting, inspect the ledger and `sacct` before submitting anything. An ambiguous submission intent blocks resubmission until reconciled. Retrying a terminal failed/preempted cell uses the same immutable snapshot and output directory. Atomic completed cohorts are reused; an unfinished cohort reruns in full. Only cancel exact job IDs from this campaign.
 
 After the pilot, use its measured runtime to choose full-cell wall times and estimate GPU-hours. Submission and successful environment setup are intermediate milestones, never benchmark completion.

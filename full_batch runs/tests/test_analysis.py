@@ -826,3 +826,175 @@ def test_performance_revalidates_certificate_and_surfaces_numerical_scope(tmp_pa
     assert failed["status"] == "blocked" and failed["numerical_evidence_passed"] is False
     assert failed["token_difference_count"] == 1 and failed["tokens_per_second"] is None
     assert failed["stage_gate_evidence"]["smoke"]["validation"]["token_differences"] == original["token_differences"]
+
+
+def test_stage_cache_reuses_semantic_replay_only_within_one_build(tmp_path, monkeypatch):
+    import analyze
+    write_run(tmp_path, "vispec", 1, stage="smoke")
+    write_run(tmp_path, "vispec", 1, stage="testmini")
+    write_run(tmp_path, "vispec", 1)
+    calls = []
+    original = analyze.validate_saved_smoke
+
+    def observed(*args):
+        calls.append(args[0])
+        return original(*args)
+
+    monkeypatch.setattr(analyze, "validate_saved_smoke", observed)
+    first = build_coverage(tmp_path)
+    assert len(calls) == 1
+    assert build_coverage(tmp_path) == first
+    assert len(calls) == 2  # No cache survives the invocation.
+
+
+@pytest.mark.parametrize("name", ["status.json", "plan.json", "validation.json", "cohort_0000.json",
+                                  "summary.json", "original_validation.json", "cohort_9999.json"])
+def test_stage_cache_rejects_second_call_mutation_even_with_preserved_mtime(tmp_path, name):
+    import os
+    from analyze import _StageEvidenceCache
+    directory = write_run(tmp_path, "greedy", 1, stage="smoke")
+    cache = _StageEvidenceCache()
+    assert cache(directory)["status"] == "completed"
+    path = directory / name
+    if path.exists():
+        stat = path.stat()
+        raw = path.read_bytes()
+        # JSON whitespace replacement preserves both file size and mtime.
+        path.write_bytes(raw.replace(b" ", b"\t", 1))
+        os.utime(path, ns=(stat.st_atime_ns, stat.st_mtime_ns))
+    else:
+        path.write_text("{}", encoding="utf-8")
+    with pytest.raises(ValueError, match="changed during analysis"):
+        cache(directory)
+
+
+def test_stage_cache_rejects_mutation_during_first_semantic_replay(tmp_path, monkeypatch):
+    import analyze
+    directory = write_run(tmp_path, "greedy", 1, stage="smoke")
+    validate = analyze.validate_saved_smoke
+
+    def changing(*args):
+        result = validate(*args)
+        path = directory / "cohort_0000.json"
+        path.write_bytes(path.read_bytes() + b" ")
+        return result
+
+    monkeypatch.setattr(analyze, "validate_saved_smoke", changing)
+    with pytest.raises(ValueError, match="changed during analysis"):
+        analyze._StageEvidenceCache()(directory)
+
+
+def test_stage_cache_does_not_cache_running_or_failed_stage(tmp_path, monkeypatch):
+    import analyze
+    directory = write_run(tmp_path, "greedy", 1, stage="testmini", status="running")
+    cache = analyze._StageEvidenceCache()
+    assert cache(directory)["status"] == "running"
+    atomic_json(directory / "status.json", {"status": "failed", "error": "failure"})
+    assert cache(directory)["status"] == "blocked"
+    atomic_json(directory / "status.json", {"status": "completed"})
+    assert cache(directory)["status"] == "completed"
+    assert len(cache.entries) == 1
+
+
+def test_stage_cache_checks_sources_and_protects_returned_mapping(tmp_path):
+    from analyze import _StageEvidenceCache
+    directory = write_run(tmp_path, "greedy", 1, stage="smoke")
+    cache = _StageEvidenceCache()
+    first = cache(directory)
+    first["identity"]["method"] = "altered"
+    assert cache(directory)["identity"]["method"] == "greedy"
+    sources = tmp_path / "verifier_sources"
+    sources.mkdir()
+    source = sources / "verifier.py"
+    source.write_text("# original\n", encoding="utf-8")
+    cache.source_directories = {sources}
+    cache.sources = cache._sources()
+    source.write_text("# changed\n", encoding="utf-8")
+    with pytest.raises(ValueError, match="source changed"):
+        cache(directory)
+
+
+@pytest.mark.parametrize("change", ["certificate", "report", "raw", "oracle", "diagnostic_plan"])
+def test_stage_cache_binds_transitive_numerical_evidence(lookahead_campaign, change, monkeypatch):
+    import analyze
+    from test_pilot import numerical_result_cell
+    store, _, certificate = numerical_result_cell(lookahead_campaign)
+    cache = analyze._StageEvidenceCache()
+    calls = []
+    validate = analyze.validate_saved_smoke
+
+    def observed(*args):
+        calls.append(1)
+        return validate(*args)
+
+    monkeypatch.setattr(analyze, "validate_saved_smoke", observed)
+    assert cache(store.directory)["numerical_evidence_passed"] is True
+    assert cache(store.directory)["numerical_evidence_passed"] is True
+    assert len(calls) == 1
+    certificate_value = json.loads(certificate.read_text())
+    root = lookahead_campaign / "evidence"
+    report_path = root / certificate_value["fp32_smoke"]["path"]
+    report = json.loads(report_path.read_text())
+    run = report["methods"]["vispec"]["runs"]["batch"]
+    path = {"certificate": certificate, "report": report_path,
+            "raw": report_path.parent / run["records"][0]["path"],
+            "oracle": root / certificate_value["bf16_oracles"][0]["path"],
+            "diagnostic_plan": report_path.parent / run["plan"]["path"]}[change]
+    path.write_bytes(path.read_bytes() + b" ")
+    with pytest.raises(ValueError, match="changed during analysis"):
+        cache(store.directory)
+    # A fresh invocation performs semantic validation and refuses the tampering.
+    assert analyze._StageEvidenceCache()(store.directory)["status"] == "correctness_failure"
+
+
+def test_stage_cache_binds_observer_sidecars_and_report_relative_journals(lookahead_campaign):
+    from analyze import _StageEvidenceCache
+    from offload_recycling_fixture import recycling_resident_fixture
+    import numerical_evidence as ne
+    root = lookahead_campaign / "evidence"
+    bundle = recycling_resident_fixture(root)
+    certificate = root / "cache-test-certificate.json"
+    atomic_json(certificate, bundle["certificate"])
+    directory = write_run(lookahead_campaign / "results", "recycling", 1, stage="smoke")
+    # This test inspects the byte dependency graph, not a fabricated correctness
+    # verdict: the fixture's certificate itself passed the real observer replay.
+    import os
+    atomic_json(directory / "validation.json", {"numerical_evidence_binding": {
+        "report_root": Path(os.path.relpath(root, directory)).as_posix(),
+        "certificate_path": certificate.name}})
+    snapshot = _StageEvidenceCache._snapshot(directory)
+    report = ne._json(bundle["report_path"])
+    reference = report["methods"]["recycling"]["runs"]["batch"]["records"][0]["diagnostic_audit"]
+    sidecar = bundle["report_path"].parent / reference["path"]
+    journal = bundle["report_path"].parent / ne._json(sidecar)["events_journal"]["path"]
+    destinations = {resolved for resolved, _ in snapshot.values()}
+    assert str(sidecar.resolve()) in destinations and str(journal.resolve()) in destinations
+    journal.write_bytes(journal.read_bytes() + b" ")
+    with pytest.raises(ValueError, match="changed during analysis"):
+        _StageEvidenceCache._assert_snapshot(directory.resolve(), snapshot)
+
+
+def test_stage_cache_end_check_rejects_later_change_or_missing_cohort(tmp_path):
+    from analyze import _StageEvidenceCache
+    directory = write_run(tmp_path, "greedy", 1, stage="smoke")
+    cache = _StageEvidenceCache()
+    assert cache(directory)["status"] == "completed"
+    cache.assert_unchanged()
+    (directory / "cohort_0000.json").unlink()
+    with pytest.raises(ValueError, match="changed during analysis"):
+        cache.assert_unchanged()
+
+
+def test_stage_cache_unknown_certificate_extension_remains_uncached(lookahead_campaign, monkeypatch):
+    import analyze
+    from test_pilot import numerical_result_cell
+    store, _, certificate = numerical_result_cell(lookahead_campaign)
+    document = json.loads(certificate.read_text())
+    document["future_evidence_extension"] = {"path": "new-proof.json"}
+    atomic_json(certificate, document)
+    # Unknown dependency graphs must not acquire a cache entry, regardless of
+    # whether a future semantic verifier knows how to accept the extension.
+    assert analyze._StageEvidenceCache._snapshot(store.directory) is None
+    cache = analyze._StageEvidenceCache()
+    assert cache(store.directory)["status"] == "correctness_failure"
+    assert not cache.entries
