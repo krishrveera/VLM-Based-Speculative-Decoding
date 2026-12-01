@@ -191,7 +191,98 @@ def cohort_proof(records, image_hashes, requested_batch_size=None, method=None):
     return result
 
 
-def run_cohort_set(engine, processor, groups, config, method, label, directory, identity, result, save, image_hashes):
+def artifact_reference(path, directory):
+    return {"path": path.relative_to(directory).as_posix(),
+            "sha256": hashlib.sha256(path.read_bytes()).hexdigest(), "bytes": path.stat().st_size}
+
+
+def audit_factory(method, enabled, engine=None):
+    if not enabled:
+        return None
+    if method == "recycling":
+        from recycling_audit import RecyclingAudit
+        return RecyclingAudit
+    if method == "lookahead":
+        from lookahead_audit import LookaheadAudit
+        return lambda adapter, *, model, scope, sink: LookaheadAudit(
+            adapter, engine=engine, scope=scope, sink=sink)
+    raise ValueError(f"No diagnostic observer is available for {method}")
+
+
+def validate_audit_reference(reference, directory, identity, method, label, index, group):
+    """A resumed diagnostic must retain its complete, content-bound observer data."""
+    def read_bound(ref):
+        path = (directory / ref["path"]).resolve()
+        if not path.is_relative_to(directory.resolve()):
+            raise ValueError("Diagnostic audit reference escapes its report directory")
+        raw = path.read_bytes()
+        if hashlib.sha256(raw).hexdigest() != ref["sha256"] or len(raw) != ref["bytes"]:
+            raise ValueError("Diagnostic audit artifact hash/size mismatch")
+        return raw
+    artifact = json.loads(read_bound(reference))
+    expected = {"status": "completed", "method": method, "run_label": label, "cohort_index": index,
+                "request_ids": [sample["id"] for sample in group], "identity_hash": digest(identity),
+                "expected_turns_by_question": {sample["id"]: len(sample["turns"]) for sample in group}}
+    if any(artifact.get(key) != value for key, value in expected.items()):
+        raise ValueError("Diagnostic audit scope does not match the completed cohort")
+    journal = read_bound(artifact["events_journal"])
+    events = [json.loads(line) for line in journal.splitlines()]
+    if events != artifact["events"] or len(events) != artifact["event_count"]:
+        raise ValueError("Diagnostic audit journal differs from its finalized events")
+    return artifact
+
+
+def run_audited_cohort(factory, engine, processor, group, config, method, label, index,
+                       folder, directory, identity, result, save):
+    from run_cell import run_cohort
+    audit_directory = folder / "audits"
+    audit_directory.mkdir(parents=True, exist_ok=True)
+    attempt = 1
+    while (audit_directory / f"cohort_{index:04d}.audit-{attempt:04d}.events.jsonl").exists():
+        attempt += 1
+    prefix = audit_directory / f"cohort_{index:04d}.audit-{attempt:04d}"
+    journal_path = prefix.with_name(prefix.name + ".events.jsonl")
+    report_path = prefix.with_name(prefix.name + ".json")
+    scope = f"{method}:{label}:cohort_{index:04d}"
+    status, failure = "running", None
+    attempts = result.setdefault("audit_attempts", [])
+    attempt_index = len(attempts)
+    attempts.append({"status": "running", "cohort_index": index, "attempt": attempt, "scope": scope,
+                     "journal_path": journal_path.relative_to(directory).as_posix()})
+    save(f"{scope}_audit_started")
+    with journal_path.open("x", encoding="utf-8", newline="\n") as journal:
+        def sink(event):
+            journal.write(json.dumps(event, sort_keys=True, allow_nan=False) + "\n")
+            journal.flush()
+        observer = factory(engine.adapter, model=engine.model, scope=scope, sink=sink)
+        try:
+            with observer:
+                record = run_cohort(engine, processor, group, config, method, diagnostic=True)
+            status = "completed"
+        except BaseException as error:
+            status, failure = "failed", {"type": type(error).__name__, "message": str(error)}
+            raise
+        finally:
+            journal.flush()
+            observed = observer.report()
+            artifact = {**observed, "status": status, "method": method, "run_label": label,
+                        "observer_status": observed.get("status"), "event_count": len(observed["events"]),
+                        "cohort_index": index, "attempt": attempt,
+                        "request_ids": [sample["id"] for sample in group],
+                        "max_new_tokens": config["max_new_tokens"], "stop_ids": sorted(getattr(engine, "stop_ids", [])),
+                        "expected_turns_by_question": {sample["id"]: len(sample["turns"]) for sample in group},
+                        "identity_hash": digest(identity), "error": failure,
+                        "events_journal": artifact_reference(journal_path, directory)}
+            atomic_json(report_path, artifact)
+            reference = artifact_reference(report_path, directory)
+            attempts[attempt_index] = {**reference, "status": status, "cohort_index": index, "attempt": attempt}
+            save(f"{scope}_audit_{status}")
+    record["diagnostic_audit"] = reference
+    return record
+
+
+def run_cohort_set(engine, processor, groups, config, method, label, directory, identity, result, save,
+                   image_hashes, observer_factory=None):
     """Persist each complete original-runner cohort before beginning the next."""
     from run_cell import run_cohort
     folder = directory / "records" / method / label
@@ -217,8 +308,15 @@ def run_cohort_set(engine, processor, groups, config, method, label, directory, 
             save(phase)
             if index in completed:
                 record = completed[index]
+                if observer_factory is not None:
+                    validate_audit_reference(record["diagnostic_audit"], directory, identity,
+                                             method, label, index, group)
             else:
-                record = run_cohort(engine, processor, group, config, method, diagnostic=True)
+                if observer_factory is None:
+                    record = run_cohort(engine, processor, group, config, method, diagnostic=True)
+                else:
+                    record = run_audited_cohort(observer_factory, engine, processor, group, config, method,
+                                                label, index, folder, directory, identity, result, save)
                 record.update(identity_hash=digest(identity), diagnostic_only=True, method=method)
                 store.save(index, record)
             records.append(record)
@@ -229,6 +327,8 @@ def run_cohort_set(engine, processor, groups, config, method, label, directory, 
                                       "sha256": hashlib.sha256(path.read_bytes()).hexdigest(),
                                       "question_ids": [row["question_id"] for row in record["questions"]],
                                       "completed_questions": questions, "completed_turns": turns})
+            if observer_factory is not None:
+                result["records"][-1]["diagnostic_audit"] = record["diagnostic_audit"]
             result["completed_questions"] += questions
             result["completed_turns"] += turns
             result["batching_proof"] = cohort_proof(records, image_hashes, requested_batch_size, method)
@@ -288,12 +388,18 @@ def run_smoke_cohorts(args, model, processor, selected, config, manifest, mappin
                     "drafter_checkpoint": ({key: checkpoint[key] for key in ("repo_id", "revision")} if checkpoint else None),
                     "upstream_commit": UPSTREAM_COMMIT, "dataset_sha256": report["dataset_sha256"],
                     "processor_config": report["processor_config"], "expected_turns_by_question": expected_turns}
+        enabled = ((method == "recycling" and getattr(args, "audit_recycling", False)) or
+                   (method == "lookahead" and getattr(args, "audit_lookahead", False)))
+        if enabled:
+            identity["diagnostic_observers"] = [method]
+            destination["diagnostic_observers"] = [method]
         def save_progress(phase):
             report["observed_max_active_sequences"] = max(report["observed_max_active_sequences"],
                                                           destination.get("observed_max_active_sequences", 0))
             save(phase)
         return run_cohort_set(engine, processor, target_groups, effective_config, method, label,
-                              directory, identity, destination, save_progress, image_hashes)
+                              directory, identity, destination, save_progress, image_hashes,
+                              observer_factory=audit_factory(method, enabled, engine))
 
     greedy, _ = make_engine("greedy", model, pad, stops, upstream)
     report["runs"].update(greedy_batch={}, greedy_serial={})
@@ -374,6 +480,9 @@ def run(args):
         raise ValueError("--batch-size applies to --smoke-cohorts; pair mode always runs exactly two requests")
     if args.smoke_cohorts and args.split != smoke_split(batch_size):
         raise ValueError(f"Production smoke B={batch_size} requires the {smoke_split(batch_size)} split")
+    for method in ("recycling", "lookahead"):
+        if getattr(args, f"audit_{method}", False) and (not args.smoke_cohorts or method not in args.methods):
+            raise ValueError(f"--audit-{method} requires --smoke-cohorts and --methods including {method}")
     import torch
     from transformers import AutoProcessor, Qwen2_5_VLForConditionalGeneration
     from run_cell import environment, load_samples, messages
@@ -394,6 +503,9 @@ def run(args):
               "source_sha256": {path.name: hashlib.sha256(path.read_bytes()).hexdigest()
                                 for path in sorted((root / "tools").glob("*.py"))},
               "started_at": time.time()}
+    if getattr(args, "audit_recycling", False) or getattr(args, "audit_lookahead", False):
+        report["diagnostic_observers"] = [method for method in ("recycling", "lookahead")
+                                           if getattr(args, f"audit_{method}", False)]
 
     def save(phase):
         report["phase"] = phase
@@ -522,6 +634,10 @@ def parse_args(argv=None):
     parser.add_argument("--question-ids", nargs=2, default=["mmspec_401", "mmspec_236"])
     parser.add_argument("--smoke-cohorts", action="store_true",
                         help="Run production smoke selection/cohorts with all turns at --batch-size")
+    parser.add_argument("--audit-recycling", action="store_true",
+                        help="Observe Recycling state/logits in smoke cohorts; diagnostic timings only")
+    parser.add_argument("--audit-lookahead", action="store_true",
+                        help="Observe Lookahead ancestry/cache in smoke cohorts; diagnostic timings only")
     parser.add_argument("--batch-size", type=int, choices=[1, 2, 4, 8, 16, 32, 64], default=2)
     parser.add_argument("--max-new-tokens", type=int, default=64)
     parser.add_argument("--dataset-root", type=Path)

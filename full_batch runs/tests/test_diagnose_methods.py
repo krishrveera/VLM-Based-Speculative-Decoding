@@ -19,6 +19,7 @@ def test_defaults_preserve_priority_pair_and_bounded_diagnostic():
     assert args.max_new_tokens == 64 and args.dtype == "bfloat16"
     assert not args.strict_accumulation
     assert not args.smoke_cohorts
+    assert not args.audit_recycling and not args.audit_lookahead
     assert args.batch_size == 2 and args.split == "testmini"
     smoke = parse_args(["campaign", "source", "--smoke-cohorts", "--max-new-tokens", "1024"])
     assert smoke.smoke_cohorts and smoke.max_new_tokens == 1024
@@ -257,3 +258,115 @@ def test_retirement_proof_does_not_confuse_conversation_turn_transition():
     assert not batching_proof({"trace": trace}, {"a": "one", "b": "two"})["early_retirement"]
     trace.insert(2, {"phase": "decode", "request_ids": ["a"], "requests": [], "turn_index": 0})
     assert batching_proof({"trace": trace}, {"a": "one", "b": "two"})["early_retirement"]
+
+
+class AuditedCohortEngine(CohortEngine):
+    def __init__(self, fail_on_call=None):
+        super().__init__(fail_on_call)
+        from test_recycling_audit import make_adapter
+        self.adapter = make_adapter()
+
+    def generate(self, inputs, ids, limit, method, diagnostic):
+        from test_recycling_audit import logits
+        self.adapter.reset()
+        for key in ids:
+            self.adapter.seed(key, [1, 2, 1], logits([2, 3, 4]), 4)
+        for key in ids:
+            verified = self.adapter.verify(key, [], logits([5]))
+            self.adapter.commit(key, verified.tokens)
+            self.adapter.release(key)
+        return super().generate(inputs, ids, limit, method, diagnostic)
+
+
+def test_opt_in_smoke_audit_sidecars_bind_every_batch_and_serial_cohort(monkeypatch, tmp_path):
+    import diagnose_methods as dm
+    monkeypatch.setattr(dm, "make_engine", lambda method, *a, **kw:
+                        ((engine := AuditedCohortEngine()), engine.adapter) if method == "recycling"
+                        else (CohortEngine(), None))
+    monkeypatch.setattr(torch.cuda, "is_available", lambda: False)
+    monkeypatch.setattr(torch.cuda, "empty_cache", lambda: None)
+    args = SimpleNamespace(max_new_tokens=1024, dtype="float32", methods=["recycling"], audit_recycling=True)
+    selected = smoke_fixture()
+    report = {"runs": {}, "methods": {}, "source_sha256": {"engine.py": "source"}, "environment": {},
+              "backend_flags": {"effective": {}}, "target": {"repo_id": "target", "revision": "a" * 40},
+              "dataset_sha256": "dataset", "processor_config": {"padding_side": "left", "use_fast": True}}
+    def save(phase):
+        report["phase"] = phase
+        dm.atomic_json(tmp_path / "report.json", report)
+    run_smoke_cohorts(args, None, CohortProcessor(), selected,
+                      {"max_new_tokens": 1024, "batch_sizes": [2], "splits": {"testmini": 6}}, {}, {},
+                      "upstream", 0, {255}, tmp_path, report, save)
+    assert report["status"] == "completed"
+    for result in report["runs"].values():
+        assert "diagnostic_observers" not in result
+        assert all("diagnostic_audit" not in record for record in result["records"])
+    for label, result in report["methods"]["recycling"]["runs"].items():
+        plan = json.loads((tmp_path / result["plan"]["path"]).read_text())
+        assert plan["identity"]["diagnostic_observers"] == ["recycling"]
+        assert len(result["audit_attempts"]) == (3 if label == "batch" else 6)
+        for reference in result["records"]:
+            record = json.loads((tmp_path / reference["path"]).read_text())
+            assert record["diagnostic_audit"] == reference["diagnostic_audit"]
+            group = [sample for sample in selected if sample["id"] in reference["question_ids"]]
+            artifact = dm.validate_audit_reference(reference["diagnostic_audit"], tmp_path, plan["identity"],
+                                                   "recycling", label, reference["index"], group)
+            assert artifact["diagnostic_only"] and not artifact["performance_measurements"]
+            assert artifact["event_count"] > 0
+            assert {event["generation"] for event in artifact["events"]} == set(range(max(len(s["turns"]) for s in group)))
+            assert all(event["scope"] == f"recycling:{label}:cohort_{reference['index']:04d}"
+                       for event in artifact["events"])
+
+
+def test_failed_audit_flushes_partial_evidence_and_retry_preserves_attempts(monkeypatch, tmp_path):
+    import diagnose_methods as dm
+    from recycling_audit import RecyclingAudit
+    monkeypatch.setattr(torch.cuda, "is_available", lambda: False)
+    samples = smoke_fixture()[:2]
+    groups, result = [[sample] for sample in samples], {}
+    hashes = {sample["id"]: sample["image_sha256"] for sample in samples}
+    identity = {"diagnostic_only": True, "method": "recycling", "diagnostic_observers": ["recycling"]}
+    with pytest.raises(RuntimeError, match="interrupted fixture"):
+        run_cohort_set(AuditedCohortEngine(fail_on_call=2), CohortProcessor(), groups, {"max_new_tokens": 1024},
+                       "recycling", "serial", tmp_path, identity, result, lambda phase: None, hashes,
+                       observer_factory=RecyclingAudit)
+    assert [attempt["status"] for attempt in result["audit_attempts"]] == ["completed", "failed"]
+    failed_path = tmp_path / result["audit_attempts"][-1]["path"]
+    failed_bytes = failed_path.read_bytes()
+    failed = json.loads(failed_bytes)
+    assert failed["error"]["type"] == "RuntimeError" and failed["event_count"] > 0
+    assert (tmp_path / failed["events_journal"]["path"]).read_text().count("\n") == failed["event_count"]
+    engine = AuditedCohortEngine()
+    run_cohort_set(engine, CohortProcessor(), groups, {"max_new_tokens": 1024}, "recycling", "serial",
+                   tmp_path, identity, result, lambda phase: None, hashes, observer_factory=RecyclingAudit)
+    assert engine.calls == 2 and result["status"] == "completed"
+    assert failed_path.read_bytes() == failed_bytes
+    assert result["audit_attempts"][-1]["attempt"] == 2
+    assert result["records"][1]["diagnostic_audit"]["path"].endswith("audit-0002.json")
+    audit_path = tmp_path / result["records"][0]["diagnostic_audit"]["path"]
+    audit_path.write_text(audit_path.read_text() + " ")
+    with pytest.raises(ValueError, match="hash/size"):
+        run_cohort_set(AuditedCohortEngine(), CohortProcessor(), groups, {"max_new_tokens": 1024},
+                       "recycling", "serial", tmp_path, identity, {}, lambda phase: None, hashes,
+                       observer_factory=RecyclingAudit)
+
+
+@pytest.mark.parametrize("method", ["recycling", "lookahead"])
+def test_audit_flags_require_matching_smoke_method_before_gpu_loading(monkeypatch, method):
+    monkeypatch.setenv("SLURM_JOB_ID", "123")
+    args = parse_args(["campaign", "source", f"--audit-{method}", "--methods", method])
+    with pytest.raises(ValueError, match=f"--audit-{method} requires"):
+        run(args)
+    args = parse_args(["campaign", "source", "--smoke-cohorts", f"--audit-{method}", "--methods", "greedy"])
+    with pytest.raises(ValueError, match=f"--audit-{method} requires"):
+        run(args)
+
+
+def test_lookahead_observer_factory_binds_actual_engine():
+    import diagnose_methods as dm
+    adapter = SimpleNamespace(method="lookahead")
+    engine = SimpleNamespace(adapter=adapter)
+    sink = []
+    observer = dm.audit_factory("lookahead", True, engine)(adapter, model=None, scope="fixture", sink=sink.append)
+    assert observer.adapter is adapter and observer.engine is engine
+    assert observer.scope == "fixture" and observer.sink == sink.append
+    assert dm.audit_factory("lookahead", False, engine) is None
