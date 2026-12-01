@@ -280,6 +280,9 @@ def test_raw_proposed_accepted_committed_rounds_and_unknown_metrics(tmp_path):
     assert row["total_accepted_draft_tokens"] == 2
     assert row["total_committed_tokens"] == 4
     assert row["total_verification_rounds"] == 2
+    assert row["target_decode_verification_forward_count"] == 1
+    assert row["mean_active_requests_per_decode_forward"] == 2
+    assert row["accepted_draft_tokens_per_round"] == 1  # two accepted / two request rounds
     record = json.loads((directory / "cohort_0000.json").read_text())
     record.pop("peak_gpu_allocated_bytes")
     for question in record["questions"]:

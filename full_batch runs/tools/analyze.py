@@ -134,6 +134,7 @@ def _complete(directory):
         total_accepted_draft_tokens=_sum_available(t.get("accepted_draft_tokens") for t in turns.values()),
         total_committed_tokens=sum(t["new_tokens"] for t in turns.values()),
         total_verification_rounds=_sum_available(t.get("verification_rounds") for t in turns.values()),
+        target_decode_verification_forward_count=sum(summary["active_requests_per_decode_forward"].values()),
         draft_time_s=_sum_available(r.get("draft_time_s") for r in records),
         verification_time_s=_sum_available(r.get("verification_time_s") for r in records))
     for field in ("peak_gpu_allocated_bytes", "peak_gpu_reserved_bytes"):
@@ -427,6 +428,7 @@ PERFORMANCE_METRICS = (
     "total_proposed_tokens", "total_accepted_draft_tokens", "total_committed_tokens", "total_verification_rounds",
     "accepted_draft_tokens_per_round", "peak_gpu_allocated_bytes", "peak_gpu_reserved_bytes",
     "draft_time_s", "verification_time_s", "speedup_vs_same_batch_greedy", "output_length_ratio",
+    "target_decode_verification_forward_count", "mean_active_requests_per_decode_forward",
     "exact_token_match_turn_fraction", "exact_text_match_turn_fraction", "active_requests_per_decode_forward",
     "latency_s_p50", "latency_s_p95", "ttft_s_p50", "ttft_s_p95", "tpot_s_p50", "tpot_s_p95")
 COMPARISON_METRICS = ("speedup_vs_same_batch_greedy", "output_length_ratio",
@@ -544,7 +546,7 @@ def make_plots(rows, directory):
     directory.mkdir(parents=True, exist_ok=True)
     metrics = [("speedup_vs_same_batch_greedy", "Speedup over matched greedy", 1),
                ("tokens_per_second", "Aggregate output tokens / second", 1),
-               ("accepted_draft_tokens_per_round", "Accepted draft tokens / verification round", 1),
+               ("accepted_draft_tokens_per_round", "Accepted draft tokens /\nper-request verification round", 1),
                ("peak_gpu_allocated_bytes", "Peak GPU allocated memory (GiB)", 1024**3)]
     paths = []
     for hardware in sorted({group_key(row) for row in rows}):

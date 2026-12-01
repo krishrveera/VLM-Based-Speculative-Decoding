@@ -6,9 +6,9 @@ Requested sizes: 2, 4, 8, 16, 32, 64. `batch_1/` holds fresh references for the 
 
 ## Current state
 
-Implementation in progress. No GPU sweep has completed. Greedy and all ten speculative methods have shared-target-forward implementations. CPU tests exercise tiny random Qwen2.5-VL weights and the pinned upstream drafters; they are not 7B inference results. Production checkpoint compatibility and GPU validation remain required.
+Greedy and all ten speculative methods have shared-target-forward implementations. Real 7B GPU runs are in progress, with completed full-test cells independently checked against their raw outputs, validation evidence, and terminal Slurm accounting. The complete 66-cell sweep and fresh batch-1 anchors are still in progress; the [verified campaign artifacts](campaigns/insomnia-20261130/) distinguish completed results from pending or blocked work. CPU tests exercise tiny random Qwen2.5-VL weights and the pinned upstream drafters separately from these measurements.
 
-The authorized target is Columbia Insomnia through Ubuntu WSL. Environment setup completed in an A6000 allocation. Execution state and retries are recorded in [campaign metadata](campaigns/insomnia-20261130/campaign.json). The local RTX 4060 has 8 GB VRAM and the installed PyTorch is CPU-only. See [Insomnia instructions](slurm/README.md) and [implementation limits](IMPLEMENTATION.md).
+The authorized target is Columbia Insomnia through Ubuntu WSL, with the main campaign running on NVIDIA RTX A6000 GPUs. Independent cells run concurrently on separate GPUs. Execution state and retries are recorded in [campaign metadata](campaigns/insomnia-20261130/campaign.json). See [Insomnia instructions](slurm/README.md) and [implementation limits](IMPLEMENTATION.md).
 
 The pinned MMSpec `--batch-size` iterator yields individual samples. It does not establish GPU batching. Methods are never considered supported merely because an evaluator accepts that argument.
 
@@ -21,7 +21,7 @@ The pinned MMSpec `--batch-size` iterator yields individual samples. It does not
 - Primary elapsed time includes input processing, image/embedding preparation, prefill, draft, verification, decoding, and output detokenization (needed for multi-turn histories). Warmup, model loading, diagnostic traces, and artifact serialization are excluded. This is a fresh timing boundary; compare only new matched runs.
 - Throughput = generated output tokens / measured workload elapsed seconds. Never sum overlapping request latencies to compute workload time.
 - Compare each speculative method with greedy at the same size, hardware, precision, image policy, and workload. Engine differences must be explicit.
-- Acceptance excludes correction/bonus tokens. Missing draft/verification timing is null, never a fabricated zero.
+- Accepted draft tokens per request verification round = total accepted draft tokens / sum of per-request verification rounds. Acceptance excludes correction/bonus tokens. The occupancy histogram separately counts shared target decode/verification forwards; summing its counts gives the target forward count, not the acceptance denominator. Missing draft/verification timing is null, never a fabricated zero.
 - Output-token counts use committed decoder token IDs, including the first terminating EOS when present. Text cleanup does not change token counts. TTFT is measured from turn preprocessing through the first committed token; TPOT is the time from first token to request completion divided by the remaining committed token count, and is null for a one-token response. These are internal generation events, not network streaming latency.
 - Peak memory reports PyTorch allocated and reserved bytes, including loaded models. The GPU model and total device memory are recorded separately; allocator peaks do not include every driver allocation. Occupancy is counted per actual target decode/verification forward.
 - Validation requires shared-forward evidence, same-path serial comparisons, EOS/length checks, independent request state, and a multi-turn case before full runs.

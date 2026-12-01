@@ -45,7 +45,7 @@
       "reason": "Pending allocation replaced with smaller setup CPU-memory request"
     }
   ],
-  "completed_full_cells": 3,
+  "completed_full_cells": 7,
   "completed_gpu_pilot_cells": 12,
   "local_artifact_directory": "D:/SpecVLM-experiments/specvlm-20261130T072137Z",
   "pilot_attempts": [
@@ -263,9 +263,9 @@
     "elapsed": "00:02:21",
     "gpu_requested": false
   },
-  "state": "initial_three_batch2_pilots_complete_full_cells_submitted",
+  "state": "full_test_matrix_in_progress",
   "historical_results": "Preserved in mmspec_repro; not mixed with this hardware/engine.",
-  "updated_at_utc": "2026-12-01T01:39:30.324307+00:00",
+  "updated_at_utc": "2026-12-01T03:37:41.050946+00:00",
   "submitted_h100_diagnostics": [
     {
       "job_id": "14200343",
@@ -421,12 +421,20 @@
   ],
   "main_hardware_decision": "Proceed on A6000 because live H100 queue estimate moved to roughly seven hours. H100 diagnostic jobs remain queued and hardware results stay separate.",
   "latest_verified_progress": {
-    "asof_utc": "2026-12-01T02:40:21.131251+00:00",
-    "full_evidence": "verified-full-r10-b2.json",
+    "asof_utc": "2026-12-01T03:37:41.050946+00:00",
+    "full_evidence": [
+      "verified-full-r10-b2.json",
+      "verified-full-r10-b1.json",
+      "verified-full-r13-b2.json"
+    ],
     "completed_full_methods_batch_2": [
-      "greedy",
       "vispec",
-      "eagle"
+      "eagle",
+      "greedy",
+      "eagle2",
+      "msd",
+      "pld",
+      "medusa"
     ],
     "completed_unique_pilots_by_batch": {
       "1": [
@@ -473,6 +481,90 @@
       "archive_sha256": "7fcf7467094f845a4fd03bfd48024d7b1d5777b033f3e3ee24b2910335acd2d9",
       "hardware_config_id": "fdb79e62ea78c449"
     },
-    "remaining_scope": "Finish all requested full cells and same-hardware anchors; retain actual OOM/correctness/blocked outcomes."
-  }
+    "remaining_scope": "Finish all requested full cells and same-hardware anchors; retain actual OOM/correctness/blocked outcomes.",
+    "verified_full_cells": [
+      {
+        "method": "vispec",
+        "batch_size": 2,
+        "evidence": "verified-full-r10-b2.json"
+      },
+      {
+        "method": "eagle",
+        "batch_size": 2,
+        "evidence": "verified-full-r10-b2.json"
+      },
+      {
+        "method": "greedy",
+        "batch_size": 2,
+        "evidence": "verified-full-r10-b2.json"
+      },
+      {
+        "method": "vispec",
+        "batch_size": 1,
+        "evidence": "verified-full-r10-b1.json"
+      },
+      {
+        "method": "eagle",
+        "batch_size": 1,
+        "evidence": "verified-full-r10-b1.json"
+      },
+      {
+        "method": "greedy",
+        "batch_size": 1,
+        "evidence": "verified-full-r10-b1.json"
+      },
+      {
+        "method": "eagle2",
+        "batch_size": 2,
+        "evidence": "verified-full-r13-b2.json"
+      },
+      {
+        "method": "msd",
+        "batch_size": 2,
+        "evidence": "verified-full-r13-b2.json"
+      },
+      {
+        "method": "pld",
+        "batch_size": 2,
+        "evidence": "verified-full-r13-b2.json"
+      },
+      {
+        "method": "medusa",
+        "batch_size": 2,
+        "evidence": "verified-full-r13-b2.json"
+      }
+    ],
+    "completed_batch1_anchors": [
+      "vispec",
+      "eagle",
+      "greedy"
+    ],
+    "larger_batch_execution": {
+      "observed_at_utc": "2026-12-01T03:35:00Z",
+      "running_full_batch_4": [
+        "greedy",
+        "vispec",
+        "eagle",
+        "eagle2",
+        "eagle3",
+        "medusa",
+        "msd"
+      ],
+      "running_full_batch_8": [
+        "greedy",
+        "vispec",
+        "eagle"
+      ],
+      "other_sizes": "Batch16 first-three gated full jobs submitted; batch32 first-three diagnostics/smokes queued; batch64 full-test numerical oracles completed. These are not completed performance cells."
+    },
+    "deferred_batch1_jobs": "All seven temporary holds released after batch4 and batch8 full workloads began; exact commands recorded in remote manifests/cross-batch-priority.json.",
+    "correctness_scope": "Full sample accounting and gates revalidated. Full outputs are not claimed bitwise equivalent: numerical BF16 differences and known method behavior remain recorded. Lookahead requires independent full-workload ancestry replay before promotion.",
+    "submission_controller": {
+      "commit": "c0f155b674b4e976c120c6f22397a82600871246",
+      "manifest": "manifests/submission-controller-c0f155b.json",
+      "runtime_source_unchanged": "source-r15"
+    }
+  },
+  "completed_batch1_anchor_cells": 3,
+  "completed_full_stage_cells_total": 10
 }
