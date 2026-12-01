@@ -35,10 +35,11 @@ def load_canonical(source):
     return canonical, root
 
 
-def full_groups(samples, config, batch_size):
-    if (batch_size != 32 or batch_size not in config["batch_sizes"]
+def full_groups(samples, config, batch_size, method="greedy"):
+    if (not (batch_size == 32 or (batch_size == 16 and method == "recycling"))
+            or batch_size not in config["batch_sizes"]
             or config["max_new_tokens"] != 1024 or config["splits"]["test"] != 600):
-        raise ValueError("Capacity workload requires the unchanged full-test B32 protocol")
+        raise ValueError("Capacity workload requires unchanged full-test B32 or B16 Recycling protocol")
     if (len(samples) != 600 or len({sample["id"] for sample in samples}) != 600
             or sum(len(sample["turns"]) for sample in samples) != 723):
         raise ValueError("Capacity workload must contain exactly 600 distinct questions and 723 turns")
@@ -72,7 +73,7 @@ def run(args):
     report = {"schema_version": 1, "kind": "full_workload_capacity_diagnostic",
               "diagnostic_only": True, "performance_eligible": False, "correctness_validated": False,
               "status": "running", "phase": "preflight", "slurm_job_id": job,
-              "command": [sys.executable, *sys.argv], "method": args.method, "batch_size": 32,
+              "command": [sys.executable, *sys.argv], "method": args.method, "batch_size": args.batch_size,
               "split": "test", "max_new_tokens": 1024, "warmup_token_limit": 16, "warmup_count": 3,
               "dtype": "bfloat16", "attention_implementation": "sdpa", "repetition_penalty": 1.0,
               "source_directory": str(source), "driver_sha256": hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),
@@ -103,7 +104,7 @@ def run(args):
         samples, fingerprint = load_samples(upstream / "dataset/MMSpec/test")
         if fingerprint != DATASET_SHA256:
             raise ValueError("Full MMSpec dataset content differs from the campaign")
-        groups = full_groups(samples, config, args.batch_size)
+        groups = full_groups(samples, config, args.batch_size, args.method)
         if not torch.cuda.is_available() or torch.cuda.device_count() != 1:
             raise ValueError("Capacity diagnostic requires exactly one allocated CUDA GPU")
         flags = canonical.configure_backend(torch, "bfloat16", False)
@@ -210,8 +211,11 @@ def parse_args(argv=None):
     parser.add_argument("campaign", type=Path)
     parser.add_argument("source", type=Path)
     parser.add_argument("--method", choices=METHODS, required=True)
-    parser.add_argument("--batch-size", type=int, choices=[32], default=32)
-    return parser.parse_args(argv)
+    parser.add_argument("--batch-size", type=int, choices=[16, 32], default=32)
+    args = parser.parse_args(argv)
+    if args.batch_size == 16 and args.method != "recycling":
+        parser.error("Batch 16 capacity diagnostics are scoped to Recycling")
+    return args
 
 
 if __name__ == "__main__":

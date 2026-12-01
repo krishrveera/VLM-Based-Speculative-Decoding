@@ -20,6 +20,23 @@ def test_full_order_and_unsplit_final_cohort():
     assert sum(len(row["turns"]) for group in groups for row in group) == 723
 
 
+def test_recycling_b16_uses_full_order_and_eight_request_final_cohort():
+    rows = samples()
+    groups = full_groups(rows, config(), 16, "recycling")
+    assert [len(group) for group in groups] == [16] * 37 + [8]
+    assert [row for group in groups for row in group] == rows
+    args = parse_args(["campaign", "source", "--method", "recycling", "--batch-size", "16"])
+    assert args.batch_size == 16 and args.method == "recycling"
+
+
+@pytest.mark.parametrize("method", ["greedy", "vispec", "eagle", "eagle2", "eagle3", "medusa", "msd", "pld", "sam"])
+def test_b16_cannot_expand_to_other_methods(method):
+    with pytest.raises(SystemExit):
+        parse_args(["campaign", "source", "--method", method, "--batch-size", "16"])
+    with pytest.raises(ValueError):
+        full_groups(samples(), config(), 16, method)
+
+
 @pytest.mark.parametrize("change", ["duplicate", "missing", "turn", "limit"])
 def test_workload_changes_are_rejected(change):
     rows, settings = samples(), config()
@@ -30,8 +47,9 @@ def test_workload_changes_are_rejected(change):
     with pytest.raises(ValueError): full_groups(rows, settings, 32)
 
 
-def test_warmup_and_workload_match_runner_and_failure_never_shrinks_or_retries():
-    groups = full_groups(samples(), config(), 32)
+@pytest.mark.parametrize("batch,method", [(32, "greedy"), (16, "recycling")])
+def test_warmup_and_workload_match_runner_and_failure_never_shrinks_or_retries(batch, method):
+    groups = full_groups(samples(), config(), batch, method)
     calls, stored, phases = [], [], []
     def run(engine, processor, group, settings, method, diagnostic=False):
         calls.append((group, settings["max_new_tokens"], method, diagnostic))
@@ -39,12 +57,12 @@ def test_warmup_and_workload_match_runner_and_failure_never_shrinks_or_retries()
             raise RuntimeError("simulated allocation failure")
         return {"questions": []}
     with pytest.raises(RuntimeError, match="allocation"):
-        execute_workload(None, None, groups, config(), "greedy", run,
+        execute_workload(None, None, groups, config(), method, run,
                          lambda index, record: stored.append(index),
                          lambda phase, index, group: phases.append((phase, index)))
     assert [c[1] for c in calls] == [16, 16, 16, 1024, 1024]
     assert all(c[0] == groups[0] for c in calls[:4]) and calls[4][0] == groups[1]
-    assert all(c[2:] == ("greedy", False) for c in calls)
+    assert all(c[2:] == (method, False) for c in calls)
     assert stored == [0] and phases[-1] == ("workload", 1)
 
 
