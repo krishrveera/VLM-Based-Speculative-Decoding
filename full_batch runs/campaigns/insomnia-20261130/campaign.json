@@ -7,8 +7,14 @@
   "upstream_sha": "290486861eabd746075ca776adb66175636c1fc0",
   "target_revision": "cc594898137f460bfe9f0759e9844b3ce807cfb5",
   "dataset_counts": {
-    "testmini": {"questions": 60, "turns": 69},
-    "test": {"questions": 600, "turns": 723}
+    "testmini": {
+      "questions": 60,
+      "turns": 69
+    },
+    "test": {
+      "questions": 600,
+      "turns": 723
+    }
   },
   "setup": {
     "source_sha": "48778e2d7053a8312430d4c322816608e19412d6",
@@ -26,8 +32,18 @@
     "inference_benchmark": false
   },
   "prior_setup_attempts": [
-    {"attempt": 1, "state": "submission_rejected", "reason": "CRLF in Slurm script; fixed by .gitattributes"},
-    {"attempt": 2, "job_id": "14193072", "state": "CANCELLED", "elapsed": "00:00:00", "reason": "Pending allocation replaced with smaller setup CPU-memory request"}
+    {
+      "attempt": 1,
+      "state": "submission_rejected",
+      "reason": "CRLF in Slurm script; fixed by .gitattributes"
+    },
+    {
+      "attempt": 2,
+      "job_id": "14193072",
+      "state": "CANCELLED",
+      "elapsed": "00:00:00",
+      "reason": "Pending allocation replaced with smaller setup CPU-memory request"
+    }
   ],
   "completed_full_cells": 0,
   "completed_gpu_pilot_cells": 0,
@@ -56,27 +72,132 @@
       "allocated_tests_passed": 168,
       "inference_started": true,
       "greedy_shared_decode_evidence": {
-        "request_ids": ["mmspec_459", "mmspec_565"],
-        "input_shape": [2, 1],
-        "attention_shape": [2, 1282],
-        "position_shape": [3, 2, 1],
+        "request_ids": [
+          "mmspec_459",
+          "mmspec_565"
+        ],
+        "input_shape": [
+          2,
+          1
+        ],
+        "attention_shape": [
+          2,
+          1282
+        ],
+        "position_shape": [
+          3,
+          2,
+          1
+        ],
         "distinct_images": true,
         "independent_early_retirement": true,
         "artifact": "results/batch_2/118a9cbb2b2a9a3e/smoke/greedy/cohort_0000.json"
       },
       "reason": "Greedy batch/serial tokens diverged on all 9 smoke turns; HF numerical-reference diagnosis pending. ViSpec and EAGLE-1 failed before inference because checkpoint symlink resolution lost the safetensors suffix; loader fix committed as 406a50a. No performance cell was promoted."
+    },
+    {
+      "job_id": "14200189",
+      "source_sha": "976c95d99bba292d0684c7725b4d6d4ea64b3f2e",
+      "batch_size": 2,
+      "methods": [
+        "greedy",
+        "vispec",
+        "eagle"
+      ],
+      "ledger": {
+        "path": "manifests/pilot-ledger-14200189.json",
+        "sha256": "c702bfdfa2e2bfc738d65a80d6f11b3c4aaff1430decbbe92ed206c0a6fe2e6b",
+        "bytes": 8451
+      },
+      "slurm_accounting": {
+        "job_id": "14200189",
+        "state": "FAILED",
+        "exit_code": "1:0",
+        "elapsed": "00:11:55",
+        "allocated_resources": "billing=4,cpu=4,gres/gpu:a6000=1,gres/gpu=1,mem=16G,node=1",
+        "end": "2026-11-30T20:22:53",
+        "nodes": "ins094"
+      },
+      "observed_at_utc": "2026-12-01T01:30:38.983125+00:00",
+      "completed_testmini_methods": [],
+      "state": "strict_smoke_validation_failed",
+      "reason": "Initial strict BF16 smoke comparisons failed for all three methods. Original outputs were retained; content-bound numerical certificates were subsequently verified.",
+      "inference_started": true
+    },
+    {
+      "job_id": "14200365",
+      "source_sha": "976c95d99bba292d0684c7725b4d6d4ea64b3f2e",
+      "batch_size": 2,
+      "methods": [
+        "greedy",
+        "vispec",
+        "eagle"
+      ],
+      "ledger": {
+        "path": "manifests/pilot-ledger-14200365.json",
+        "sha256": "6ce75e96df377e69543dea73a7b541b9e547b9082a8810fc915ad5bc6dbe96ad",
+        "bytes": 11249
+      },
+      "slurm_accounting": {
+        "job_id": "14200365",
+        "state": "RUNNING",
+        "exit_code": "0:0",
+        "elapsed": "00:03:51",
+        "allocated_resources": "billing=4,cpu=4,gres/gpu:a6000=1,gres/gpu=1,mem=16G,node=1",
+        "end": "Unknown",
+        "nodes": "ins090"
+      },
+      "observed_at_utc": "2026-12-01T01:30:38.983125+00:00",
+      "completed_testmini_methods": [],
+      "state": "running_testmini",
+      "reason": "All three saved smoke cells were revalidated with certificates; greedy testmini is running. No testmini/full completion is claimed.",
+      "smoke_validated": [
+        "greedy",
+        "vispec",
+        "eagle"
+      ]
     }
   ],
   "later_pilots": [
-    {"job_id": "14196384", "source_sha": "72ef5cf050ce30d54baa6aca76838a77828f7e06", "state": "FAILED", "exit_code": "1:0", "elapsed": "00:06:45", "reason": "ViSpec completed genuine batch-2 smoke with all structural flags passing but token differences; EAGLE unused exported weight rejected by an over-strict loader, subsequently fixed in 9a31710."},
-    {"job_id": "14197014", "source_sha": "9c661f9e3663e59f73f4ed6ab8e564f474a1da56", "state": "FAILED", "exit_code": "1:0", "elapsed": "00:04:34", "allocated_tests_passed": 213, "reason": "EAGLE completed genuine batch-2 smoke with all structural flags passing but BF16 token differences. No performance promotion."}
+    {
+      "job_id": "14196384",
+      "source_sha": "72ef5cf050ce30d54baa6aca76838a77828f7e06",
+      "state": "FAILED",
+      "exit_code": "1:0",
+      "elapsed": "00:06:45",
+      "reason": "ViSpec completed genuine batch-2 smoke with all structural flags passing but token differences; EAGLE unused exported weight rejected by an over-strict loader, subsequently fixed in 9a31710."
+    },
+    {
+      "job_id": "14197014",
+      "source_sha": "9c661f9e3663e59f73f4ed6ab8e564f474a1da56",
+      "state": "FAILED",
+      "exit_code": "1:0",
+      "elapsed": "00:04:34",
+      "allocated_tests_passed": 213,
+      "reason": "EAGLE completed genuine batch-2 smoke with all structural flags passing but BF16 token differences. No performance promotion."
+    }
   ],
   "numerical_diagnostics": {
     "performance_measurements": false,
-    "short_greedy_jobs": ["14196516", "14196517", "14196518"],
-    "long_greedy_jobs": ["14196905", "14196906", "14196907", "14196908"],
-    "first_method_jobs": ["14197012", "14197013"],
-    "remaining_method_jobs": ["14197334", "14200012"],
+    "short_greedy_jobs": [
+      "14196516",
+      "14196517",
+      "14196518"
+    ],
+    "long_greedy_jobs": [
+      "14196905",
+      "14196906",
+      "14196907",
+      "14196908"
+    ],
+    "first_method_jobs": [
+      "14197012",
+      "14197013"
+    ],
+    "remaining_method_jobs": [
+      "14197334",
+      "14200012"
+    ],
     "findings": [
       "BF16 greedy batch-versus-serial differences for 401/236 and 459/565 reproduce in independent HF generation; engine and HF tokens match at each corresponding batch size.",
       "FP32 comparisons through 192/224 tokens match across batch sizes, HF, and request permutations; identical-prefix replay deltas are below 0.00007.",
@@ -84,9 +205,159 @@
       "All ten methods executed batch-2 target forwards and matched their own serial and greedy outputs in the short 64-token FP32 diagnostics.",
       "PLD's short BF16 case did not propose draft tokens; longer speculative-forward coverage remains necessary."
     ],
-    "limitations": "Short numerical witnesses do not constitute completed 60-question pilots or 600-question cells. Full original smoke conversations remain required for the new numerical validation path."
+    "limitations": "Full original smoke conversations now pass FP32 equality and scoped numerical verification for greedy, ViSpec, and EAGLE-1 on A6000. This does not establish completed 60-question pilots, 600-question full cells, other methods, larger batches, or H100 results.",
+    "full_smoke_audit": {
+      "path": "full_smoke_audit.json",
+      "sha256": "aefdb8b219b6246c789ef0b2b9f6e5469a24ee547977ce5f040a6de751f5e63d",
+      "methods": [
+        "greedy",
+        "vispec",
+        "eagle"
+      ],
+      "jobs": [
+        "14200183",
+        "14200184"
+      ],
+      "questions": 6,
+      "turns": 9,
+      "max_new_tokens": 1024,
+      "dtype": "float32",
+      "hardware": "NVIDIA RTX A6000",
+      "raw_comparisons_exact": true,
+      "diagnostic_only": true
+    },
+    "first_three_bf16_smoke": {
+      "hardware_config_id": "5a8ff73d85003be6",
+      "batch_size": 2,
+      "validation_status": "validated_numerical",
+      "bitwise_equivalent": false,
+      "certificates": [
+        {
+          "method": "greedy",
+          "path": "manifests/numerical-certificates/5a8ff73d85003be6/batch_2/greedy.json",
+          "sha256": "e90cb4c6ab5a96e177860b79152cda14b89a0993c9aadd5ce369da851556838c",
+          "batch_vs_serial_difference_count": 9,
+          "method_vs_greedy_difference_count": 0
+        },
+        {
+          "method": "vispec",
+          "path": "manifests/numerical-certificates/5a8ff73d85003be6/batch_2/vispec.json",
+          "sha256": "7461614eed652f49c6e31a427fe8242de61e50db2fd47c61ed2aaa14d03b6b5d",
+          "batch_vs_serial_difference_count": 5,
+          "method_vs_greedy_difference_count": 8
+        },
+        {
+          "method": "eagle",
+          "path": "manifests/numerical-certificates/5a8ff73d85003be6/batch_2/eagle.json",
+          "sha256": "8c5d8d321f1f84294abe0ff2c028e1bfd515a8e8836573cd02fcc7d444d41e17",
+          "batch_vs_serial_difference_count": 8,
+          "method_vs_greedy_difference_count": 8
+        }
+      ]
+    }
   },
-  "remaining_checkpoint_staging": {"job_id": "14197317", "state": "COMPLETED", "exit_code": "0:0", "elapsed": "00:02:21", "gpu_requested": false},
-  "state": "all_methods_executed_batch2_full_conversation_validation_pending",
-  "historical_results": "Preserved in mmspec_repro; not mixed with this hardware/engine."
+  "remaining_checkpoint_staging": {
+    "job_id": "14197317",
+    "state": "COMPLETED",
+    "exit_code": "0:0",
+    "elapsed": "00:02:21",
+    "gpu_requested": false
+  },
+  "state": "initial_three_smoke_validated_testmini_running",
+  "historical_results": "Preserved in mmspec_repro; not mixed with this hardware/engine.",
+  "updated_at_utc": "2026-12-01T01:30:38.983125+00:00",
+  "submitted_h100_diagnostics": [
+    {
+      "job_id": "14200343",
+      "status": "submitted",
+      "completion_claimed": false,
+      "submission_manifest": {
+        "path": "manifests/diagnostic_submission_r10_h100-full-fp32.json",
+        "sha256": "fd42dbf4a2a571b565b4e7ba65017ce99a13ee08b4add83429f039adcbdea961",
+        "bytes": 1802
+      }
+    },
+    {
+      "job_id": "14200346",
+      "status": "submitted",
+      "completion_claimed": false,
+      "submission_manifest": {
+        "path": "manifests/diagnostic_submission_r10_h100-retire-bfloat16.json",
+        "sha256": "69f897c2bdc35300ccf7d42be98d241e02d0fd691329a3b73ed0b7636be9ee61",
+        "bytes": 1922
+      }
+    },
+    {
+      "job_id": "14200347",
+      "status": "submitted",
+      "completion_claimed": false,
+      "submission_manifest": {
+        "path": "manifests/diagnostic_submission_r10_h100-retire-float32.json",
+        "sha256": "7bf13b0daa3bf922d386c805f8d67fc0ed2ae6a03bbce4dde9190b70387bece4",
+        "bytes": 1919
+      }
+    },
+    {
+      "job_id": "14200344",
+      "status": "submitted",
+      "completion_claimed": false,
+      "submission_manifest": {
+        "path": "manifests/diagnostic_submission_r10_h100-short-bfloat16.json",
+        "sha256": "f0f95fcb62b0cdf819776aee251776e8c7a560be8e17a1b82bc14bfca8c257d3",
+        "bytes": 1921
+      }
+    },
+    {
+      "job_id": "14200345",
+      "status": "submitted",
+      "completion_claimed": false,
+      "submission_manifest": {
+        "path": "manifests/diagnostic_submission_r10_h100-short-float32.json",
+        "sha256": "1e0b1779e5865ab20a9b6c926c4898454c2a7566dd3a29e25589bc4285128108",
+        "bytes": 1919
+      }
+    }
+  ],
+  "submitted_remaining_method_full_smoke": [
+    {
+      "job_id": "14200375",
+      "status": "submitted",
+      "completion_claimed": false,
+      "submission_manifest": {
+        "path": "manifests/diagnostic_submission_r10_remaining-full-fp32-eagle23.json",
+        "sha256": "eb2e92e9ff9eed4d8b774f70a0e65ae6a24c8f945a4125cb5bc97b0fef60e2b4",
+        "bytes": 1853
+      }
+    },
+    {
+      "job_id": "14200376",
+      "status": "submitted",
+      "completion_claimed": false,
+      "submission_manifest": {
+        "path": "manifests/diagnostic_submission_r10_remaining-full-fp32-medusa-msd.json",
+        "sha256": "8fb6fc1092593f7dbe70fbd633a88685c77f78715309c999e430edcdfb65073d",
+        "bytes": 1854
+      }
+    },
+    {
+      "job_id": "14200377",
+      "status": "submitted",
+      "completion_claimed": false,
+      "submission_manifest": {
+        "path": "manifests/diagnostic_submission_r10_remaining-full-fp32-pld-sam-lookahead.json",
+        "sha256": "c7512eaa0635635ba3c60398b24083b3e7539dad202822a247f816449f933f8c",
+        "bytes": 1875
+      }
+    },
+    {
+      "job_id": "14200378",
+      "status": "submitted",
+      "completion_claimed": false,
+      "submission_manifest": {
+        "path": "manifests/diagnostic_submission_r10_remaining-full-fp32-recycling.json",
+        "sha256": "06a15d6d933a9ebb2994537cb56e22ba4a253a637223617598430754147eb182",
+        "bytes": 1845
+      }
+    }
+  ]
 }

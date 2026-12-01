@@ -1,0 +1,994 @@
+{
+  "schema_version": 1,
+  "audited_at_utc": "2026-12-01T01:30:38.983125+00:00",
+  "status": "passed",
+  "diagnostic_only": true,
+  "performance_measurements": false,
+  "local_mirror": "D:/SpecVLM-experiments/specvlm-20261130T072137Z",
+  "remote_campaign": "/insomnia001/depts/edu/users/srk2211/specvlm-20261130T072137Z",
+  "source": {
+    "project_sha": "976c95d99bba292d0684c7725b4d6d4ea64b3f2e",
+    "upstream_sha": "290486861eabd746075ca776adb66175636c1fc0",
+    "source_directory": "/insomnia001/depts/edu/users/srk2211/specvlm-20261130T072137Z/source-r10",
+    "source_archive": "source-r10.tgz",
+    "archive_sha256": "ba54234687a27ce9d56f5e8526a7e75a97744106818b7783e0ef1991f6f40819",
+    "staged_at": 1796087294.770965,
+    "manifest": {
+      "path": "manifests/source-r10.json",
+      "sha256": "c0ddaa9089e029558f2539a28d8b90ab8be1ffd3a49050a78cd86a9b1a55a9a2",
+      "bytes": 384
+    }
+  },
+  "scope": {
+    "methods": [
+      "greedy",
+      "vispec",
+      "eagle"
+    ],
+    "batch_sizes": [
+      1,
+      2
+    ],
+    "dataset": "MMSpec original testmini smoke selection",
+    "questions": 6,
+    "turns": 9,
+    "max_new_tokens": 1024,
+    "precision": "float32",
+    "hardware": "NVIDIA RTX A6000"
+  },
+  "jobs": [
+    {
+      "job_id": "14200183",
+      "method": "vispec",
+      "report": {
+        "path": "results/diagnostics/methods-job-14200183-float32-1796087317120581290/report.json",
+        "sha256": "1bb25e196c32e9c87a0bf62ac6846d1ab9f325bf055b56e08a6ad144b672e52b",
+        "bytes": 22609
+      },
+      "status": "completed",
+      "submission_manifest": {
+        "path": "manifests/diagnostic_submission_r10_full-fp32-vispec.json",
+        "sha256": "1bf7412431bd616585ea124ab7dab25308d818e5fd0d3a80bca11fa80a79e170",
+        "bytes": 1858
+      },
+      "terminal_accounting": {
+        "job_id": "14200183",
+        "state": "COMPLETED",
+        "exit_code": "0:0",
+        "elapsed": "00:11:01",
+        "allocated_resources": "billing=4,cpu=4,gres/gpu:a6000=1,gres/gpu=1,mem=16G,node=1",
+        "end": "2026-11-30T20:19:29",
+        "nodes": "ins084"
+      },
+      "hardware": {
+        "name": "NVIDIA RTX A6000",
+        "memory_bytes": 50897289216,
+        "compute_capability": [
+          8,
+          6
+        ],
+        "driver": "575.57.08"
+      },
+      "gpu_uuid": "GPU-a3ded510-4a39-1cda-0d28-e9fc399b1bf8",
+      "environment": {
+        "python": "3.11.5",
+        "torch": "2.7.0+cu126",
+        "transformers": "4.51.3",
+        "cuda": "12.6",
+        "cpu_threads": {
+          "torch_intraop": 4,
+          "torch_interop": 1,
+          "slurm_cpus_per_task": "4"
+        }
+      },
+      "backend_flags": {
+        "float32_matmul_precision": "highest",
+        "deterministic_algorithms": false,
+        "cuda_matmul.allow_tf32": false,
+        "cuda_matmul.allow_bf16_reduced_precision_reduction": true,
+        "cuda_matmul.allow_fp16_reduced_precision_reduction": true,
+        "cuda_matmul.allow_fp16_accumulation": false,
+        "cudnn.allow_tf32": false,
+        "cudnn.deterministic": false,
+        "cudnn.benchmark": false,
+        "flash_sdp_enabled": true,
+        "mem_efficient_sdp_enabled": true,
+        "math_sdp_enabled": true,
+        "cudnn_sdp_enabled": true
+      },
+      "checkpoint": {
+        "repo_id": "Cloudriver/ViSpec-Qwen2.5-VL-7B-Instruct",
+        "revision": "7001cbdab4f01aad4f084564f29e55c7a9293bad",
+        "status": "ready",
+        "snapshot_path": "/insomnia001/depts/edu/users/srk2211/specvlm-20261130T072137Z/assets/hf/hub/models--Cloudriver--ViSpec-Qwen2.5-VL-7B-Instruct/snapshots/7001cbdab4f01aad4f084564f29e55c7a9293bad"
+      },
+      "target_parameter_dtypes": [
+        "torch.float32"
+      ],
+      "drafter_parameter_dtypes": [
+        "torch.float32"
+      ],
+      "diagnostic_report_wall_s": 650.6150023937225,
+      "runs": {
+        "greedy_batch": {
+          "plan": {
+            "path": "results/diagnostics/methods-job-14200183-float32-1796087317120581290/records/greedy/batch/plan.json",
+            "sha256": "523c7b9fff535f2514d4cfa000d5a54f6835bf1d74136a32367b44fc56f1cf67",
+            "bytes": 6466
+          },
+          "records": [
+            {
+              "path": "results/diagnostics/methods-job-14200183-float32-1796087317120581290/records/greedy/batch/cohort_0000.json",
+              "sha256": "f1da6b163f235db7b4a4ee15add2f46c6a5ddd816530bcfca9d001864ac4865d",
+              "bytes": 1427692
+            },
+            {
+              "path": "results/diagnostics/methods-job-14200183-float32-1796087317120581290/records/greedy/batch/cohort_0001.json",
+              "sha256": "dfc2590a56e84109c67c9fc433231ea0cca525c91a456061f86d9e71a23cae37",
+              "bytes": 996697
+            },
+            {
+              "path": "results/diagnostics/methods-job-14200183-float32-1796087317120581290/records/greedy/batch/cohort_0002.json",
+              "sha256": "3eaf828aeef708c9a8845123f21b824f8ebf4c41fc28696852a37e79559a9eeb",
+              "bytes": 179096
+            }
+          ],
+          "questions": 6,
+          "turns": 9,
+          "emitted_tokens": 3583,
+          "diagnostic_elapsed_s": 195.7731448148843,
+          "accepted_draft_tokens": null,
+          "verification_rounds": null,
+          "proposed_tokens": null,
+          "peak_gpu_allocated_bytes": 35161435136,
+          "structural_evidence": {
+            "shared_target_forwards": 353,
+            "shared_speculative_forwards": 0,
+            "unequal_acceptance_forwards": 0,
+            "distinct_images_in_shared_forward": true,
+            "unequal_prompt_lengths": true,
+            "projection_checks_passed": 6,
+            "observed_active_counts": [
+              1,
+              2
+            ],
+            "retirement_transitions": [
+              {
+                "cohort": 0,
+                "turn": 0,
+                "before": [
+                  "mmspec_459",
+                  "mmspec_565"
+                ],
+                "after": [
+                  "mmspec_459"
+                ]
+              },
+              {
+                "cohort": 2,
+                "turn": 0,
+                "before": [
+                  "mmspec_401",
+                  "mmspec_236"
+                ],
+                "after": [
+                  "mmspec_236"
+                ]
+              }
+            ],
+            "first_unequal_acceptance_example": null
+          }
+        },
+        "greedy_serial": {
+          "plan": {
+            "path": "results/diagnostics/methods-job-14200183-float32-1796087317120581290/records/greedy/serial/plan.json",
+            "sha256": "b4400bcce15c57eefb2eaabf394c9557d2de1a4cd03595d44f1bc6152c4b82a4",
+            "bytes": 6502
+          },
+          "records": [
+            {
+              "path": "results/diagnostics/methods-job-14200183-float32-1796087317120581290/records/greedy/serial/cohort_0000.json",
+              "sha256": "e95e82f6608928e63c0549174e86079ff69dbd67e3b96ff1786726d95d353b9c",
+              "bytes": 587862
+            },
+            {
+              "path": "results/diagnostics/methods-job-14200183-float32-1796087317120581290/records/greedy/serial/cohort_0001.json",
+              "sha256": "feecd2942ceb413df7a5ba12cf7bfbda2358536dfc01c319e2f81ce255e4cc7d",
+              "bytes": 891696
+            },
+            {
+              "path": "results/diagnostics/methods-job-14200183-float32-1796087317120581290/records/greedy/serial/cohort_0002.json",
+              "sha256": "15888a3eae622e60e32bc9bf4e206810ee630fbd03d64d91021dfc0eb32bc3a1",
+              "bytes": 960842
+            },
+            {
+              "path": "results/diagnostics/methods-job-14200183-float32-1796087317120581290/records/greedy/serial/cohort_0003.json",
+              "sha256": "9fc574d554301ae1d35192bb34bdfa22d32c9021aa6f933f9b0d610896f7e285",
+              "bytes": 64172
+            },
+            {
+              "path": "results/diagnostics/methods-job-14200183-float32-1796087317120581290/records/greedy/serial/cohort_0004.json",
+              "sha256": "9d0885bf45bb3138145ae65eb09ed3041c81989d881378d472a4285588d4e5ff",
+              "bytes": 93596
+            },
+            {
+              "path": "results/diagnostics/methods-job-14200183-float32-1796087317120581290/records/greedy/serial/cohort_0005.json",
+              "sha256": "60c4ce181a2d3d7ceabef4a37421b5499711dd4117bfa71cefefcf7fb1b20f55",
+              "bytes": 126755
+            }
+          ],
+          "questions": 6,
+          "turns": 9,
+          "emitted_tokens": 3583,
+          "diagnostic_elapsed_s": 210.17124009528197,
+          "accepted_draft_tokens": null,
+          "verification_rounds": null,
+          "proposed_tokens": null,
+          "peak_gpu_allocated_bytes": 34333640704,
+          "structural_evidence": {
+            "shared_target_forwards": 0,
+            "shared_speculative_forwards": 0,
+            "unequal_acceptance_forwards": 0,
+            "distinct_images_in_shared_forward": false,
+            "unequal_prompt_lengths": false,
+            "projection_checks_passed": 9,
+            "observed_active_counts": [
+              1
+            ],
+            "retirement_transitions": [],
+            "first_unequal_acceptance_example": null
+          }
+        },
+        "vispec_batch": {
+          "plan": {
+            "path": "results/diagnostics/methods-job-14200183-float32-1796087317120581290/records/vispec/batch/plan.json",
+            "sha256": "5859cfff2803908857f28ed5ffac770a50298c721f2b52b51e6fc6e96790d5a3",
+            "bytes": 6591
+          },
+          "records": [
+            {
+              "path": "results/diagnostics/methods-job-14200183-float32-1796087317120581290/records/vispec/batch/cohort_0000.json",
+              "sha256": "bd0281a95c559a5ee3df322a43983aa770fab9a0d46e9dad71191a5a0e23338a",
+              "bytes": 1156893
+            },
+            {
+              "path": "results/diagnostics/methods-job-14200183-float32-1796087317120581290/records/vispec/batch/cohort_0001.json",
+              "sha256": "e0d5f9dd6b9e3d24432beaafb2876a1f7f7b352d18286a5bffe4481148e84fcd",
+              "bytes": 849360
+            },
+            {
+              "path": "results/diagnostics/methods-job-14200183-float32-1796087317120581290/records/vispec/batch/cohort_0002.json",
+              "sha256": "d02fb3b6de7301d2446db7e63180d47dd5842dca8951c40d6d662d173a285aa9",
+              "bytes": 171652
+            }
+          ],
+          "questions": 6,
+          "turns": 9,
+          "emitted_tokens": 3583,
+          "diagnostic_elapsed_s": 109.13168597198091,
+          "accepted_draft_tokens": 2494,
+          "verification_rounds": 1088,
+          "proposed_tokens": 31552,
+          "peak_gpu_allocated_bytes": 38731087872,
+          "structural_evidence": {
+            "shared_target_forwards": 114,
+            "shared_speculative_forwards": 114,
+            "unequal_acceptance_forwards": 84,
+            "distinct_images_in_shared_forward": true,
+            "unequal_prompt_lengths": true,
+            "projection_checks_passed": 6,
+            "observed_active_counts": [
+              1,
+              2
+            ],
+            "retirement_transitions": [
+              {
+                "cohort": 0,
+                "turn": 0,
+                "before": [
+                  "mmspec_459",
+                  "mmspec_565"
+                ],
+                "after": [
+                  "mmspec_459"
+                ]
+              },
+              {
+                "cohort": 1,
+                "turn": 0,
+                "before": [
+                  "mmspec_509",
+                  "mmspec_437"
+                ],
+                "after": [
+                  "mmspec_509"
+                ]
+              },
+              {
+                "cohort": 2,
+                "turn": 0,
+                "before": [
+                  "mmspec_401",
+                  "mmspec_236"
+                ],
+                "after": [
+                  "mmspec_236"
+                ]
+              }
+            ],
+            "first_unequal_acceptance_example": {
+              "request_ids": [
+                "mmspec_459",
+                "mmspec_565"
+              ],
+              "input_shape": [
+                2,
+                30
+              ],
+              "proposed": [
+                29,
+                29
+              ],
+              "accepted": [
+                2,
+                4
+              ],
+              "committed_tokens": [
+                3,
+                5
+              ]
+            }
+          }
+        },
+        "vispec_serial": {
+          "plan": {
+            "path": "results/diagnostics/methods-job-14200183-float32-1796087317120581290/records/vispec/serial/plan.json",
+            "sha256": "b62892311dc40b97aca850fb9dcc9067544089498823e9e5a85063f7b43db24b",
+            "bytes": 6627
+          },
+          "records": [
+            {
+              "path": "results/diagnostics/methods-job-14200183-float32-1796087317120581290/records/vispec/serial/cohort_0000.json",
+              "sha256": "ee92d940801c0984109cd824fcf4682859ba959c576acf901878ffd0fc15da48",
+              "bytes": 491763
+            },
+            {
+              "path": "results/diagnostics/methods-job-14200183-float32-1796087317120581290/records/vispec/serial/cohort_0001.json",
+              "sha256": "b8e2bda23dad1302c5d46d4ebec1262ece0aba8d0127136a8fb38b7fbdd00f63",
+              "bytes": 682263
+            },
+            {
+              "path": "results/diagnostics/methods-job-14200183-float32-1796087317120581290/records/vispec/serial/cohort_0002.json",
+              "sha256": "f3e9b52950b9538ac65fa8cc02cc754d92fff29e27bc23deaa7ee4435391996f",
+              "bytes": 801741
+            },
+            {
+              "path": "results/diagnostics/methods-job-14200183-float32-1796087317120581290/records/vispec/serial/cohort_0003.json",
+              "sha256": "72e81e5f4fceb95b6fdd75fb324f797d2a7971f04159442b607917cb346d9388",
+              "bytes": 59071
+            },
+            {
+              "path": "results/diagnostics/methods-job-14200183-float32-1796087317120581290/records/vispec/serial/cohort_0004.json",
+              "sha256": "26e9cd51f2994136fb6ab2fea3a628fc07061a3667fc0b3453a2eb8db4f153b0",
+              "bytes": 87079
+            },
+            {
+              "path": "results/diagnostics/methods-job-14200183-float32-1796087317120581290/records/vispec/serial/cohort_0005.json",
+              "sha256": "29cff7d426aab1512b46767533f240f974e63286b3b09dbcb38767894651704f",
+              "bytes": 101015
+            }
+          ],
+          "questions": 6,
+          "turns": 9,
+          "emitted_tokens": 3583,
+          "diagnostic_elapsed_s": 112.3082348590251,
+          "accepted_draft_tokens": 2494,
+          "verification_rounds": 1088,
+          "proposed_tokens": 31552,
+          "peak_gpu_allocated_bytes": 37902476288,
+          "structural_evidence": {
+            "shared_target_forwards": 0,
+            "shared_speculative_forwards": 0,
+            "unequal_acceptance_forwards": 0,
+            "distinct_images_in_shared_forward": false,
+            "unequal_prompt_lengths": false,
+            "projection_checks_passed": 9,
+            "observed_active_counts": [
+              1
+            ],
+            "retirement_transitions": [],
+            "first_unequal_acceptance_example": null
+          }
+        }
+      },
+      "raw_comparisons": {
+        "greedy_batch_vs_serial": {
+          "exact_turns": 9,
+          "different_turns": 0
+        },
+        "batch_vs_own_serial": {
+          "exact_turns": 9,
+          "different_turns": 0
+        },
+        "batch_vs_greedy_batch": {
+          "exact_turns": 9,
+          "different_turns": 0
+        },
+        "own_serial_vs_greedy_serial": {
+          "exact_turns": 9,
+          "different_turns": 0
+        }
+      },
+      "artifact_sizes": {
+        "files": 27,
+        "total_bytes": 9778468,
+        "largest_file_bytes": 1427692
+      }
+    },
+    {
+      "job_id": "14200184",
+      "method": "eagle",
+      "report": {
+        "path": "results/diagnostics/methods-job-14200184-float32-1796087317120658350/report.json",
+        "sha256": "d304d2089a2d643f4dcf53e12ec97901c8ef9b56871077323aa1e6792044ef7f",
+        "bytes": 22671
+      },
+      "status": "completed",
+      "submission_manifest": {
+        "path": "manifests/diagnostic_submission_r10_full-fp32-eagle.json",
+        "sha256": "3225b079ef1721059678fc66e022651e61ad28451d0eb404c269c081e50f7a58",
+        "bytes": 1855
+      },
+      "terminal_accounting": {
+        "job_id": "14200184",
+        "state": "COMPLETED",
+        "exit_code": "0:0",
+        "elapsed": "00:10:34",
+        "allocated_resources": "billing=4,cpu=4,gres/gpu:a6000=1,gres/gpu=1,mem=16G,node=1",
+        "end": "2026-11-30T20:19:02",
+        "nodes": "ins084"
+      },
+      "hardware": {
+        "name": "NVIDIA RTX A6000",
+        "memory_bytes": 50897289216,
+        "compute_capability": [
+          8,
+          6
+        ],
+        "driver": "575.57.08"
+      },
+      "gpu_uuid": "GPU-240842a3-e124-87ed-b318-8cf518f664eb",
+      "environment": {
+        "python": "3.11.5",
+        "torch": "2.7.0+cu126",
+        "transformers": "4.51.3",
+        "cuda": "12.6",
+        "cpu_threads": {
+          "torch_intraop": 4,
+          "torch_interop": 1,
+          "slurm_cpus_per_task": "4"
+        }
+      },
+      "backend_flags": {
+        "float32_matmul_precision": "highest",
+        "deterministic_algorithms": false,
+        "cuda_matmul.allow_tf32": false,
+        "cuda_matmul.allow_bf16_reduced_precision_reduction": true,
+        "cuda_matmul.allow_fp16_reduced_precision_reduction": true,
+        "cuda_matmul.allow_fp16_accumulation": false,
+        "cudnn.allow_tf32": false,
+        "cudnn.deterministic": false,
+        "cudnn.benchmark": false,
+        "flash_sdp_enabled": true,
+        "mem_efficient_sdp_enabled": true,
+        "math_sdp_enabled": true,
+        "cudnn_sdp_enabled": true
+      },
+      "checkpoint": {
+        "repo_id": "Cloudriver/EAGLE-Qwen2.5-VL-7B-Instruct",
+        "revision": "0efa64d433be6eef45f6f58d253b7657fd52ae8d",
+        "status": "ready",
+        "snapshot_path": "/insomnia001/depts/edu/users/srk2211/specvlm-20261130T072137Z/assets/hf/hub/models--Cloudriver--EAGLE-Qwen2.5-VL-7B-Instruct/snapshots/0efa64d433be6eef45f6f58d253b7657fd52ae8d"
+      },
+      "target_parameter_dtypes": [
+        "torch.float32"
+      ],
+      "drafter_parameter_dtypes": [
+        "torch.float32"
+      ],
+      "diagnostic_report_wall_s": 624.6258211135864,
+      "runs": {
+        "greedy_batch": {
+          "plan": {
+            "path": "results/diagnostics/methods-job-14200184-float32-1796087317120658350/records/greedy/batch/plan.json",
+            "sha256": "05f9c802e91c92909803a2eec666224ca34b684f3f55074fa08f56d5498b9498",
+            "bytes": 6466
+          },
+          "records": [
+            {
+              "path": "results/diagnostics/methods-job-14200184-float32-1796087317120658350/records/greedy/batch/cohort_0000.json",
+              "sha256": "8299f3aaf34be1e9514825213c9a83a87576728023aaa575d887c981e02220bd",
+              "bytes": 1427693
+            },
+            {
+              "path": "results/diagnostics/methods-job-14200184-float32-1796087317120658350/records/greedy/batch/cohort_0001.json",
+              "sha256": "80608144c31e93ed3414d00659cbe3eb9db35f5c134527a935f05f3a0bfc0931",
+              "bytes": 996703
+            },
+            {
+              "path": "results/diagnostics/methods-job-14200184-float32-1796087317120658350/records/greedy/batch/cohort_0002.json",
+              "sha256": "25bec23a834a966f1e4f4ec648e1f1881923cca057dddee974a3d6a722a5f408",
+              "bytes": 179097
+            }
+          ],
+          "questions": 6,
+          "turns": 9,
+          "emitted_tokens": 3583,
+          "diagnostic_elapsed_s": 191.8945284250658,
+          "accepted_draft_tokens": null,
+          "verification_rounds": null,
+          "proposed_tokens": null,
+          "peak_gpu_allocated_bytes": 35161435136,
+          "structural_evidence": {
+            "shared_target_forwards": 353,
+            "shared_speculative_forwards": 0,
+            "unequal_acceptance_forwards": 0,
+            "distinct_images_in_shared_forward": true,
+            "unequal_prompt_lengths": true,
+            "projection_checks_passed": 6,
+            "observed_active_counts": [
+              1,
+              2
+            ],
+            "retirement_transitions": [
+              {
+                "cohort": 0,
+                "turn": 0,
+                "before": [
+                  "mmspec_459",
+                  "mmspec_565"
+                ],
+                "after": [
+                  "mmspec_459"
+                ]
+              },
+              {
+                "cohort": 2,
+                "turn": 0,
+                "before": [
+                  "mmspec_401",
+                  "mmspec_236"
+                ],
+                "after": [
+                  "mmspec_236"
+                ]
+              }
+            ],
+            "first_unequal_acceptance_example": null
+          }
+        },
+        "greedy_serial": {
+          "plan": {
+            "path": "results/diagnostics/methods-job-14200184-float32-1796087317120658350/records/greedy/serial/plan.json",
+            "sha256": "097cbadec1fe9371f1497cf755c336af4c012593c0f608a13ca1983e787aa034",
+            "bytes": 6502
+          },
+          "records": [
+            {
+              "path": "results/diagnostics/methods-job-14200184-float32-1796087317120658350/records/greedy/serial/cohort_0000.json",
+              "sha256": "2e2a45e3cd3c20c83c62718033e83514165cabcd5b0c4fbe534f021276edb463",
+              "bytes": 587860
+            },
+            {
+              "path": "results/diagnostics/methods-job-14200184-float32-1796087317120658350/records/greedy/serial/cohort_0001.json",
+              "sha256": "14fe72437b02dd69dc0f3aa89316eec601f335d967b1276e88d506705eed554d",
+              "bytes": 891701
+            },
+            {
+              "path": "results/diagnostics/methods-job-14200184-float32-1796087317120658350/records/greedy/serial/cohort_0002.json",
+              "sha256": "81341e4357ef959e07eb597f72027fa8fdc8d9a26b8d216fa1fcb0e4d73ace30",
+              "bytes": 960840
+            },
+            {
+              "path": "results/diagnostics/methods-job-14200184-float32-1796087317120658350/records/greedy/serial/cohort_0003.json",
+              "sha256": "7febba93b469be1b88e18de18935416a457b9b6bf3132df222e2ab8155839d61",
+              "bytes": 64172
+            },
+            {
+              "path": "results/diagnostics/methods-job-14200184-float32-1796087317120658350/records/greedy/serial/cohort_0004.json",
+              "sha256": "d874e67609d8f1fc9973ed1e2a5d9fca5a8102cdf8a9cac4bae489f57231e6a8",
+              "bytes": 93596
+            },
+            {
+              "path": "results/diagnostics/methods-job-14200184-float32-1796087317120658350/records/greedy/serial/cohort_0005.json",
+              "sha256": "25e2f0bbbbf4c32ed3b08cb65ea587ac3aaf309e8ed3b10b29e1dc30c5363a4c",
+              "bytes": 126758
+            }
+          ],
+          "questions": 6,
+          "turns": 9,
+          "emitted_tokens": 3583,
+          "diagnostic_elapsed_s": 205.95558962901123,
+          "accepted_draft_tokens": null,
+          "verification_rounds": null,
+          "proposed_tokens": null,
+          "peak_gpu_allocated_bytes": 34333640704,
+          "structural_evidence": {
+            "shared_target_forwards": 0,
+            "shared_speculative_forwards": 0,
+            "unequal_acceptance_forwards": 0,
+            "distinct_images_in_shared_forward": false,
+            "unequal_prompt_lengths": false,
+            "projection_checks_passed": 9,
+            "observed_active_counts": [
+              1
+            ],
+            "retirement_transitions": [],
+            "first_unequal_acceptance_example": null
+          }
+        },
+        "eagle_batch": {
+          "plan": {
+            "path": "results/diagnostics/methods-job-14200184-float32-1796087317120658350/records/eagle/batch/plan.json",
+            "sha256": "8ce7cdfc9fc8412fb03cf89bc2d5cd059605b042b270e4a48c18dca3b4efebc8",
+            "bytes": 6589
+          },
+          "records": [
+            {
+              "path": "results/diagnostics/methods-job-14200184-float32-1796087317120658350/records/eagle/batch/cohort_0000.json",
+              "sha256": "d71d6ed090a654aee11d2aa9ef3a0f95f1d83e8a858ebb62638f6a81abcb4c2a",
+              "bytes": 1142343
+            },
+            {
+              "path": "results/diagnostics/methods-job-14200184-float32-1796087317120658350/records/eagle/batch/cohort_0001.json",
+              "sha256": "80fa9ba9ce21d73b3ad886a56d851af919ad7bd3ed6587e4a33c29c30453f5ca",
+              "bytes": 805189
+            },
+            {
+              "path": "results/diagnostics/methods-job-14200184-float32-1796087317120658350/records/eagle/batch/cohort_0002.json",
+              "sha256": "ed611c78eb02f43f6a97318e5f2f1b07de365faf8aeecb2ed90bdb63d22400e5",
+              "bytes": 166653
+            }
+          ],
+          "questions": 6,
+          "turns": 9,
+          "emitted_tokens": 3583,
+          "diagnostic_elapsed_s": 102.40598617587239,
+          "accepted_draft_tokens": 2532,
+          "verification_rounds": 1051,
+          "proposed_tokens": 30479,
+          "peak_gpu_allocated_bytes": 38381411840,
+          "structural_evidence": {
+            "shared_target_forwards": 109,
+            "shared_speculative_forwards": 109,
+            "unequal_acceptance_forwards": 89,
+            "distinct_images_in_shared_forward": true,
+            "unequal_prompt_lengths": true,
+            "projection_checks_passed": 6,
+            "observed_active_counts": [
+              1,
+              2
+            ],
+            "retirement_transitions": [
+              {
+                "cohort": 0,
+                "turn": 0,
+                "before": [
+                  "mmspec_459",
+                  "mmspec_565"
+                ],
+                "after": [
+                  "mmspec_459"
+                ]
+              },
+              {
+                "cohort": 1,
+                "turn": 0,
+                "before": [
+                  "mmspec_509",
+                  "mmspec_437"
+                ],
+                "after": [
+                  "mmspec_509"
+                ]
+              },
+              {
+                "cohort": 2,
+                "turn": 0,
+                "before": [
+                  "mmspec_401",
+                  "mmspec_236"
+                ],
+                "after": [
+                  "mmspec_236"
+                ]
+              }
+            ],
+            "first_unequal_acceptance_example": {
+              "request_ids": [
+                "mmspec_459",
+                "mmspec_565"
+              ],
+              "input_shape": [
+                2,
+                30
+              ],
+              "proposed": [
+                29,
+                29
+              ],
+              "accepted": [
+                2,
+                3
+              ],
+              "committed_tokens": [
+                3,
+                4
+              ]
+            }
+          }
+        },
+        "eagle_serial": {
+          "plan": {
+            "path": "results/diagnostics/methods-job-14200184-float32-1796087317120658350/records/eagle/serial/plan.json",
+            "sha256": "463ed47c65ab96e786743dbae3dfa71d346566891e7bf4dcc9f1c2fb7f1c5e7c",
+            "bytes": 6625
+          },
+          "records": [
+            {
+              "path": "results/diagnostics/methods-job-14200184-float32-1796087317120658350/records/eagle/serial/cohort_0000.json",
+              "sha256": "7c2b08d7aba69cb658956a6554f6a1f6fe4f934efd825f266d736c87868eb90a",
+              "bytes": 449178
+            },
+            {
+              "path": "results/diagnostics/methods-job-14200184-float32-1796087317120658350/records/eagle/serial/cohort_0001.json",
+              "sha256": "d7fea7656cf1cc681c7f4e7598dfd87ae7542e6d8141cd2a56d340a2ffefc55a",
+              "bytes": 709944
+            },
+            {
+              "path": "results/diagnostics/methods-job-14200184-float32-1796087317120658350/records/eagle/serial/cohort_0002.json",
+              "sha256": "e1bd38f386187cd559452e6555b83ad251610466cf7a54b023a1464ec399c5cb",
+              "bytes": 761889
+            },
+            {
+              "path": "results/diagnostics/methods-job-14200184-float32-1796087317120658350/records/eagle/serial/cohort_0003.json",
+              "sha256": "b06912d4dbb79f0aaa8ca33c1619cd4bcc80ac50be1736186ad0048a22d2694e",
+              "bytes": 53668
+            },
+            {
+              "path": "results/diagnostics/methods-job-14200184-float32-1796087317120658350/records/eagle/serial/cohort_0004.json",
+              "sha256": "0932a79fae8fed9f99621969e8387ead6aa0720dcec79a7fca86b3d95e85bade",
+              "bytes": 85366
+            },
+            {
+              "path": "results/diagnostics/methods-job-14200184-float32-1796087317120658350/records/eagle/serial/cohort_0005.json",
+              "sha256": "a93d43b8756b789a82dc1a522e9f49cb87d89876646b6a8b3e25160e07111ca1",
+              "bytes": 97371
+            }
+          ],
+          "questions": 6,
+          "turns": 9,
+          "emitted_tokens": 3583,
+          "diagnostic_elapsed_s": 105.574976635864,
+          "accepted_draft_tokens": 2532,
+          "verification_rounds": 1051,
+          "proposed_tokens": 30479,
+          "peak_gpu_allocated_bytes": 37554556416,
+          "structural_evidence": {
+            "shared_target_forwards": 0,
+            "shared_speculative_forwards": 0,
+            "unequal_acceptance_forwards": 0,
+            "distinct_images_in_shared_forward": false,
+            "unequal_prompt_lengths": false,
+            "projection_checks_passed": 9,
+            "observed_active_counts": [
+              1
+            ],
+            "retirement_transitions": [],
+            "first_unequal_acceptance_example": null
+          }
+        }
+      },
+      "raw_comparisons": {
+        "greedy_batch_vs_serial": {
+          "exact_turns": 9,
+          "different_turns": 0
+        },
+        "batch_vs_own_serial": {
+          "exact_turns": 9,
+          "different_turns": 0
+        },
+        "batch_vs_greedy_batch": {
+          "exact_turns": 9,
+          "different_turns": 0
+        },
+        "own_serial_vs_greedy_serial": {
+          "exact_turns": 9,
+          "different_turns": 0
+        }
+      },
+      "artifact_sizes": {
+        "files": 27,
+        "total_bytes": 9649302,
+        "largest_file_bytes": 1427693
+      }
+    }
+  ],
+  "execution_file_sha256": {
+    "analyze.py": "bea1919b0adc4f0873a4a634f756d47105659e59c9df0244d7368ea429740367",
+    "artifacts.py": "86d1f72b1a009a62206f77ca0afba58a094ffaf6885c931e0830e94a2df0eaf7",
+    "audit_upstream.py": "add8f6af87618cd6c5e44d728fc92289d086630e9617f61f77fe06639d6942e5",
+    "core.py": "2a156241ce6fc87079f36a9cef7f3f5586f78e7fa2253fb82deaf35bd0561450",
+    "create_numerical_certificate.py": "cb0a86ec27e2abf61e1959da163162c5333e1890f5a6e1cccd8640d2e9519a15",
+    "diagnose_batch.py": "95254e5acbefcc8171540fc8f35d107f71eb85a381edc35afb81264b07f04ffd",
+    "diagnose_methods.py": "42d4d3cd13fa7a12df58ac5feb6f972aa2ab8a2fa124d67c4f0ab81318cd44e6",
+    "drafter_adapter.py": "d667c13dccd445bbabdb385ce82d1d040b2a5008d591ce9f4cc1e2ceb5111fa3",
+    "eagle3_adapter.py": "46800d5c37091a2bac8864f6dd7c7e11dfed598c489cfa001cff92cead0685ee",
+    "engine.py": "4725192501cbc09050e604210b86e7518ff868cd2d5af86e04f30adfbea2034e",
+    "lookahead_adapter.py": "8f2bb9168c2419307fa0a61f94e6696fc340cb0e94159c9b7ffa9092426dc158",
+    "medusa_adapter.py": "ac8d4a8660eab4fce677bbe5bc0a42f5b090a3930a881ae61bf316a16cb539cb",
+    "monitor_slurm.py": "e3f7c2dcc0e2af54f4f097bed153681cdac522d38e567ffc7df42830397e52ca",
+    "msd_adapter.py": "ca1565a0d81d920ce237615d5825ddb6a570f2721817ebf954961ede3cac35ad",
+    "numerical_evidence.py": "fddc0acef2651e43a49cc1bb4d10f9db6c0c5c56c26b9b5268f65fe68fd088f2",
+    "pilot.py": "4e0713ef79cb9c67312a2be02b7d86fc85caf89869b4f4da94c3f017bab0eecd",
+    "preflight_gpu.py": "a306007196482b446af7d01ee787471dc87cc92c4ad313fd613600c4fd3505d7",
+    "recycling_adapter.py": "7e7d5eeb905d05d10c20d7a9a728f34a59db61d428f62d48d7a8c284fd659528",
+    "run_cell.py": "bf0009d23fee63eff64ab74d1e701948cc4edbb79f776bb213d277957ae61782",
+    "runtime.py": "0ec6cbd74f6ba1fe06faed7dfb61e55d2586522b67f335fe371a56dbff9a2f70",
+    "sam_adapter.py": "7ba7a392ff215b0126b1e82a2246aa56c014a9ee3cb00dcfb30f847c5aa540b1",
+    "stage_assets.py": "71fd77476824da3517e9cbb84cd28175d37502e0534097aad5b13e8527cc87ef",
+    "submit_pilot.py": "9e0bfbe8d98dc4eb83391e1e9926482764d93ea5181715b2b5ea7906799ea2c4",
+    "submit_slurm.py": "d0f16519f2fafc6719c8d4e4e6e2b389ea4aabf355a9baba6a546a615700ef98",
+    "sweep.py": "12b9cef5be8be97afcc9ad34de8900db79ea32912005dd3505e0776c433a5ff4",
+    "target_forward.py": "64bae3c694936295a4676018b57d9bdde76603c5dc7bfd3040a2b15d4f8d1054",
+    "tree_engine.py": "9d170aa561ab5f6308a671389c78bebaaa444f34a949a03117f655518e62c977"
+  },
+  "target": {
+    "repo_id": "Qwen/Qwen2.5-VL-7B-Instruct",
+    "revision": "cc594898137f460bfe9f0759e9844b3ce807cfb5",
+    "status": "ready",
+    "snapshot_path": "/insomnia001/depts/edu/users/srk2211/specvlm-20261130T072137Z/assets/hf/hub/models--Qwen--Qwen2.5-VL-7B-Instruct/snapshots/cc594898137f460bfe9f0759e9844b3ce807cfb5"
+  },
+  "workload": {
+    "batch_size": 2,
+    "cohorts": [
+      [
+        "mmspec_459",
+        "mmspec_565"
+      ],
+      [
+        "mmspec_509",
+        "mmspec_437"
+      ],
+      [
+        "mmspec_401",
+        "mmspec_236"
+      ]
+    ],
+    "expected_questions": 6,
+    "expected_turns": 9,
+    "expected_turns_by_question": {
+      "mmspec_459": 1,
+      "mmspec_565": 2,
+      "mmspec_509": 3,
+      "mmspec_437": 1,
+      "mmspec_401": 1,
+      "mmspec_236": 1
+    },
+    "selection": "run_cell.smoke_samples(testmini, 2)",
+    "history_policy": "run_cell.run_cohort: each path retains its own prior answers"
+  },
+  "question_ids": [
+    "mmspec_459",
+    "mmspec_565",
+    "mmspec_509",
+    "mmspec_437",
+    "mmspec_401",
+    "mmspec_236"
+  ],
+  "checks_passed": [
+    "All referenced plan and cohort byte hashes match report references",
+    "Every raw cohort identity hash matches its saved plan",
+    "Original cohort ordering and all six questions/nine turns complete",
+    "All raw comparison token IDs and finish reasons match",
+    "EOS and token-limit accounting verified",
+    "Shared two-request target verification, unequal acceptance, distinct images, and retirement observed",
+    "Same source files and target checkpoint across both jobs",
+    "FP32 target/drafter parameters and disabled CUDA/CUDNN TF32 verified",
+    "Slurm terminal COMPLETED with exit code 0:0 for both diagnostic jobs"
+  ],
+  "raw_artifacts": {
+    "files": 54,
+    "bytes": 19427770,
+    "copied_into_git": false,
+    "storage": "Referenced files remain in local_mirror and remote_campaign"
+  },
+  "numerical_certificates": [
+    {
+      "method": "greedy",
+      "hardware_config_id": "5a8ff73d85003be6",
+      "batch_size": 2,
+      "certificate": {
+        "path": "manifests/numerical-certificates/5a8ff73d85003be6/batch_2/greedy.json",
+        "sha256": "e90cb4c6ab5a96e177860b79152cda14b89a0993c9aadd5ce369da851556838c",
+        "bytes": 2076
+      },
+      "original_validation": {
+        "path": "results/batch_2/5a8ff73d85003be6/smoke/greedy/original_validation.json",
+        "sha256": "599e64c29c3fae692f2216c2ce94f0578c0b0e3089487ea76b3491561d16b56a",
+        "bytes": 187656
+      },
+      "final_validation": {
+        "path": "results/batch_2/5a8ff73d85003be6/smoke/greedy/validation.json",
+        "sha256": "61e571646d92841b19f4a50a920752592ce67f6759dddfc52c34f23713dd3bbd",
+        "bytes": 195117
+      },
+      "independently_reverified": true,
+      "policy": "fp32_full_smoke_v1",
+      "classification": "validated_numerical",
+      "bitwise_equivalent": false,
+      "original_batch_vs_serial_difference_count": 9,
+      "original_method_vs_greedy_difference_count": 0
+    },
+    {
+      "method": "vispec",
+      "hardware_config_id": "5a8ff73d85003be6",
+      "batch_size": 2,
+      "certificate": {
+        "path": "manifests/numerical-certificates/5a8ff73d85003be6/batch_2/vispec.json",
+        "sha256": "7461614eed652f49c6e31a427fe8242de61e50db2fd47c61ed2aaa14d03b6b5d",
+        "bytes": 2076
+      },
+      "original_validation": {
+        "path": "results/batch_2/5a8ff73d85003be6/smoke/vispec/original_validation.json",
+        "sha256": "4605f36d9a4801a841c02c02b68fa08e00628917f9a98aebf8c4a08bfbe99986",
+        "bytes": 240040
+      },
+      "final_validation": {
+        "path": "results/batch_2/5a8ff73d85003be6/smoke/vispec/validation.json",
+        "sha256": "5e8b1a7ad5fe25bcb4bdb17cba22276cc05dd7bd30bbf885d2b9f1557a04a2a9",
+        "bytes": 247501
+      },
+      "independently_reverified": true,
+      "policy": "fp32_full_smoke_v1",
+      "classification": "validated_numerical",
+      "bitwise_equivalent": false,
+      "original_batch_vs_serial_difference_count": 5,
+      "original_method_vs_greedy_difference_count": 8
+    },
+    {
+      "method": "eagle",
+      "hardware_config_id": "5a8ff73d85003be6",
+      "batch_size": 2,
+      "certificate": {
+        "path": "manifests/numerical-certificates/5a8ff73d85003be6/batch_2/eagle.json",
+        "sha256": "8c5d8d321f1f84294abe0ff2c028e1bfd515a8e8836573cd02fcc7d444d41e17",
+        "bytes": 2071
+      },
+      "original_validation": {
+        "path": "results/batch_2/5a8ff73d85003be6/smoke/eagle/original_validation.json",
+        "sha256": "cb0515b4c1aafa93ced855c7a88780bdd98f64677e651e9d170a04bac4dc04d0",
+        "bytes": 235191
+      },
+      "final_validation": {
+        "path": "results/batch_2/5a8ff73d85003be6/smoke/eagle/validation.json",
+        "sha256": "570e4030db3d83472d4d9a251b58d1e8f47df5dcb8f8ab3ec1007bc1732b0bc4",
+        "bytes": 242651
+      },
+      "independently_reverified": true,
+      "policy": "fp32_full_smoke_v1",
+      "classification": "validated_numerical",
+      "bitwise_equivalent": false,
+      "original_batch_vs_serial_difference_count": 8,
+      "original_method_vs_greedy_difference_count": 8
+    }
+  ],
+  "limitations": [
+    "Diagnostic timings include validation work and are not performance benchmark measurements.",
+    "Evidence covers the original six-question/nine-turn B1/B2 smoke workload for greedy, ViSpec, and EAGLE-1 on A6000.",
+    "Numerical validation preserves original BF16 token differences; it does not claim bitwise BF16 equivalence.",
+    "One of nine FP32 turns reaches the 1024-token limit; eight terminate at EOS.",
+    "No completed testmini or full-test performance cell is claimed by this audit.",
+    "No result is claimed for submitted H100 or remaining-method full-smoke jobs."
+  ]
+}
