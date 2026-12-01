@@ -1,0 +1,183 @@
+"""Submit one reproducible Insomnia pilot with an intent-first Slurm ledger.
+
+Run this short submission command on the login node after inspecting live
+resources. Setup, imports and inference remain inside pilot.sbatch's allocation.
+"""
+import argparse
+import json
+from pathlib import Path
+import re
+import subprocess
+import time
+
+from submit_slurm import SUPPORTED, atomic_json, gpu_lock, verify_source
+
+
+RETRYABLE = {"FAILED", "CANCELLED", "TIMEOUT", "PREEMPTED", "NODE_FAIL",
+             "OUT_OF_MEMORY", "BOOT_FAIL", "DEADLINE"}
+
+
+def _pilot_key(project_sha, methods, batch_size):
+    # Resource changes and method reordering do not authorize duplicate work.
+    return {"project_sha": project_sha, "methods": sorted(methods), "batch_size": batch_size}
+
+
+def _import_manual(ledger, manifests, ledger_path):
+    """Retain earlier manual submission evidence without assuming job outcome."""
+    changed = False
+    for path in sorted(manifests.glob("pilot_submission_*.json")):
+        if path == ledger_path:
+            continue
+        old = json.loads(path.read_text())
+        if (old.get("kind") != "pilot" or not re.fullmatch(r"[0-9a-f]{40}", old.get("project_sha", ""))
+                or not isinstance(old.get("methods"), list) or not old["methods"]
+                or not all(isinstance(method, str) for method in old["methods"])
+                or type(old.get("batch_size")) is not int):
+            raise ValueError(f"Unrecognized manual pilot record; reconcile {path}")
+        job = str(old.get("job_id", ""))
+        if job and not re.fullmatch(r"\d+", job):
+            raise ValueError(f"Invalid manual pilot job ID in {path}")
+        if any(a.get("imported_from") == path.name and a.get("job_id", "") == job
+               for a in ledger["attempts"]):
+            continue
+        state = old.get("status")
+        status = ("submitting" if state in {"intent", "submitting"} else
+                  "ambiguous" if state == "ambiguous" else
+                  "submitted" if job else "rejected" if state == "rejected" else "ambiguous")
+        item = {"pilot": _pilot_key(old["project_sha"], old["methods"], old["batch_size"]),
+                "attempt": old.get("attempt", 1), "submission_status": status,
+                "imported_from": path.name, "imported_at": time.time(), "manual_record": old,
+                "command": old.get("command"), "submitted_at": old.get("submitted_at"),
+                "stdout": old.get("stdout", ""), "stderr": old.get("stderr", ""),
+                "returncode": old.get("returncode")}
+        if job:
+            item["job_id"] = job
+        ledger["attempts"].append(item)
+        changed = True
+    return changed
+
+
+def _reconcile(attempt, ledger, ledger_path):
+    if attempt.get("submission_status") in {"submitting", "ambiguous"}:
+        raise ValueError("Ambiguous prior pilot submission; reconcile squeue/sacct before retry")
+    job = attempt.get("job_id")
+    if not job:
+        if attempt.get("submission_status") == "rejected":
+            return
+        raise ValueError("Prior pilot has no reliable job ID; reconcile before retry")
+    command = ["sacct", "-X", "-nP", "-j", job, "--format=JobID,State%40,ExitCode,End"]
+    if attempt.get("cluster"):
+        command.append("--clusters=" + attempt["cluster"])
+    try:
+        result = subprocess.run(command, capture_output=True, text=True)
+    except OSError as error:
+        attempt["accounting"] = {"command": command, "checked_at": time.time(), "error": str(error)}
+        atomic_json(ledger_path, ledger)
+        raise ValueError(f"Could not reconcile prior pilot {job}") from error
+    attempt["accounting"] = {"command": command, "checked_at": time.time(),
+                             "stdout": result.stdout, "stderr": result.stderr,
+                             "returncode": result.returncode}
+    rows = [line.split("|") for line in result.stdout.splitlines() if line.strip()]
+    exact = [row for row in rows if len(row) >= 4 and row[0].strip() == job]
+    state = exact[0][1].strip() if len(exact) == 1 else ""
+    normalized = state.split()[0].rstrip("+") if state else ""
+    attempt["accounting"]["state"] = state or None
+    if len(exact) == 1:
+        attempt["accounting"].update(exit_code=exact[0][2].strip(), end=exact[0][3].strip())
+    atomic_json(ledger_path, ledger)
+    if result.returncode or normalized not in RETRYABLE:
+        raise ValueError(f"Prior pilot {job} is active, completed, or unreconciled ({state or 'no exact accounting'}); inspect before retry")
+
+
+def submit(args):
+    campaign, source = args.campaign.resolve(), args.source.resolve()
+    manifests = campaign / "manifests"
+    source_info = json.loads((manifests / "source.json").read_text())
+    verify_source(campaign, source, source_info)
+    root = source / "full_batch runs"
+    script = root / "slurm" / "pilot.sbatch"
+    if not script.is_file() or not (root / "tools" / "pilot.py").is_file():
+        raise ValueError("Verified source snapshot is missing pilot entry points")
+    config = json.loads((root / "config.json").read_text())
+    mapping = json.loads((root / "checkpoint_map.json").read_text())
+    methods = list(args.methods)
+    if (not methods or len(set(methods)) != len(methods) or set(methods) - SUPPORTED
+            or set(methods) - set(config["methods"])):
+        raise ValueError("Pilot requires unique supported methods from the staged configuration")
+    if args.batch_size not in config["batch_sizes"] or args.cpus < 1:
+        raise ValueError("Pilot requires a configured batch size and positive CPU count")
+    if not re.fullmatch(r"gpu:[A-Za-z0-9_-]+:1", args.gres):
+        raise ValueError("Request exactly one explicitly typed GPU using live GRES spelling")
+    target = json.loads((manifests / "checkpoints.json").read_text()).get("target", {})
+    if (target.get("status") != "ready" or target.get("repo_id") != config["target_model"]
+            or target.get("repo_id") != mapping["target"]
+            or not re.fullmatch(r"[0-9a-f]{40}", target.get("revision", ""))):
+        raise ValueError("Pilot requires the mapped target checkpoint ready at a pinned revision")
+    pilot = _pilot_key(source_info["project_sha"], methods, args.batch_size)
+    ledger_path = manifests / "pilot_submission_ledger.json"
+    with gpu_lock(manifests / ".submit.lock"):
+        ledger = json.loads(ledger_path.read_text()) if ledger_path.exists() else {"schema_version": 1, "attempts": []}
+        if ledger.get("schema_version") != 1 or not isinstance(ledger.get("attempts"), list):
+            raise ValueError("Unknown pilot submission ledger schema; reconcile before submission")
+        if _import_manual(ledger, manifests, ledger_path):
+            atomic_json(ledger_path, ledger)
+        previous = [a for a in ledger["attempts"] if a.get("pilot") == pilot]
+        for old in previous:
+            _reconcile(old, ledger, ledger_path)
+        command = ["sbatch", "--parsable", f"--job-name=specvlm-pilot-b{args.batch_size}",
+                   f"--account={args.account}", f"--partition={args.partition}", f"--qos={args.qos}",
+                   f"--gres={args.gres}", f"--cpus-per-task={args.cpus}", f"--mem={args.memory}",
+                   f"--time={args.wall_time}", f"--output={campaign}/logs/%j.out", f"--error={campaign}/logs/%j.err",
+                   str(script), str(campaign), str(source), "--batch-size", str(args.batch_size),
+                   "--methods", *methods]
+        (campaign / "logs").mkdir(parents=True, exist_ok=True)
+        attempt = {"pilot": pilot, "attempt": len(previous) + 1, "requested_methods": methods,
+                   "source_directory": str(source), "source_archive": source_info["source_archive"],
+                   "archive_sha256": source_info["archive_sha256"],
+                   "target": {key: target[key] for key in ["repo_id", "revision"]},
+                   "command": command, "output_directory": str(campaign / "results"),
+                   "submission_status": "submitting", "submitted_at": time.time()}
+        ledger["attempts"].append(attempt)
+        atomic_json(ledger_path, ledger)
+        try:
+            result = subprocess.run(command, capture_output=True, text=True)
+        except OSError as error:
+            attempt.update(submission_status="ambiguous", submission_error=str(error))
+            atomic_json(ledger_path, ledger)
+            raise RuntimeError("Pilot submission did not return a reliable result; reconcile before retry") from error
+        attempt.update(stdout=result.stdout, stderr=result.stderr, returncode=result.returncode)
+        if result.returncode:
+            attempt["submission_status"] = "rejected"
+            atomic_json(ledger_path, ledger)
+            raise RuntimeError(result.stderr)
+        match = re.fullmatch(r"(\d+)(?:;([A-Za-z0-9_.-]+))?", result.stdout.strip())
+        if not match:
+            attempt["submission_status"] = "ambiguous"
+            atomic_json(ledger_path, ledger)
+            raise RuntimeError("Unrecognized pilot submission result; reconcile before retry")
+        job, cluster = match.groups()
+        attempt.update(submission_status="submitted", job_id=job,
+                       pilot_ledger=str(manifests / f"pilot-ledger-{job}.json"),
+                       stdout_path=str(campaign / "logs" / f"{job}.out"),
+                       stderr_path=str(campaign / "logs" / f"{job}.err"))
+        if cluster:
+            attempt["cluster"] = cluster
+        atomic_json(ledger_path, ledger)
+        print(json.dumps(attempt, indent=2))
+        return attempt
+
+
+def parse_args(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__)
+    for name in ["campaign", "source"]:
+        parser.add_argument("--" + name, type=Path, required=True)
+    for name in ["account", "partition", "qos", "gres", "memory", "wall-time"]:
+        parser.add_argument("--" + name, required=True)
+    parser.add_argument("--cpus", type=int, required=True)
+    parser.add_argument("--batch-size", type=int, choices=[1, 2, 4, 8, 16, 32, 64], default=2)
+    parser.add_argument("--methods", nargs="+", default=["greedy", "vispec", "eagle"])
+    return parser.parse_args(argv)
+
+
+if __name__ == "__main__":
+    submit(parse_args())

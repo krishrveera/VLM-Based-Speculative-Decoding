@@ -16,6 +16,20 @@ The pinned upstream source and its `dataset/MMSpec/{testmini,test}` are separate
 
 Use a validated Linux environment with the pinned requirements. A candidate container must pass imports and the tiny-model tests inside a GPU allocation before use. `cell.sbatch` currently supports a native/venv Python executable; it does not assume a TokenFlow image or a model-serving daemon. Record `pip freeze`, CUDA, and the container digest if a container wrapper is added later.
 
+## Submit the batch-2 pilot
+
+After setup has staged the target and dataset, submit the committed snapshot with the inspected resource values:
+
+```bash
+python3 "$source/full_batch runs/tools/submit_pilot.py" \
+  --campaign "$campaign" --source "$source" \
+  --account "$account" --partition "$partition" --qos "$qos" \
+  --gres "$single_gpu_gres" --cpus "$cpus" --memory "$host_memory" \
+  --wall-time "$wall_time" --batch-size 2 --methods greedy vispec eagle
+```
+
+The driver runs tests and actual processor/GPU preflight, then greedy smoke before downloading draft checkpoints. It runs each method's smoke independently and promotes only passed methods to testmini. Submission intents and IDs are saved in `pilot_submission_ledger.json`; commands, logs, attempts, and verified cell accounting are saved in `pilot-ledger-JOB_ID.json`. Prior manual pilot submissions are imported and reconciled before retries. A failed method cannot silently mark the pilot complete.
+
 ## Submit one cell
 
 Run the following Python tool on the login node with actual inspected values. It calls `sbatch --parsable` and records exact argv, attempt number, source SHA, GRES, revision, stdout/stderr, and job ID in `manifests/slurm_ledger.json`.
@@ -48,4 +62,4 @@ After the pilot, use its measured runtime to choose full-cell wall times and est
 
 ## Collect
 
-Sync `results/`, `logs/`, and `manifests/` with `rsync --partial` through the same control socket to a local directory with sufficient space. Run `tools/analyze.py --root <synced-results>` to regenerate matched throughput and output-integrity comparisons. Check terminal Slurm accounting and exact question/turn coverage before declaring cells complete. Close the SSH master only after the final transfer.
+Sync `results/`, `logs/`, and `manifests/` with `rsync --partial` through the same control socket to a local directory with sufficient space. `bash slurm/sync_wsl.sh "$sock" "$campaign" "$destination"` performs this copy without deleting destination files. Run `tools/analyze.py --root <synced-results>` to regenerate matched throughput and output-integrity comparisons. Check terminal Slurm accounting and exact question/turn coverage before declaring cells complete. Close the SSH master only after the final transfer.

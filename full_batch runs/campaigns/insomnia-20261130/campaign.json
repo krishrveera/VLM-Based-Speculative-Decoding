@@ -38,6 +38,9 @@
       "source_sha": "587cd8d9f1815958297ea1affda805f4148456db",
       "node": "ins090",
       "state": "gpu_preflight_failed",
+      "slurm_state": "FAILED",
+      "slurm_exit_code": "1:0",
+      "elapsed": "00:01:23",
       "allocated_tests_passed": 154,
       "inference_started": false,
       "reason": "Torch CUDA UUID omits GPU- prefix; fixed by matching the canonical nvidia-smi device inventory"

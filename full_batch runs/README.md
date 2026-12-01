@@ -8,7 +8,7 @@ Requested sizes: 2, 4, 8, 16, 32, 64. `batch_1/` holds fresh references for the 
 
 Implementation in progress. No GPU sweep has completed. Greedy and all ten speculative methods have shared-target-forward implementations. CPU tests exercise tiny random Qwen2.5-VL weights and the pinned upstream drafters; they are not 7B inference results. Production checkpoint compatibility and GPU validation remain required.
 
-The authorized target is Columbia Insomnia through Ubuntu WSL. Authentication and live resource inspection succeeded; environment setup is running in a Slurm GPU allocation. The local RTX 4060 has 8 GB VRAM and the installed PyTorch is CPU-only. See [Insomnia instructions](slurm/README.md) and [implementation limits](IMPLEMENTATION.md).
+The authorized target is Columbia Insomnia through Ubuntu WSL. Environment setup completed in an A6000 allocation. Execution state and retries are recorded in [campaign metadata](campaigns/insomnia-20261130/campaign.json). The local RTX 4060 has 8 GB VRAM and the installed PyTorch is CPU-only. See [Insomnia instructions](slurm/README.md) and [implementation limits](IMPLEMENTATION.md).
 
 The pinned MMSpec `--batch-size` iterator yields individual samples. It does not establish GPU batching. Methods are never considered supported merely because an evaluator accepts that argument.
 
