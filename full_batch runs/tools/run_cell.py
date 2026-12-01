@@ -15,6 +15,7 @@ from collections import Counter
 from pathlib import Path
 
 from artifacts import RunStore, atomic_json, digest, gpu_lock, summarize
+from runtime import backend_flags, configure_allocated_cpu_threads
 
 ROOT = Path(__file__).resolve().parents[1]
 OUTPUT_ROOT = Path(os.environ.get("VLM_SWEEP_OUTPUT_ROOT", ROOT)).resolve()
@@ -35,6 +36,7 @@ def selected_gpu_record(torch_uuid, nvidia_rows):
 
 def environment():
     import torch
+    configure_allocated_cpu_threads(torch)
     info = {"platform": platform.platform(), "python": platform.python_version(),
             "torch": torch.__version__, "transformers": importlib.metadata.version("transformers"),
             "cuda": torch.version.cuda, "cuda_available": torch.cuda.is_available(),
@@ -44,6 +46,7 @@ def environment():
     info["cpu_threads"] = {"torch_intraop": torch.get_num_threads(),
                             "torch_interop": torch.get_num_interop_threads(),
                             "slurm_cpus_per_task": os.environ.get("SLURM_CPUS_PER_TASK")}
+    info["backend_flags"] = backend_flags(torch)
     if torch.cuda.is_available():
         prop = torch.cuda.get_device_properties(0)
         selected = selected_gpu_record(prop.uuid, info["gpu"])
@@ -299,13 +302,14 @@ def execute(args):
     execution_modules = ["run_cell.py", "engine.py", "core.py", "artifacts.py",
                          "tree_engine.py", "drafter_adapter.py", "medusa_adapter.py", "sam_adapter.py",
                          "eagle3_adapter.py", "msd_adapter.py", "lookahead_adapter.py", "recycling_adapter.py",
-                         "target_forward.py"]
+                         "target_forward.py", "runtime.py"]
     source = {name: hashlib.sha256((Path(__file__).parent / name).read_bytes()).hexdigest()
               for name in execution_modules if (Path(__file__).parent / name).exists()}
     comparable_env = {k: env[k] for k in ["python", "torch", "transformers", "cuda", "hardware", "cpu_threads"]}
     common = {"config": config, "environment": comparable_env, "model_revision": args.revision,
               "engine": "hf_qwen_ragged_cache_v2", "source": source, "attention": "sdpa",
-              "prefill_logits_policy": "last_token_except_recycling"}
+              "prefill_logits_policy": "last_token_except_recycling",
+              "backend_flags": env["backend_flags"], "parameter_dtypes": ["torch.bfloat16"]}
     config_id = digest(common)[:16]
     batch_root = OUTPUT_ROOT / f"batch_{args.batch_size}" / config_id
     directory = batch_root / args.stage / args.method
@@ -358,6 +362,9 @@ def execute(args):
             model = Qwen2_5_VLForConditionalGeneration.from_pretrained(
                 config["target_model"], revision=args.revision, torch_dtype=torch.bfloat16,
                 device_map={"": "cuda:0"}, attn_implementation="sdpa")
+            actual_dtypes = sorted({str(parameter.dtype) for parameter in model.parameters()})
+            if actual_dtypes != common["parameter_dtypes"]:
+                raise RuntimeError(f"Loaded target parameter precision differs from identity: {actual_dtypes}")
             processor = AutoProcessor.from_pretrained(
                 config["target_model"], revision=args.revision, use_fast=True,
                 min_pixels=config["min_pixels"], max_pixels=config["max_pixels"])

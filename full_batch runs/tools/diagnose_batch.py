@@ -10,6 +10,7 @@ import time
 import traceback
 
 from artifacts import atomic_json
+from runtime import backend_flags
 
 
 def first_difference(left, right):
@@ -76,20 +77,6 @@ def compare_output(left, right, left_scores, right_scores):
     if left_scores and right_scores:
         result["first_step"] = {"left": score_summary(left_scores[0]), "right": score_summary(right_scores[0]),
                                 "logit_delta": tensor_delta(left_scores[0], right_scores[0])}
-    return result
-
-
-def backend_flags(torch):
-    result = {"float32_matmul_precision": torch.get_float32_matmul_precision(),
-              "deterministic_algorithms": torch.are_deterministic_algorithms_enabled()}
-    for name, owner in (("cuda_matmul", torch.backends.cuda.matmul), ("cudnn", torch.backends.cudnn)):
-        for field in ("allow_tf32", "allow_bf16_reduced_precision_reduction", "allow_fp16_reduced_precision_reduction",
-                      "allow_fp16_accumulation", "deterministic", "benchmark"):
-            if hasattr(owner, field):
-                result[f"{name}.{field}"] = getattr(owner, field)
-    for name in ("flash_sdp_enabled", "mem_efficient_sdp_enabled", "math_sdp_enabled", "cudnn_sdp_enabled"):
-        if hasattr(torch.backends.cuda, name):
-            result[name] = getattr(torch.backends.cuda, name)()
     return result
 
 
@@ -407,7 +394,7 @@ def run(args):
                   "NVIDIA_TF32_OVERRIDE", "TORCH_ALLOW_TF32_CUBLAS_OVERRIDE", "CUBLAS_WORKSPACE_CONFIG",
                   "PYTORCH_CUDA_ALLOC_CONF", "CUDA_VISIBLE_DEVICES")},
               "source_sha256": {name: hashlib.sha256((root / "tools" / name).read_bytes()).hexdigest()
-                                for name in ("diagnose_batch.py", "engine.py", "target_forward.py", "run_cell.py")},
+                                for name in ("diagnose_batch.py", "engine.py", "core.py", "artifacts.py", "runtime.py", "target_forward.py", "run_cell.py")},
               "runs": {}, "started_at": time.time()}
 
     def save(phase):
