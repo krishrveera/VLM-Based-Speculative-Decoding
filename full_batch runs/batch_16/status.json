@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
   "kind": "campaign_progress_snapshot",
-  "asof_utc": "2026-12-01T18:20:36.354889+00:00",
+  "asof_utc": "2026-12-01T20:17:35.671338+00:00",
   "requested_batch_size": 16,
   "hardware": "NVIDIA RTX A6000",
   "performance_configuration_id": "febc7101e0f1e045",
@@ -156,11 +156,18 @@
       "split": "test",
       "stage": "full",
       "batch_size": 16,
-      "status": "blocked",
-      "reason": "Full performance awaits complete B16 numerical validation; diagnostic capacity and reference work do not approve performance.",
-      "performance_eligible": false,
-      "full_workload_attempted": false,
-      "full_performance_run_completed": false,
+      "status": "completed_independently_verified",
+      "reason": "600 questions and 723 turns recounted; source, numerical smoke/testmini gates, and terminal accounting independently checked.",
+      "performance_eligible": true,
+      "full_workload_attempted": true,
+      "full_performance_run_completed": true,
+      "hardware_config_id": "3e70d7eeeeed6c18",
+      "slurm_job_id": "14216323",
+      "slurm_state": "COMPLETED",
+      "slurm_exit_code": "0:0",
+      "project_sha": "0bbc960fd330dc44bd105fa5b3a2d77aec5bb5a8",
+      "source": "results/batch_16/3e70d7eeeeed6c18/full/recycling",
+      "evidence": "../campaigns/insomnia-20261130/verified-full-r16-b16.json",
       "previous_snapshots": [
         {
           "asof_utc": "2026-12-01T16:33:32.128007+00:00",
@@ -172,9 +179,22 @@
           "reason": "Full performance awaits validated smoke/pilot gates. Recycling observer memory recovery is queued in the separate source-r16 diagnostic snapshot.",
           "performance_eligible": false,
           "full_workload_attempted": false
+        },
+        {
+          "asof_utc": "2026-12-01T18:20:36.354889+00:00",
+          "method": "recycling",
+          "split": "test",
+          "stage": "full",
+          "batch_size": 16,
+          "status": "blocked",
+          "reason": "Full performance awaits complete B16 numerical validation; diagnostic capacity and reference work do not approve performance.",
+          "performance_eligible": false,
+          "full_workload_attempted": false,
+          "full_performance_run_completed": false,
+          "coverage_row_status": "blocked"
         }
       ],
-      "coverage_row_status": "blocked"
+      "coverage_row_status": "completed"
     },
     {
       "method": "pld",
@@ -214,16 +234,16 @@
     }
   ],
   "verified_results_snapshot": {
-    "path": "../campaigns/insomnia-20261130/verified-results-20261201T175744Z.json",
-    "sha256": "94e5d20e151db9219054fa28fc7305dd2f071b70074df551b53f1e590360c9b6"
+    "path": "full_batch runs/campaigns/insomnia-20261130/verified-results-20261201T200033Z.json",
+    "sha256": "11457a30f64ed52d09f23d49d64fc6d8e61355f5996084dbf3448781ae0ea665"
   },
   "campaign_scope": {
     "path": "../campaigns/insomnia-20261130/campaign-scope.json",
     "sha256": "16b5f1a6b5f2d97e688ccd9edbf14af5ae4dba567e678dde7d5bd2fcfc17504c"
   },
   "main_coverage_snapshot": {
-    "path": "../campaigns/insomnia-20261130/main-coverage-20261201T182036Z.json",
-    "sha256": "a612d4fa58ae384cc1ba1c6d555bfeb85e6952e9ed207ec5a02d031295030661"
+    "path": "full_batch runs/campaigns/insomnia-20261130/main-coverage-20261201T201735Z.json",
+    "sha256": "d7a32402cd1d869403832ad154977d179741ca576b8fffd41c3949eeaa2a3cad"
   },
   "historical_accounting_snapshots": [
     {
@@ -231,5 +251,5 @@
       "sha256": "0720cd324130c4a00b61db3d496097a9ef23e91ddf747fc0b59b5b38134b3d4c"
     }
   ],
-  "accounting_basis": "Terminal accounting is bound per cell by the immutable verified-results and main-coverage snapshots; prior aggregate accounting is preserved separately."
+  "accounting_basis": "Terminal accounting is bound per cell by the immutable final 50-cell measurements and 66-cell coverage snapshots; prior snapshots and attempts are preserved separately."
 }
