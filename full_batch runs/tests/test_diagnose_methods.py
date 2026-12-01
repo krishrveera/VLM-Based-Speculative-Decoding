@@ -19,6 +19,7 @@ def test_defaults_preserve_priority_pair_and_bounded_diagnostic():
     assert args.max_new_tokens == 64 and args.dtype == "bfloat16"
     assert not args.strict_accumulation
     assert not args.smoke_cohorts
+    assert args.batch_size == 2 and args.split == "testmini"
     smoke = parse_args(["campaign", "source", "--smoke-cohorts", "--max-new-tokens", "1024"])
     assert smoke.smoke_cohorts and smoke.max_new_tokens == 1024
 
@@ -170,10 +171,12 @@ class CohortEngine:
                          "ttft_generate_s": 0.1, "latency_generate_s": 0.2, "tpot_s": None})
         return {"requests": rows, "active_requests_per_decode_forward": {len(ids): 1},
                 "trace": [{"phase": "prefill", "request_ids": list(ids),
+                           "active_sequence_count": len(ids), "input_shape": [len(ids), 10],
                            "prompt_lengths": list(range(5, 5 + len(ids))),
                            "projection_check": {"checked": True, "passed": True}},
                           {"phase": "decode", "request_ids": list(ids),
-                           "requests": [{"proposed": [], "accepted": 0} for _ in ids]}]}
+                           "active_sequence_count": len(ids), "input_shape": [len(ids), 1],
+                           "requests": [{"proposed": [] if method == "greedy" else [9], "accepted": 0} for _ in ids]}]}
 
 
 def smoke_fixture():
@@ -199,7 +202,8 @@ def test_full_smoke_uses_runner_histories_and_persists_every_cohort(monkeypatch,
         report["phase"] = phase
         phases.append(phase)
         diagnose_methods.atomic_json(tmp_path / "report.json", report)
-    run_smoke_cohorts(args, None, processor, selected, {"max_new_tokens": 1024}, {}, {},
+    run_smoke_cohorts(args, None, processor, selected,
+                      {"max_new_tokens": 1024, "batch_sizes": [2], "splits": {"testmini": 6}}, {}, {},
                       "upstream", 0, {255}, tmp_path, report, save)
     assert report["status"] == "completed"
     assert report["smoke_workload"]["expected_questions"] == 6

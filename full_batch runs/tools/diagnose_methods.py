@@ -18,6 +18,35 @@ from run_cell import LEARNED, SUPPORTED
 
 
 UPSTREAM_COMMIT = "290486861eabd746075ca776adb66175636c1fc0"
+SHORT_FINAL_BATCH_POLICY = "remaining_requests_together_no_splitting_or_replacement"
+
+
+def smoke_split(batch_size):
+    return "test" if batch_size > 60 else "testmini"
+
+
+def validate_smoke_configuration(config, batch_size, split):
+    if type(batch_size) is not int or batch_size not in config.get("batch_sizes", []):
+        raise ValueError("Smoke diagnostic batch size must be configured for the production sweep")
+    expected_split = smoke_split(batch_size)
+    if split != expected_split:
+        raise ValueError(f"Production smoke B={batch_size} requires the {expected_split} split")
+    expected_count = config.get("splits", {}).get(split)
+    if type(expected_count) is not int or expected_count < max(batch_size, 1):
+        raise ValueError("Configured smoke split cannot hold one requested batch")
+    return expected_count
+
+
+def select_smoke_samples(samples, config, batch_size, split):
+    from run_cell import smoke_samples
+    expected_count = validate_smoke_configuration(config, batch_size, split)
+    if len(samples) != expected_count:
+        raise ValueError(f"Smoke selection requires the complete {split} dataset ({expected_count} questions)")
+    selected = smoke_samples(samples, batch_size)
+    expected_selected = min(expected_count, max(6, batch_size))
+    if len(selected) != expected_selected or len({sample["id"] for sample in selected}) != len(selected):
+        raise ValueError("Production smoke selection has missing or duplicate questions")
+    return selected
 
 
 def pinned_checkpoint(manifest, mapping, method):
@@ -131,17 +160,35 @@ def batching_proof(result, image_hashes):
             "interpretation": "Observed execution coverage, not an automatic correctness gate."}
 
 
-def cohort_proof(records, image_hashes):
+def cohort_proof(records, image_hashes, requested_batch_size=None, method=None):
     proofs = [batching_proof(record, image_hashes) for record in records]
     any_fields = ("shared_target_decode_or_verify", "shared_speculative_verification",
                   "distinct_images_in_shared_forward", "unequal_prompt_lengths",
                   "unequal_acceptance_in_shared_forward", "early_retirement")
-    return {**{field: any(proof[field] for proof in proofs) for field in any_fields},
+    result = {**{field: any(proof[field] for proof in proofs) for field in any_fields},
             "observed_active_counts": sorted({count for proof in proofs for count in proof["observed_active_counts"]}),
             "prefill_projection_check_count": sum(proof["prefill_projection_check_count"] for proof in proofs),
             "prefill_projection_checks_passed": bool(proofs) and all(
                 proof["prefill_projection_checks_passed"] for proof in proofs),
             "interpretation": "Per-cohort, per-turn execution coverage; diagnostic only."}
+    if requested_batch_size is not None:
+        calls = [call for record in records for call in record["trace"]]
+        decode = [call for call in calls if call["phase"] in {"decode", "verify"}]
+        def actual_requested_forward(call):
+            ids = call["request_ids"]
+            shape = call.get("input_shape", [])
+            return (len(ids) == requested_batch_size and len(set(ids)) == len(ids)
+                    and call.get("active_sequence_count") == requested_batch_size
+                    and len(shape) == 2 and shape[0] == requested_batch_size)
+        full = [call for call in decode if actual_requested_forward(call)]
+        full_speculative = [call for call in full if any(row.get("proposed") for row in call.get("requests", []))]
+        result.update(requested_batch_size=requested_batch_size,
+                      observed_max_active_sequences=max((len(call["request_ids"]) for call in calls), default=0),
+                      observed_max_decode_active_sequences=max((len(call["request_ids"]) for call in decode), default=0),
+                      requested_batch_decode_or_verify_observed=bool(full),
+                      requested_batch_speculative_verification_observed=bool(full_speculative),
+                      requested_batch_coverage_passed=bool(full) and (method == "greedy" or bool(full_speculative)))
+    return result
 
 
 def run_cohort_set(engine, processor, groups, config, method, label, directory, identity, result, save, image_hashes):
@@ -156,6 +203,11 @@ def run_cohort_set(engine, processor, groups, config, method, label, directory, 
                   records=[], expected_questions=sum(len(group) for group in groups),
                   expected_turns=sum(len(sample["turns"]) for group in groups for sample in group),
                   completed_questions=0, completed_turns=0)
+    requested_batch_size = identity.get("batch_size", max(map(len, groups)))
+    result.update(requested_batch_size=requested_batch_size, max_new_tokens=config["max_new_tokens"],
+                  short_final_batch_policy=SHORT_FINAL_BATCH_POLICY,
+                  planned_cohort_sizes=[len(group) for group in groups], observed_max_active_sequences=0,
+                  batching_proof=cohort_proof([], image_hashes, requested_batch_size, method))
     completed = store.completed()
     records = []
     try:
@@ -179,7 +231,8 @@ def run_cohort_set(engine, processor, groups, config, method, label, directory, 
                                       "completed_questions": questions, "completed_turns": turns})
             result["completed_questions"] += questions
             result["completed_turns"] += turns
-            result["batching_proof"] = cohort_proof(records, image_hashes)
+            result["batching_proof"] = cohort_proof(records, image_hashes, requested_batch_size, method)
+            result["observed_max_active_sequences"] = result["batching_proof"]["observed_max_active_sequences"]
             save(phase + "_saved")
         if (result["completed_questions"] != result["expected_questions"]
                 or result["completed_turns"] != result["expected_turns"]):
@@ -190,8 +243,11 @@ def run_cohort_set(engine, processor, groups, config, method, label, directory, 
         save(f"{method}_{label}_completed")
         return records
     except BaseException as error:
-        result.update(status="failed", error=str(error), last_operation=getattr(engine, "last_operation", None))
-        store.status("failed", diagnostic_only=True, error=str(error), completed_cohorts=len(records))
+        failure = error_record(error, engine)
+        result.update(failure, diagnostic_only=True, dtype=identity.get("dtype"))
+        store.status("failed", diagnostic_only=True, error=str(error), completed_cohorts=len(records),
+                     category="diagnostic_oom" if failure["status"] == "observed_oom" else "diagnostic_failure",
+                     last_operation=failure["last_operation"], dtype=identity.get("dtype"))
         save(f"{method}_{label}_failed")
         raise
 
@@ -201,30 +257,43 @@ def run_smoke_cohorts(args, model, processor, selected, config, manifest, mappin
     """Use the production smoke cohort/history policy, without changing its gates."""
     import torch
     from run_cell import compare_outputs
-    groups = [selected[index:index + 2] for index in range(0, len(selected), 2)]
+    batch_size = getattr(args, "batch_size", 2)
+    split = getattr(args, "split", None) or smoke_split(batch_size)
+    population = validate_smoke_configuration(config, batch_size, split)
+    if len(selected) != min(population, max(6, batch_size)):
+        raise ValueError("Selected smoke question count does not match the requested production workload")
+    groups = [selected[index:index + batch_size] for index in range(0, len(selected), batch_size)]
     singles = [[sample] for sample in selected]
     image_hashes = {sample["id"]: sample["image_sha256"] for sample in selected}
     effective_config = {**config, "max_new_tokens": args.max_new_tokens}
     expected_turns = {sample["id"]: len(sample["turns"]) for sample in selected}
     report.update(question_ids=[sample["id"] for sample in selected], image_sha256=image_hashes,
-                  turn_index=None, smoke_workload={"batch_size": 2,
+                  turn_index=None, requested_batch_size=batch_size, diagnostic_token_cap=args.max_new_tokens,
+                  short_final_batch_policy=SHORT_FINAL_BATCH_POLICY, observed_max_active_sequences=0,
+                  smoke_workload={"batch_size": batch_size, "requested_batch_size": batch_size,
+                    "max_new_tokens": args.max_new_tokens, "split": split,
+                    "short_final_batch_policy": SHORT_FINAL_BATCH_POLICY,
                     "cohorts": [[sample["id"] for sample in group] for group in groups],
                     "expected_questions": len(selected), "expected_turns": sum(expected_turns.values()),
                     "expected_turns_by_question": expected_turns,
-                    "selection": "run_cell.smoke_samples(testmini, 2)",
+                    "selection": f"run_cell.smoke_samples({split}, {batch_size})",
                     "history_policy": "run_cell.run_cohort: each path retains its own prior answers"})
 
     def execute_set(engine, method, label, target_groups, destination, checkpoint=None):
         identity = {"diagnostic_only": True, "diagnostic_mode": "smoke_cohorts", "method": method,
-                    "batch_size": 2 if label == "batch" else 1, "config": effective_config,
+                    "batch_size": batch_size if label == "batch" else 1, "config": effective_config,
                     "dtype": args.dtype, "source_sha256": report["source_sha256"],
                     "environment": report["environment"], "backend_flags": report["backend_flags"]["effective"],
                     "target": {key: report["target"][key] for key in ("repo_id", "revision")},
                     "drafter_checkpoint": ({key: checkpoint[key] for key in ("repo_id", "revision")} if checkpoint else None),
                     "upstream_commit": UPSTREAM_COMMIT, "dataset_sha256": report["dataset_sha256"],
                     "processor_config": report["processor_config"], "expected_turns_by_question": expected_turns}
+        def save_progress(phase):
+            report["observed_max_active_sequences"] = max(report["observed_max_active_sequences"],
+                                                          destination.get("observed_max_active_sequences", 0))
+            save(phase)
         return run_cohort_set(engine, processor, target_groups, effective_config, method, label,
-                              directory, identity, destination, save, image_hashes)
+                              directory, identity, destination, save_progress, image_hashes)
 
     greedy, _ = make_engine("greedy", model, pad, stops, upstream)
     report["runs"].update(greedy_batch={}, greedy_serial={})
@@ -232,6 +301,7 @@ def run_smoke_cohorts(args, model, processor, selected, config, manifest, mappin
     greedy_serial = execute_set(greedy, "greedy", "serial", singles, report["runs"]["greedy_serial"])
     report["greedy_batch_vs_serial"] = compare_outputs(greedy_batch, greedy_serial)
     report["greedy_batching_proof"] = report["runs"]["greedy_batch"]["batching_proof"]
+    report["observed_max_active_sequences"] = report["greedy_batching_proof"]["observed_max_active_sequences"]
     save("greedy_comparisons_saved")
     for method in args.methods:
         item = report["methods"][method] = {"status": "running", "runs": {}}
@@ -251,6 +321,8 @@ def run_smoke_cohorts(args, model, processor, selected, config, manifest, mappin
                         comparisons={"batch_vs_own_serial": compare_outputs(actual_batch, actual_serial),
                                      "batch_vs_greedy_batch": compare_outputs(actual_batch, greedy_batch),
                                      "own_serial_vs_greedy_serial": compare_outputs(actual_serial, greedy_serial)})
+            report["observed_max_active_sequences"] = max(
+                report["observed_max_active_sequences"], item["batching_proof"]["observed_max_active_sequences"])
         except Exception as error:
             item.update(error_record(error, engine), failure_phase=report["phase"])
         finally:
@@ -297,11 +369,14 @@ def run(args):
     if (len(args.question_ids) != 2 or len(set(args.question_ids)) != 2 or args.max_new_tokens < 1
             or not args.methods or len(set(args.methods)) != len(args.methods) or set(args.methods) - SUPPORTED):
         raise ValueError("Require two distinct questions, positive output limit, and unique supported methods")
-    if args.smoke_cohorts and args.split != "testmini":
-        raise ValueError("Original smoke cohorts must use the testmini split")
+    batch_size = getattr(args, "batch_size", 2)
+    if not args.smoke_cohorts and batch_size != 2:
+        raise ValueError("--batch-size applies to --smoke-cohorts; pair mode always runs exactly two requests")
+    if args.smoke_cohorts and args.split != smoke_split(batch_size):
+        raise ValueError(f"Production smoke B={batch_size} requires the {smoke_split(batch_size)} split")
     import torch
     from transformers import AutoProcessor, Qwen2_5_VLForConditionalGeneration
-    from run_cell import environment, load_samples, messages, smoke_samples
+    from run_cell import environment, load_samples, messages
 
     campaign, source = args.campaign.resolve(), args.source.resolve()
     root = source / "full_batch runs"
@@ -312,6 +387,7 @@ def run(args):
               "command": [sys.executable, *sys.argv],
               "source": str(source), "dtype": args.dtype, "strict_accumulation": args.strict_accumulation,
               "mode": "smoke_cohorts" if args.smoke_cohorts else "two_questions",
+              "requested_batch_size": batch_size, "diagnostic_token_cap": args.max_new_tokens,
               "methods_requested": args.methods, "question_ids": args.question_ids,
               "max_new_tokens": args.max_new_tokens, "attention_implementation": "sdpa",
               "repetition_penalty": 1.0, "turn_index": 0, "runs": {}, "methods": {},
@@ -331,9 +407,15 @@ def run(args):
         manifest = json.loads((campaign / "manifests" / "checkpoints.json").read_text())
         if config["upstream_commit"] != UPSTREAM_COMMIT or mapping["target"] != config["target_model"]:
             raise ValueError("Diagnostic configuration does not match the pinned experiment")
+        if args.smoke_cohorts:
+            validate_smoke_configuration(config, batch_size, args.split)
         target = pinned_checkpoint(manifest, mapping, "target")
         upstream = (args.upstream_root or campaign / "assets" / "MMSpec").resolve()
         report.update(config=config, target=target, upstream=verify_upstream(upstream))
+        dataset = args.dataset_root or upstream / "dataset" / "MMSpec"
+        samples, fingerprint = load_samples(dataset / args.split)
+        report.update(dataset_sha256=fingerprint, split=args.split)
+        selected_smoke = select_smoke_samples(samples, config, batch_size, args.split) if args.smoke_cohorts else None
         if not torch.cuda.is_available() or torch.cuda.device_count() != 1:
             raise RuntimeError("Expose exactly one allocated CUDA GPU")
         report["backend_flags"] = configure_backend(torch, args.dtype, args.strict_accumulation)
@@ -351,9 +433,6 @@ def run(args):
         processor.tokenizer.padding_side = "left"
         report["processor_config"] = {"padding_side": "left", "use_fast": True,
                                       "min_pixels": config["min_pixels"], "max_pixels": config["max_pixels"]}
-        dataset = args.dataset_root or upstream / "dataset" / "MMSpec"
-        samples, fingerprint = load_samples(dataset / args.split)
-        report.update(dataset_sha256=fingerprint, split=args.split)
         stops = model.generation_config.eos_token_id
         stops = set(stops if isinstance(stops, list) else [stops]) - {None}
         if processor.tokenizer.eos_token_id is not None:
@@ -361,10 +440,7 @@ def run(args):
         pad = processor.tokenizer.pad_token_id
         report.update(stop_ids=sorted(stops), pad_id=pad)
         if args.smoke_cohorts:
-            if len(samples) != config["splits"]["testmini"]:
-                raise ValueError("Original smoke selection requires the complete testmini dataset")
-            selected = smoke_samples(samples, 2)
-            run_smoke_cohorts(args, model, processor, selected, config, manifest, mapping,
+            run_smoke_cohorts(args, model, processor, selected_smoke, config, manifest, mapping,
                               upstream, pad, stops, directory, report, save)
             return directory
         by_id = {str(sample["id"]): sample for sample in samples}
@@ -445,12 +521,17 @@ def parse_args(argv=None):
     parser.add_argument("--strict-accumulation", action="store_true")
     parser.add_argument("--question-ids", nargs=2, default=["mmspec_401", "mmspec_236"])
     parser.add_argument("--smoke-cohorts", action="store_true",
-                        help="Run original six-question B2 smoke cohorts with all turns; --max-new-tokens still applies")
+                        help="Run production smoke selection/cohorts with all turns at --batch-size")
+    parser.add_argument("--batch-size", type=int, choices=[1, 2, 4, 8, 16, 32, 64], default=2)
     parser.add_argument("--max-new-tokens", type=int, default=64)
     parser.add_argument("--dataset-root", type=Path)
     parser.add_argument("--upstream-root", type=Path)
-    parser.add_argument("--split", choices=["testmini", "test"], default="testmini")
-    return parser.parse_args(argv)
+    parser.add_argument("--split", choices=["testmini", "test"],
+                        help="Defaults to the production smoke split (test for B64, testmini otherwise)")
+    args = parser.parse_args(argv)
+    if args.split is None:
+        args.split = smoke_split(args.batch_size) if args.smoke_cohorts else "testmini"
+    return args
 
 
 if __name__ == "__main__":
