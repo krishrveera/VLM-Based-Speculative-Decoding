@@ -1,4 +1,4 @@
-"""Read-only, content-bound numerical validation for supported B1/B2 methods.
+"""Read-only, content-bound numerical validation at explicitly witnessed batches.
 
 Certificate schema 1 (``fp32_full_smoke_v1``) contains method, batch_sizes,
 production_identity_sha256, original_validation_sha256, production_plan and
@@ -22,6 +22,8 @@ import re
 
 POLICY = "fp32_full_smoke_v1"
 UPSTREAM = "290486861eabd746075ca776adb66175636c1fc0"
+ALLOWED_BATCHES = {1, 2, 4, 8, 16, 32, 64}
+SHORT_FINAL_BATCH_POLICY = "remaining_requests_together_no_splitting_or_replacement"
 COMMON = {"run_cell.py", "core.py", "artifacts.py", "target_forward.py", "engine.py", "runtime.py"}
 METHOD_DEPENDENCIES = {
     "greedy": set(), "pld": set(), "sam": {"sam_adapter.py"},
@@ -128,6 +130,9 @@ def _provenance(report, identity, method, dtype):
     _require(report.get("config") == identity["config"], "Diagnostic experiment/processor config mismatch")
     _require(report.get("processor_config") == _processor(identity), "Processor settings mismatch")
     _require(report.get("dataset_sha256") == identity["dataset_sha256"], "Dataset fingerprint mismatch")
+    if identity["batch_size"] > 2:
+        expected_split = "test" if identity["batch_size"] == 64 else "testmini"
+        _require(report.get("split") == expected_split, "Diagnostic split differs from requested production smoke")
     _require(report.get("attention_implementation") == identity["attention"] == "sdpa",
              "Attention implementation mismatch")
     _require(report.get("repetition_penalty") == 1.0 and identity["config"]["temperature"] == 0,
@@ -280,14 +285,42 @@ def _terminal_rows(rows, stop_ids, maximum, method="greedy"):
 
 
 def _normal_structure(validation, method, batch_size):
-    _require(validation.get("prefill_projection_checks_passed") is True, "Projection structural gate failed")
     checks = validation.get("prefill_projection_checks", [])
-    _require(checks and all(c.get("checked") is True and c.get("passed") is True for c in checks), "Missing projection evidence")
-    if batch_size == 2:
+    if batch_size <= 2:
+        _require(validation.get("prefill_projection_checks_passed") is True, "Projection structural gate failed")
+        _require(checks, "Missing projection evidence")
+    # Large-B prefill intentionally avoids materializing the full vocabulary head
+    # solely for auditing. Validate every available <=2-row audit; independent
+    # FP32 singleton runs below still require complete projection checks.
+    _require(all(c.get("checked") is True and c.get("passed") is True for c in checks), "Projection structural gate failed")
+    if batch_size >= 2:
         required = ["shared_decode_forward", "distinct_images", "unequal_prompt_lengths", "early_request_retirement_observed"]
         if method != "greedy":
             required += ["shared_speculative_forward", "different_acceptance_lengths_in_shared_forward"]
         _require(all(validation.get(key) is True for key in required), "Normal structural gate failed")
+
+
+def _requested_batch_proof(records, method, requested, *, required=False):
+    calls = [call for record in records for call in record["trace"]]
+    decode = [call for call in calls if call["phase"] in {"decode", "verify"}]
+    def real_forward(call):
+        ids, shape = call["request_ids"], call.get("input_shape")
+        return (len(ids) == requested and len(set(ids)) == requested
+                and call.get("active_sequence_count") == requested
+                and isinstance(shape, list) and len(shape) == 2 and shape[0] == requested
+                and type(shape[1]) is int and shape[1] > 0)
+    full = [call for call in decode if real_forward(call)]
+    speculative = [call for call in full if any(row.get("proposed") for row in call["requests"])]
+    result = {"requested_batch_size": requested,
+              "observed_max_active_sequences": max((len(call["request_ids"]) for call in calls), default=0),
+              "observed_max_decode_active_sequences": max((len(call["request_ids"]) for call in decode), default=0),
+              "requested_batch_decode_or_verify_observed": bool(full),
+              "requested_batch_speculative_verification_observed": bool(speculative),
+              "requested_batch_coverage_passed": bool(full) and (method == "greedy" or bool(speculative))}
+    if required:
+        _require(result["requested_batch_coverage_passed"],
+                 "No actual requested-size target decode/speculative verification; smaller forwards do not cover this batch")
+    return result
 
 
 def _observed_structure(records, method, batch_size):
@@ -296,11 +329,28 @@ def _observed_structure(records, method, batch_size):
     shared, speculative, retirement = [], [], False
     for record in records:
         row_ids = {row["question_id"] for row in record["questions"]}
-        counts = {}
+        counts, live, prefills = {}, {}, set()
+        expected_by_turn = {turn: [row["question_id"] for row in record["questions"] if turn < row["expected_turns"]]
+                            for turn in range(max(row["expected_turns"] for row in record["questions"]))}
         for entry in record["trace"]:
             ids = entry["request_ids"]
             _require(ids and len(ids) == len(set(ids)) and set(ids) <= row_ids, "Trace request ownership mismatch")
             count, turn = len(ids), entry["turn_index"]
+            if batch_size > 2:
+                _require(type(turn) is int and turn in expected_by_turn and entry["phase"] in {"prefill", "decode", "verify"},
+                         "Trace phase/turn is outside its recorded workload")
+                shape = entry.get("input_shape")
+                _require(entry.get("active_sequence_count") == count and isinstance(shape, list) and len(shape) == 2
+                         and shape[0] == count and type(shape[1]) is int and shape[1] > 0,
+                         "Trace active batch does not match target tensor")
+                if entry["phase"] == "prefill":
+                    _require(turn not in prefills and ids == expected_by_turn[turn],
+                             "Prefill omitted, split, reordered, or duplicated requests")
+                    prefills.add(turn)
+                else:
+                    _require(turn in live and ids == [key for key in live[turn] if key in ids],
+                             "Decode request was reordered, resurrected, or lacked prefill")
+                live[turn] = ids
             retirement |= count < counts.get(turn, count)
             counts[turn] = max(count, counts.get(turn, count))
             if entry["phase"] != "prefill":
@@ -311,22 +361,32 @@ def _observed_structure(records, method, batch_size):
                     shared.append(entry)
                     if any(row["proposed"] for row in entry["requests"]):
                         speculative.append(entry)
+        if batch_size > 2:
+            _require(prefills == set(expected_by_turn), "Trace is missing a conversation-turn prefill")
     checks = [entry["projection_check"] for entry in trace if entry["phase"] == "prefill" and entry.get("projection_check") is not None]
     flags = {"shared_decode_forward": bool(shared), "shared_speculative_forward": bool(speculative),
              "distinct_images": any(len({image_hashes[key] for key in entry["request_ids"]}) > 1 for entry in shared),
              "unequal_prompt_lengths": any(entry["phase"] == "prefill" and len(set(entry["prompt_lengths"])) > 1 for entry in trace),
              "different_acceptance_lengths_in_shared_forward": any(len({row["accepted"] for row in entry["requests"]}) > 1 for entry in speculative),
              "early_request_retirement_observed": retirement, "prefill_projection_checks": checks,
-             "prefill_projection_checks_passed": bool(checks) and all(c.get("checked") is True and c.get("passed") is True for c in checks)}
+             "prefill_projection_checks_passed": (bool(checks) and all(c.get("checked") is True and c.get("passed") is True for c in checks))
+             if checks or batch_size <= 2 else None}
     _normal_structure(flags, method, batch_size)
+    if batch_size > 2:
+        _requested_batch_proof(records, method, batch_size, required=True)
     return flags
 
 
 def _diagnostic_run(run, report, report_path, root, expected_cohorts, turns, identity, method, checkpoint):
     _require(run.get("status") == "completed", "Diagnostic run incomplete")
     for prefix in ("expected", "completed"):
-        _require(run.get(f"{prefix}_questions") == 6 and run.get(f"{prefix}_turns") == 9,
-                 "Diagnostic run lacks full six-question/nine-turn coverage")
+        _require(run.get(f"{prefix}_questions") == len(turns) and run.get(f"{prefix}_turns") == sum(turns.values()),
+                 "Diagnostic run lacks complete requested-workload question/turn coverage")
+    requested = max(map(len, expected_cohorts))
+    if identity["batch_size"] > 2:
+        _require(run.get("requested_batch_size") == requested and run.get("max_new_tokens") == 1024
+                 and run.get("short_final_batch_policy") == SHORT_FINAL_BATCH_POLICY,
+                 "Diagnostic run batch/cap/short-final policy mismatch")
     plan, _ = _load(run["plan"], root, report_path.parent)
     _require(plan.get("cohorts") == expected_cohorts, "Diagnostic cohort plan mismatch")
     planned = plan["identity"]
@@ -353,21 +413,34 @@ def _diagnostic_run(run, report, report_path, root, expected_cohorts, turns, ide
                  and ref.get("completed_turns") == sum(len(row["turns"]) for row in record["questions"]),
                  "Diagnostic record reference accounting mismatch")
     _observed_structure(records, method, max(map(len, expected_cohorts)))
+    if identity["batch_size"] > 2:
+        observed = _requested_batch_proof(records, method, requested, required=requested > 2)
+        _require(all(run.get("batching_proof", {}).get(key) == value for key, value in observed.items()),
+                 "Reported batch occupancy disagrees with raw target forwards")
     return records
 
 
-def _fp32(report, path, root, identity, turns, cohort2):
+def _fp32(report, path, root, identity, turns, reference_cohorts):
     method = identity["method"]
     _provenance(report, identity, method, "float32")
     _require(report.get("mode") == "smoke_cohorts" and report.get("max_new_tokens") == 1024,
              "FP32 evidence must be full-length original smoke, not a short diagnostic")
-    expected_work = {"batch_size": 2, "cohorts": cohort2, "expected_questions": 6,
-                     "expected_turns": 9, "expected_turns_by_question": turns}
+    reference_batch = max(map(len, reference_cohorts))
+    expected_work = {"batch_size": reference_batch, "cohorts": reference_cohorts, "expected_questions": len(turns),
+                     "expected_turns": sum(turns.values()), "expected_turns_by_question": turns}
+    if identity["batch_size"] > 2:
+        expected_work.update(requested_batch_size=identity["batch_size"], max_new_tokens=1024,
+                             split="test" if identity["batch_size"] == 64 else "testmini",
+                             short_final_batch_policy=SHORT_FINAL_BATCH_POLICY)
+        _require(report.get("requested_batch_size") == identity["batch_size"]
+                 and report.get("diagnostic_token_cap") == 1024
+                 and report.get("short_final_batch_policy") == SHORT_FINAL_BATCH_POLICY,
+                 "FP32 report does not cover the requested batch/cap/short-final policy")
     _require(all(report.get("smoke_workload", {}).get(key) == value for key, value in expected_work.items()),
              "FP32 smoke workload differs")
-    single = [[key] for cohort in cohort2 for key in cohort]
-    _require(report.get("question_ids") == [key for cohort in cohort2 for key in cohort], "FP32 question order mismatch")
-    greedy_b = _diagnostic_run(report["runs"]["greedy_batch"], report, path, root, cohort2, turns, identity, "greedy", None)
+    single = [[key] for cohort in reference_cohorts for key in cohort]
+    _require(report.get("question_ids") == [key for cohort in reference_cohorts for key in cohort], "FP32 question order mismatch")
+    greedy_b = _diagnostic_run(report["runs"]["greedy_batch"], report, path, root, reference_cohorts, turns, identity, "greedy", None)
     greedy_s = _diagnostic_run(report["runs"]["greedy_serial"], report, path, root, single, turns, identity, "greedy", None)
     _require(not _differences(greedy_b, greedy_s) and report.get("greedy_batch_vs_serial") == [], "FP32 greedy output differs")
     if method == "greedy":
@@ -383,7 +456,7 @@ def _fp32(report, path, root, identity, turns, cohort2):
         _require(identity["drafter_checkpoint"] is None and item.get("checkpoint") is None,
                  "Checkpoint-free method must not declare learned drafter weights")
         _require(item.get("drafter_parameter_dtypes") == [], "Checkpoint-free method must declare no drafter parameter dtypes")
-    batched = _diagnostic_run(item["runs"]["batch"], report, path, root, cohort2, turns, identity, method, checkpoint)
+    batched = _diagnostic_run(item["runs"]["batch"], report, path, root, reference_cohorts, turns, identity, method, checkpoint)
     serial = _diagnostic_run(item["runs"]["serial"], report, path, root, single, turns, identity, method, checkpoint)
     inherited = {}
     for name, left, right in (("batch_vs_own_serial", batched, serial), ("batch_vs_greedy_batch", batched, greedy_b),
@@ -532,7 +605,8 @@ def _oracle(report, identity, stop_ids, dtype):
 def _verify(identity, validation, certificate, root):
     method, batch = identity["method"], identity["batch_size"]
     execution_dependencies(method)
-    _require(type(batch) is int and batch in (1, 2) and identity.get("stage") == "smoke", "Evidence only covers B1/B2 smoke")
+    _require(type(batch) is int and batch in ALLOWED_BATCHES and batch in identity["config"]["batch_sizes"]
+             and identity.get("stage") == "smoke", "Evidence requires a configured requested-batch smoke workload")
     _require(identity["config"]["dtype"] == "bfloat16" and identity["config"]["max_new_tokens"] == 1024,
              "Production workload must retain BF16 and 1024-token cap")
     _require(identity.get("parameter_dtypes") == ["torch.bfloat16"], "Actual production parameter dtype missing/mismatched")
@@ -555,12 +629,24 @@ def _verify(identity, validation, certificate, root):
                  and all(bound[name] == reference.get("sha256") for name, reference in zip(names, references)),
                  "Certificate production records differ from original cohort byte bindings")
     ids = [key for cohort in cohorts for key in cohort]
-    _require(len(ids) == 6 and len(set(ids)) == 6 and all(len(cohort) == batch for cohort in cohorts), "Production smoke plan incomplete")
+    expected_questions = max(6, batch)
+    expected_split = "test" if batch == 64 else "testmini"
+    _require(type(identity["config"]["splits"].get(expected_split)) is int
+             and identity["config"]["splits"][expected_split] >= expected_questions,
+             "Configured dataset cannot hold the requested smoke workload")
+    _require(len(ids) == expected_questions and len(set(ids)) == expected_questions
+             and cohorts == [ids[index:index + batch] for index in range(0, len(ids), batch)],
+             "Production smoke plan incomplete, reordered, or split below requested batch")
+    if batch > 2:
+        _require(identity["config"].get("policy") == "fixed_cohort_no_replacement", "Unsupported production batching policy")
     serial, greedy_serial = validation["serial_records"], validation["greedy_serial_records"]
     turns = {row["question_id"]: row["expected_turns"] for record in serial for row in record["questions"]}
-    _require(set(turns) == set(ids) and all(type(n) is int and n > 0 for n in turns.values()) and sum(turns.values()) == 9,
-             "Production smoke must include all six questions and nine turns")
-    single, cohort2 = [[key] for key in ids], [ids[i:i + 2] for i in range(0, len(ids), 2)]
+    _require(set(turns) == set(ids) and all(type(n) is int and n > 0 for n in turns.values())
+             and (sum(turns.values()) == 9 if batch <= 2 else any(n > 1 for n in turns.values())),
+             "Production smoke lacks its complete question/turn workload")
+    reference_batch = 2 if batch <= 2 else batch
+    single = [[key] for key in ids]
+    reference_cohorts = [ids[index:index + reference_batch] for index in range(0, len(ids), reference_batch)]
     _records(serial, single, turns, 1024, method=method)
     _records(greedy_serial, single, turns, 1024)
     records = [_load(ref, root)[0] for ref in certificate["production_records"]]
@@ -575,7 +661,7 @@ def _verify(identity, validation, certificate, root):
              "Lookahead numerical exception blocked: accepted storage-order paths lack independent ancestry proof; "
              "FP32 equality alone cannot classify a BF16 algorithmic divergence")
     fp32, fp32_path = _load(certificate["fp32_smoke"], root)
-    fp32_inherited = _fp32(fp32, fp32_path, root, identity, turns, cohort2)
+    fp32_inherited = _fp32(fp32, fp32_path, root, identity, turns, reference_cohorts)
     _terminal_rows([turn for record in records + serial for row in record["questions"] for turn in row["turns"]],
                    fp32["stop_ids"], 1024, method)
     _terminal_rows([turn for record in greedy_serial for row in record["questions"] for turn in row["turns"]],
@@ -609,6 +695,12 @@ def _verify(identity, validation, certificate, root):
     # rechecked by equality, and existing certificates must remain usable.
     if method in INHERITED_GUARDS:
         result["inherited_event_evidence"] = {"bf16_own_serial_vs_greedy": bf16_inherited, "fp32": fp32_inherited}
+    if batch > 2:
+        result["workload_coverage"] = {"requested_batch_size": batch, "completed_questions": len(turns),
+                                       "completed_turns": sum(turns.values()), "cohorts": cohorts,
+                                       "dataset_split": expected_split, "fp32_requested_batch_validated": True,
+                                       "singleton_projection_audits_passed": True,
+                                       "short_final_batch_policy": SHORT_FINAL_BATCH_POLICY}
     return result
 
 

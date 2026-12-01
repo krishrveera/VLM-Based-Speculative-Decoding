@@ -19,12 +19,13 @@ TURNS = {key: 2 if index % 2 == 0 else 1 for index, key in enumerate(IDS)}
 PAIRS = [IDS[index:index + 2] for index in range(0, 6, 2)]
 
 
-def cohort_record(ids, method, identity=None, inherited=None):
+def cohort_record(ids, method, identity=None, inherited=None, turns=None):
+    turns = turns or TURNS
     questions, trace = [], []
     for key in ids:
-        questions.append({"question_id": key, "image_sha256": ne._digest(key), "expected_turns": TURNS[key],
+        questions.append({"question_id": key, "image_sha256": ne._digest(key), "expected_turns": turns[key],
                           "turns": [{"request_id": key, "turn_index": index, "token_ids": [11, 99],
-                                     "new_tokens": 2, "finish_reason": "eos"} for index in range(TURNS[key])]})
+                                     "new_tokens": 2, "finish_reason": "eos"} for index in range(turns[key])]})
     if inherited and IDS[0] in ids:
         row = next(row for row in questions if row["question_id"] == IDS[0])
         before = [5] * 64 if inherited == "pld" else [5, 6] * 3
@@ -37,16 +38,17 @@ def cohort_record(ids, method, identity=None, inherited=None):
                 row["turns"][0]["repetition_trim"] = {"before_trim_token_ids": before, "trim_tail_tokens": 2,
                     "repeat_times": 3, "trimmed_token_ids": before[-2:], "trimmed_accepted_by_round": {}, "round_index": 1}
             row["turns"][1].update(token_ids=[42, 99])
-    for turn in range(max(TURNS[key] for key in ids)):
-        active = [key for key in ids if TURNS[key] > turn]
+    for turn in range(max(turns[key] for key in ids)):
+        active = [key for key in ids if turns[key] > turn]
         trace.append({"phase": "prefill", "turn_index": turn, "request_ids": active,
+                      "active_sequence_count": len(active), "input_shape": [len(active), 4 + len(active)],
                       "prompt_lengths": [4 + index for index in range(len(active))],
-                      "projection_check": {"checked": True, "passed": True}})
+                      "projection_check": {"checked": True, "passed": True} if len(active) <= 2 else None})
         for current in (active, active[:1]):
             trace.append({"phase": "decode" if method == "greedy" else "verify", "turn_index": turn,
                           "request_ids": current, "active_sequence_count": len(current), "input_shape": [len(current), 3],
                           "requests": [{"request_id": key, "proposed": 0 if method == "greedy" else 2,
-                                        "accepted": index if method != "greedy" else 0} for index, key in enumerate(current)]})
+                                        "accepted": index % 2 if method != "greedy" else 0} for index, key in enumerate(current)]})
     record = {"questions": questions, "trace": trace, "elapsed_s": 1.0}
     if identity is not None:
         record["identity_hash"] = ne._digest(identity)
@@ -97,16 +99,21 @@ def fixture_bundle(root, method="vispec", batch=2, inherited=False):
     target = {"repo_id": config["target_model"], "revision": "a" * 40}
     checkpoint = {"repo_id": f"owner/{method}", "revision": "b" * 40} if method in ne.LEARNED else None
     source = {name: ne._digest(name) for name in ne.COMMON | set().union(*ne.METHOD_DEPENDENCIES.values())}
+    question_ids = IDS + [f"mmspec_extra_{index}" for index in range(max(6, batch) - 6)]
+    turns = {key: TURNS.get(key, 1) for key in question_ids}
+    split = "test" if batch == 64 else "testmini"
     identity = {"config": config, "environment": env, "model_revision": target["revision"],
                 "engine": "hf_qwen_ragged_cache_v2", "source": source, "attention": "sdpa",
                 "backend_flags": flags, "parameter_dtypes": ["torch.bfloat16"], "method": method,
-                "batch_size": batch, "stage": "smoke", "dataset_sha256": "d" * 64,
+                "batch_size": batch, "stage": "smoke", "dataset_sha256": ("f" if batch == 64 else "d") * 64,
                 "drafter_checkpoint": checkpoint}
-    groups = PAIRS if batch == 2 else [[key] for key in IDS]
+    groups = [question_ids[index:index + batch] for index in range(0, len(question_ids), batch)]
+    reference_batch = max(2, batch)
+    reference_groups = [question_ids[index:index + reference_batch] for index in range(0, len(question_ids), reference_batch)]
     inherited_method = method if inherited else None
-    records = [cohort_record(group, method, identity, inherited_method) for group in groups]
-    serial = [cohort_record([key], method, inherited=inherited_method) for key in IDS]
-    greedy_serial = [cohort_record([key], "greedy", inherited=inherited_method) for key in IDS]
+    records = [cohort_record(group, method, identity, inherited_method, turns) for group in groups]
+    serial = [cohort_record([key], method, inherited=inherited_method, turns=turns) for key in question_ids]
+    greedy_serial = [cohort_record([key], "greedy", inherited=inherited_method, turns=turns) for key in question_ids]
     # One real fixture discrepancy must remain visible after a numerical pass.
     changed_question = next(row for record in records for row in record["questions"]
                             if row["question_id"] == IDS[1 if inherited else 0])
@@ -123,38 +130,51 @@ def fixture_bundle(root, method="vispec", batch=2, inherited=False):
     report = {"status": "completed", "diagnostic_only": True, "dtype": "float32",
               "target_parameter_dtypes": ["torch.float32"], "target": target, "config": config,
               "processor_config": ne._processor(identity), "dataset_sha256": identity["dataset_sha256"],
+              "split": split,
               "attention_implementation": "sdpa", "repetition_penalty": 1.0, "environment": env,
               "upstream": {"commit": ne.UPSTREAM, "method_source_clean": True}, "source_sha256": source,
               "backend_flags": {"effective": {**flags, "cuda_matmul.allow_tf32": False, "cudnn.allow_tf32": False}},
               "production_flags": flags, "mode": "smoke_cohorts", "max_new_tokens": 1024,
               "stop_ids": [99], "pad_id": 0,
-              "question_ids": IDS, "smoke_workload": {"batch_size": 2, "cohorts": PAIRS, "expected_questions": 6,
-                                                       "expected_turns": 9, "expected_turns_by_question": TURNS},
+              "question_ids": question_ids, "smoke_workload": {"batch_size": reference_batch, "cohorts": reference_groups,
+                  "expected_questions": len(question_ids), "expected_turns": sum(turns.values()), "expected_turns_by_question": turns},
               "greedy_batch_vs_serial": [], "runs": {}, "methods": {}}
+    if batch > 2:
+        report.update(requested_batch_size=batch, diagnostic_token_cap=1024,
+                      short_final_batch_policy=ne.SHORT_FINAL_BATCH_POLICY)
+        report["smoke_workload"].update(requested_batch_size=batch, max_new_tokens=1024, split=split,
+                                        short_final_batch_policy=ne.SHORT_FINAL_BATCH_POLICY)
     report_path = root / "fp32" / "report.json"
     def make_run(name, actual_method, actual_groups, pin):
         planned = {"diagnostic_only": True, "diagnostic_mode": "smoke_cohorts", "method": actual_method,
                    "batch_size": max(map(len, actual_groups)), "config": config, "dtype": "float32", "target": target,
                    "drafter_checkpoint": pin, "upstream_commit": ne.UPSTREAM, "dataset_sha256": identity["dataset_sha256"],
-                   "processor_config": ne._processor(identity), "expected_turns_by_question": TURNS,
+                   "processor_config": ne._processor(identity), "expected_turns_by_question": turns,
                    "environment": env, "source_sha256": source, "backend_flags": report["backend_flags"]["effective"]}
         directory = report_path.parent / name
         planned_path = write(directory / "plan.json", {"identity": planned, "cohorts": actual_groups})
-        refs = []
+        refs, raw = [], []
         for index, group in enumerate(actual_groups):
-            path = write(directory / f"cohort_{index:04}.json", cohort_record(group, actual_method, planned, inherited_method))
+            record = cohort_record(group, actual_method, planned, inherited_method, turns)
+            raw.append(record)
+            path = write(directory / f"cohort_{index:04}.json", record)
             refs.append({**ne._reference(path, report_path.parent), "index": index, "question_ids": group,
-                         "completed_questions": len(group), "completed_turns": sum(TURNS[key] for key in group)})
-        return {"status": "completed", "expected_questions": 6, "expected_turns": 9,
-                "completed_questions": 6, "completed_turns": 9,
-                "plan": ne._reference(planned_path, report_path.parent), "records": refs}
-    report["runs"]["greedy_batch"] = make_run("greedy/batch", "greedy", PAIRS, None)
-    report["runs"]["greedy_serial"] = make_run("greedy/serial", "greedy", [[key] for key in IDS], None)
+                         "completed_questions": len(group), "completed_turns": sum(turns[key] for key in group)})
+        result = {"status": "completed", "expected_questions": len(question_ids), "expected_turns": sum(turns.values()),
+                  "completed_questions": len(question_ids), "completed_turns": sum(turns.values()),
+                  "plan": ne._reference(planned_path, report_path.parent), "records": refs}
+        if batch > 2:
+            result.update(requested_batch_size=planned["batch_size"], max_new_tokens=1024,
+                          short_final_batch_policy=ne.SHORT_FINAL_BATCH_POLICY,
+                          batching_proof=ne._requested_batch_proof(raw, actual_method, planned["batch_size"]))
+        return result
+    report["runs"]["greedy_batch"] = make_run("greedy/batch", "greedy", reference_groups, None)
+    report["runs"]["greedy_serial"] = make_run("greedy/serial", "greedy", [[key] for key in question_ids], None)
     if method != "greedy":
         report["methods"][method] = {"status": "completed", "checkpoint": checkpoint,
                                      "drafter_parameter_dtypes": ["torch.float32"] if method in ne.LEARNED else [],
-                                     "runs": {"batch": make_run(f"{method}/batch", method, PAIRS, checkpoint),
-                                              "serial": make_run(f"{method}/serial", method, [[key] for key in IDS], checkpoint)},
+                                     "runs": {"batch": make_run(f"{method}/batch", method, reference_groups, checkpoint),
+                                              "serial": make_run(f"{method}/serial", method, [[key] for key in question_ids], checkpoint)},
                                      "comparisons": {"batch_vs_own_serial": [],
                                                      "batch_vs_greedy_batch": greedy_differences,
                                                      "own_serial_vs_greedy_serial": greedy_differences}}
@@ -574,3 +594,162 @@ def test_first_three_keep_the_existing_result_schema(tmp_path):
     assert set(result) == {"passed", "classification", "policy", "bitwise_equivalent", "token_difference_count",
         "method_vs_greedy_difference_count", "certificate_sha256", "fp32_report_sha256", "bf16_oracle_sha256",
         "fp32_oracle_sha256", "oracle_diagnostics", "isolation_same_geometry_steps", "reasons"}
+
+
+@pytest.mark.parametrize("batch", [4, 8, 16, 32, 64])
+def test_full_requested_batch_witness_and_dynamic_workload_are_required(tmp_path, batch):
+    identity, validation, certificate = fixture_bundle(tmp_path, batch=batch)
+    result = ne.verify_numerical_evidence(identity, validation, certificate, tmp_path)
+    assert result["passed"] and result["token_difference_count"] == 1
+    coverage = result["workload_coverage"]
+    assert coverage["requested_batch_size"] == batch
+    assert coverage["completed_questions"] == max(batch, 6)
+    assert coverage["completed_turns"] == max(batch, 6) + 3
+    assert list(map(len, coverage["cohorts"])) == ([4, 2] if batch == 4 else [batch])
+    assert coverage["singleton_projection_audits_passed"]
+    assert coverage["dataset_split"] == ("test" if batch == 64 else "testmini")
+    if batch >= 8:
+        assert validation["prefill_projection_checks"] == []
+        assert validation["prefill_projection_checks_passed"] is None
+
+
+@pytest.mark.parametrize("method,inherited", [("greedy", False), ("eagle2", False), ("pld", True), ("sam", True)])
+def test_requested_batch_policy_keeps_method_and_inherited_constraints(tmp_path, method, inherited):
+    identity, validation, certificate = fixture_bundle(tmp_path, method, batch=4, inherited=inherited)
+    result = ne.verify_numerical_evidence(identity, validation, certificate, tmp_path)
+    assert result["passed"]
+    if inherited:
+        assert result["inherited_event_evidence"]["fp32"]["batch_vs_own_serial"] == []
+
+
+@pytest.mark.parametrize("mutation,reason", [
+    (lambda r: r.update(requested_batch_size=2), "requested batch/cap"),
+    (lambda r: r["smoke_workload"].update(batch_size=2), "workload differs"),
+    (lambda r: r["smoke_workload"].update(expected_questions=4), "workload differs"),
+    (lambda r: r["smoke_workload"].update(expected_turns=8), "workload differs"),
+    (lambda r: r.update(diagnostic_token_cap=64), "requested batch/cap"),
+    (lambda r: r.update(short_final_batch_policy="split_into_pairs"), "short-final policy"),
+    (lambda r: r["runs"]["greedy_batch"].update(requested_batch_size=2), "run batch/cap"),
+    (lambda r: r["runs"]["greedy_batch"].update(completed_questions=4), "complete requested-workload"),
+    (lambda r: r["runs"]["greedy_batch"]["batching_proof"].update(observed_max_active_sequences=64), "occupancy disagrees"),
+])
+def test_higher_batch_claims_must_match_raw_scope_and_counts(tmp_path, mutation, reason):
+    identity, validation, certificate = fixture_bundle(tmp_path, batch=4)
+    mutate_report(tmp_path, certificate, mutation)
+    result = ne.verify_numerical_evidence(identity, validation, certificate, tmp_path)
+    assert not result["passed"] and reason in str(result)
+
+
+def test_reported_requested_batch_cannot_cover_smaller_actual_target_forwards(tmp_path):
+    identity, validation, certificate = fixture_bundle(tmp_path, batch=8)
+    def mutate(record):
+        for entry in record["trace"]:
+            if entry["phase"] != "prefill" and len(entry["request_ids"]) > 2:
+                entry["request_ids"] = entry["request_ids"][:2]
+                entry["requests"] = entry["requests"][:2]
+                entry["active_sequence_count"] = entry["input_shape"][0] = 2
+    mutate_fp32_method_records(tmp_path, certificate, "vispec", mutate, ("batch",))
+    result = ne.verify_numerical_evidence(identity, validation, certificate, tmp_path)
+    assert not result["passed"] and "No actual requested-size target" in str(result)
+
+
+def test_full_batch_prefill_and_small_speculative_forward_are_insufficient(tmp_path):
+    identity, validation, certificate = fixture_bundle(tmp_path, batch=4)
+    def mutate(record):
+        for entry in record["trace"]:
+            if entry["phase"] != "prefill" and len(entry["request_ids"]) == 4:
+                for row in entry["requests"]:
+                    row["proposed"] = []
+    # The short final pair retains actual proposals, so a generic shared-forward
+    # check alone passes; the requested-size speculative proof must reject it.
+    mutate_fp32_method_records(tmp_path, certificate, "vispec", mutate, ("batch",))
+    result = ne.verify_numerical_evidence(identity, validation, certificate, tmp_path)
+    assert not result["passed"] and "No actual requested-size target" in str(result)
+
+
+@pytest.mark.parametrize("fault,reason", [("rank3", "target tensor"), ("small_tensor", "target tensor"),
+    ("duplicate", "ownership"), ("missing_turn", "missing a conversation-turn prefill"),
+    ("resurrect", "resurrected"), ("prefill_split", "Prefill omitted, split")])
+def test_requested_batch_trace_must_bind_ids_shapes_and_retirement(tmp_path, fault, reason):
+    identity, validation, certificate = fixture_bundle(tmp_path, batch=8)
+    def mutate(record):
+        trace = record["trace"]
+        if fault == "rank3":
+            trace[1]["input_shape"].append(1)
+        elif fault == "small_tensor":
+            trace[1]["input_shape"][0] = 2
+        elif fault == "duplicate":
+            trace[1]["request_ids"][1] = trace[1]["request_ids"][0]
+        elif fault == "missing_turn":
+            record["trace"] = [entry for entry in trace if entry["turn_index"] == 0]
+        elif fault == "prefill_split":
+            trace[0]["request_ids"] = trace[0]["request_ids"][:2]
+            trace[0]["active_sequence_count"] = trace[0]["input_shape"][0] = 2
+        else:
+            trace.insert(3, copy.deepcopy(trace[1]))
+    mutate_fp32_method_records(tmp_path, certificate, "vispec", mutate, ("batch",))
+    result = ne.verify_numerical_evidence(identity, validation, certificate, tmp_path)
+    assert not result["passed"] and reason in str(result)
+
+
+def test_production_plan_cannot_relabel_pairs_as_batch_four(tmp_path):
+    identity, validation, certificate = fixture_bundle(tmp_path, batch=4)
+    path = tmp_path / certificate["production_plan"]["path"]
+    plan = json.loads(path.read_text())
+    plan["cohorts"] = PAIRS
+    write(path, plan)
+    certificate["production_plan"] = ne._reference(path, tmp_path)
+    result = ne.verify_numerical_evidence(identity, validation, certificate, tmp_path)
+    assert not result["passed"] and "split below requested batch" in str(result)
+
+
+def test_large_batch_optional_projection_does_not_remove_mandatory_singleton_audits(tmp_path):
+    identity, validation, certificate = fixture_bundle(tmp_path, batch=8)
+    assert validation["prefill_projection_checks"] == []
+    def mutate(record):
+        for entry in record["trace"]:
+            if entry["phase"] == "prefill":
+                entry["projection_check"] = None
+    mutate_fp32_method_records(tmp_path, certificate, "vispec", mutate, ("serial",))
+    result = ne.verify_numerical_evidence(identity, validation, certificate, tmp_path)
+    assert not result["passed"] and "Projection structural gate failed" in str(result)
+
+
+def test_every_available_large_batch_projection_audit_must_pass(tmp_path):
+    identity, validation, certificate = fixture_bundle(tmp_path, batch=4)
+    def mutate(record):
+        for entry in record["trace"]:
+            if entry.get("projection_check"):
+                entry["projection_check"]["passed"] = False
+    mutate_fp32_method_records(tmp_path, certificate, "vispec", mutate, ("batch",))
+    result = ne.verify_numerical_evidence(identity, validation, certificate, tmp_path)
+    assert not result["passed"] and "Projection structural gate failed" in str(result)
+
+
+@pytest.mark.parametrize("role,field,value", [("oracle", "split", "testmini"),
+    ("fp32_oracle", "dataset_sha256", "d" * 64), ("fp32_smoke", "split", "testmini")])
+def test_batch64_requires_full_test_fingerprint_and_oracles(tmp_path, role, field, value):
+    identity, validation, certificate = fixture_bundle(tmp_path, batch=64)
+    mutate_report(tmp_path, certificate, lambda report: report.update({field: value}), role)
+    result = ne.verify_numerical_evidence(identity, validation, certificate, tmp_path)
+    assert not result["passed"] and ("split differs" in str(result) or "Dataset fingerprint" in str(result))
+
+
+def test_fp32_diagnostic_oom_leaves_production_unvalidated_and_unchanged(tmp_path):
+    identity, validation, certificate = fixture_bundle(tmp_path, batch=16)
+    before = copy.deepcopy((identity, validation))
+    mutate_report(tmp_path, certificate, lambda report: report.update(status="observed_oom"))
+    result = ne.verify_numerical_evidence(identity, validation, certificate, tmp_path)
+    assert not result["passed"] and result["classification"] == "unvalidated"
+    assert "not completed" in str(result) and (identity, validation) == before
+
+
+def test_higher_batch_still_requires_full_fp32_method_equality(tmp_path):
+    identity, validation, certificate = fixture_bundle(tmp_path, batch=8)
+    def mutate(record):
+        for row in record["questions"]:
+            if row["question_id"] == IDS[0]:
+                row["turns"][0]["token_ids"][0] = 42
+    mutate_fp32_method_records(tmp_path, certificate, "vispec", mutate)
+    result = ne.verify_numerical_evidence(identity, validation, certificate, tmp_path)
+    assert not result["passed"] and "no waiver for unproven algorithmic divergence" in str(result)
