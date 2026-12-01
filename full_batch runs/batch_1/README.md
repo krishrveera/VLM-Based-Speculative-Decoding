@@ -1,5 +1,7 @@
 # Batch 1
 
-Fixed-cohort request limit: 1. No GPU measurements completed.
+Fixed-cohort request limit: 1. Fresh same-hardware anchors for the new engine.
 
-Runs will be stored under `<hardware-config-id>/<split>/<method>/`. See the parent protocol and status manifest.
+See [timestamped progress](status.json) and the [verified campaign results](../campaigns/insomnia-20261130/). Every full cell must contain 600 questions and 723 turns; testmini completion is separate.
+
+Raw runs are stored under `<hardware-config-id>/<stage>/<method>/` in the campaign output directory. The status snapshot distinguishes independently verified results from queued, running, and unattempted full workloads.

@@ -531,6 +531,136 @@
         "same_execution_and_dataset": true,
         "correctness_classification_scope": "smoke_certificate; full differences remain explicit"
       }
+    },
+    "sam": {
+      "status": "completed_independently_verified",
+      "source": "results/batch_2/892fd57d7a4c0cd2/full/sam",
+      "identity_hash": "ab7fb3bcd4badd17ea0ba3f8c25320c35cf5f1d05de6461b0504c4965b9adfad",
+      "drafter_checkpoint": null,
+      "summary": {
+        "completed_questions": 600,
+        "completed_turns": 723,
+        "generated_tokens": 138648,
+        "elapsed_s": 2749.8875663462095,
+        "tokens_per_second": 50.41951594560004,
+        "accepted_draft_tokens_per_round": 0.2708444657367655,
+        "active_requests_per_decode_forward": {
+          "2": 35596,
+          "1": 37350
+        },
+        "mean_active_requests_per_decode_forward": 1.4879774079456036,
+        "peak_gpu_allocated_bytes": 17717089280,
+        "peak_gpu_reserved_bytes": 20082327552,
+        "total_proposed_tokens": 275861,
+        "total_accepted_draft_tokens": 29398,
+        "total_committed_tokens": 138648,
+        "total_verification_rounds": 108542,
+        "target_decode_verification_forward_count": 72946,
+        "draft_time_s": null,
+        "verification_time_s": null
+      },
+      "question_ids_exactly_once": true,
+      "question_turn_pairs_exactly_once": true,
+      "output_limit_and_length_finish_accounting_valid": true,
+      "cohort_count": 300,
+      "turn_count_histogram": {
+        "1": 530,
+        "3": 51,
+        "2": 18,
+        "4": 1
+      },
+      "finish_reason_histogram": {
+        "eos": 712,
+        "length": 8,
+        "upstream_sam_repetition_guard": 3
+      },
+      "cohort_file_hash_manifest_sha256": "8a1665195c53cd08d5ad710824e18db714703656c6e47f47818c6bd0d35e04a3",
+      "plan_sha256": "b7ead85fdac10c70f6f12bc22b0f382e5eb0f89627bb3915c090e4294e888d13",
+      "summary_sha256": "b63c0c60985935199e3b5214dff593ec57b039caf5b92639e9e8e70e45e23e4d",
+      "status_sha256": "5cb8ca0fd8c9b7dde5537fcb900d7a7cb8fc85e219d47cdfb0e6f18a9f787bb8",
+      "source_files_match_project_commit_after_line_ending_normalization": true,
+      "source_byte_representation_by_module": {
+        "run_cell.py": "git_blob_with_crlf",
+        "engine.py": "git_blob_with_crlf",
+        "core.py": "git_blob_with_crlf",
+        "artifacts.py": "git_blob_with_crlf",
+        "tree_engine.py": "git_blob_with_crlf",
+        "drafter_adapter.py": "git_blob_with_crlf",
+        "medusa_adapter.py": "git_blob_with_crlf",
+        "sam_adapter.py": "git_blob_with_crlf",
+        "eagle3_adapter.py": "git_blob_with_crlf",
+        "msd_adapter.py": "git_blob_with_crlf",
+        "lookahead_adapter.py": "git_blob_with_crlf",
+        "recycling_adapter.py": "git_blob_with_crlf",
+        "target_forward.py": "git_blob_with_crlf",
+        "runtime.py": "git_blob_with_crlf",
+        "numerical_evidence.py": "git_blob_with_crlf"
+      },
+      "stage_gates_revalidated": {
+        "smoke": {
+          "status": "validated_numerical",
+          "questions": 6,
+          "turns": 9,
+          "identity_hash": "34eb083642f1ebb5551e4a57d052921aeca48765e9caab6bd036a793dab2172f",
+          "plan_sha256": "78f22672e37b4b3b4fc29d2b050eb656155240514a4b7ac34069bee2d36b6124",
+          "structural_passed": true,
+          "bitwise_equivalent": false,
+          "numerical_evidence_passed": true,
+          "token_difference_count": 8,
+          "method_vs_greedy_difference_count": 7,
+          "validation_sha256": "2f8b7dc5ad8295c95ab7948d88dd0636eddbe593aef79bc3e16bb179f3cfd56c",
+          "certificate_binding": {
+            "certificate_path": "manifests/numerical-certificates/892fd57d7a4c0cd2/batch_2/sam.json",
+            "report_root": "../../../../..",
+            "paths_sha256": "e253c0ec83c38fa275d3ec8e53ded3cc349002d93b5e81c6f0cdc821241b1bba",
+            "certificate_sha256": "7995907df2b401dc464bf6afb5854d7c9b02b1f8637638505a06e88f90021216"
+          },
+          "original_validation_sha256": "d4c2e2a9397aefdf0a35fa964117aa5b87a7903e32fbb4d9629a004124cf0684"
+        },
+        "testmini": {
+          "status": "completed",
+          "questions": 60,
+          "turns": 69,
+          "identity_hash": "2a0d690d2956f201091b3dd7d3b037d53f829f6923f7c993a80eb84d2d1ca8a8",
+          "plan_sha256": "583f9fcb9f06d2ae77d425789628b25ca1f5a2b49d611d9b89436a46fb3debb3"
+        }
+      },
+      "selected_gpu_uuid": "GPU-7b21d7cd-0c17-7f2c-0238-853a6a05b9be",
+      "environment_sha256": "930dcd15cbcb491d5ff6f0b5fe1343447987ab6cf91692413da1a82fbf0fcaef",
+      "terminal_accounting": {
+        "sacct_raw": "14201526|specvlm-b2-sam-full|COMPLETED|0:0|00:47:25|2845|billing=4,cpu=4,gres/gpu:a6000=1,gres/gpu=1,mem=16G,node=1|2026-11-30T21:52:05|2026-11-30T22:39:30|ins092",
+        "sacct_columns": [
+          "JobID",
+          "JobName",
+          "State",
+          "ExitCode",
+          "Elapsed",
+          "ElapsedRaw",
+          "AllocTRES",
+          "Start",
+          "End",
+          "NodeList"
+        ],
+        "job_id": "14201526",
+        "state": "COMPLETED",
+        "exit_code": "0:0",
+        "elapsed_seconds": 2845,
+        "allocated_gpu_count": 1,
+        "allocated_gpu_hours": 0.7902777777777777,
+        "node": "ins092",
+        "timestamps": "Slurm cluster local time, America/New_York"
+      },
+      "measured_workload_gpu_hours": 0.7638576573183915,
+      "comparison_vs_same_batch_greedy": {
+        "greedy_source": "results/batch_2/5a8ff73d85003be6/full/greedy",
+        "speedup_tokens_per_second": 1.2048439757026501,
+        "output_length_ratio": 1.005067090011526,
+        "exact_token_match_turns": 334,
+        "different_token_turns": 389,
+        "exact_token_match_turn_fraction": 0.46196403872752423,
+        "same_execution_and_dataset": true,
+        "correctness_classification_scope": "smoke_certificate; full differences remain explicit"
+      }
     }
   },
   "primary_metric": "emitted tokens / sum sequential cohort workload wall seconds",
@@ -646,11 +776,12 @@
     "eagle2",
     "msd",
     "pld",
-    "medusa"
+    "medusa",
+    "sam"
   ],
-  "verified_at_unix": 1796095201.0047479,
-  "verified_completed_allocated_gpu_hours": 2.8930555555555557,
-  "verified_completed_measured_workload_gpu_hours": 2.842602735841582,
+  "verified_at_unix": 1796096525.1456628,
+  "verified_completed_allocated_gpu_hours": 3.683333333333333,
+  "verified_completed_measured_workload_gpu_hours": 3.6064603931599737,
   "requested_methods": [
     "eagle2",
     "msd",
@@ -663,17 +794,11 @@
     "eagle3": {
       "slurm_job_id": "14201493",
       "state": "RUNNING",
-      "observed_elapsed": "00:56:32",
-      "validated_full_results": false
-    },
-    "sam": {
-      "slurm_job_id": "14201526",
-      "state": "RUNNING",
-      "observed_elapsed": "00:27:13",
+      "observed_elapsed": "01:17:46",
       "validated_full_results": false
     }
   },
   "greedy_control_status": "completed_independently_verified",
-  "pending_methods_observed_at_utc": "2026-12-01 03:19:18 UTC",
+  "pending_methods_observed_at_utc": "2026-12-01 03:40:32 UTC",
   "acceptance_definition": "Total accepted draft tokens divided by the sum of per-request verification rounds; shared target forward counts are recorded separately in the occupancy histogram."
 }

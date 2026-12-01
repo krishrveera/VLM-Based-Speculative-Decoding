@@ -45,7 +45,7 @@
       "reason": "Pending allocation replaced with smaller setup CPU-memory request"
     }
   ],
-  "completed_full_cells": 7,
+  "completed_full_cells": 8,
   "completed_gpu_pilot_cells": 12,
   "local_artifact_directory": "D:/SpecVLM-experiments/specvlm-20261130T072137Z",
   "pilot_attempts": [
@@ -265,7 +265,7 @@
   },
   "state": "full_test_matrix_in_progress",
   "historical_results": "Preserved in mmspec_repro; not mixed with this hardware/engine.",
-  "updated_at_utc": "2026-12-01T03:37:41.050946+00:00",
+  "updated_at_utc": "2026-12-01T03:49:03.457874+00:00",
   "submitted_h100_diagnostics": [
     {
       "job_id": "14200343",
@@ -421,7 +421,7 @@
   ],
   "main_hardware_decision": "Proceed on A6000 because live H100 queue estimate moved to roughly seven hours. H100 diagnostic jobs remain queued and hardware results stay separate.",
   "latest_verified_progress": {
-    "asof_utc": "2026-12-01T03:37:41.050946+00:00",
+    "asof_utc": "2026-12-01T03:49:03.457874+00:00",
     "full_evidence": [
       "verified-full-r10-b2.json",
       "verified-full-r10-b1.json",
@@ -434,7 +434,8 @@
       "eagle2",
       "msd",
       "pld",
-      "medusa"
+      "medusa",
+      "sam"
     ],
     "completed_unique_pilots_by_batch": {
       "1": [
@@ -484,54 +485,59 @@
     "remaining_scope": "Finish all requested full cells and same-hardware anchors; retain actual OOM/correctness/blocked outcomes.",
     "verified_full_cells": [
       {
-        "method": "vispec",
-        "batch_size": 2,
-        "evidence": "verified-full-r10-b2.json"
-      },
-      {
+        "batch_size": 1,
         "method": "eagle",
-        "batch_size": 2,
-        "evidence": "verified-full-r10-b2.json"
+        "evidence": "verified-full-r10-b1.json"
       },
       {
+        "batch_size": 1,
         "method": "greedy",
-        "batch_size": 2,
-        "evidence": "verified-full-r10-b2.json"
+        "evidence": "verified-full-r10-b1.json"
       },
       {
+        "batch_size": 1,
         "method": "vispec",
-        "batch_size": 1,
         "evidence": "verified-full-r10-b1.json"
       },
       {
+        "batch_size": 2,
         "method": "eagle",
-        "batch_size": 1,
-        "evidence": "verified-full-r10-b1.json"
+        "evidence": "verified-full-r10-b2.json"
       },
       {
-        "method": "greedy",
-        "batch_size": 1,
-        "evidence": "verified-full-r10-b1.json"
-      },
-      {
+        "batch_size": 2,
         "method": "eagle2",
-        "batch_size": 2,
         "evidence": "verified-full-r13-b2.json"
       },
       {
-        "method": "msd",
         "batch_size": 2,
-        "evidence": "verified-full-r13-b2.json"
+        "method": "greedy",
+        "evidence": "verified-full-r10-b2.json"
       },
       {
-        "method": "pld",
         "batch_size": 2,
-        "evidence": "verified-full-r13-b2.json"
-      },
-      {
         "method": "medusa",
-        "batch_size": 2,
         "evidence": "verified-full-r13-b2.json"
+      },
+      {
+        "batch_size": 2,
+        "method": "msd",
+        "evidence": "verified-full-r13-b2.json"
+      },
+      {
+        "batch_size": 2,
+        "method": "pld",
+        "evidence": "verified-full-r13-b2.json"
+      },
+      {
+        "batch_size": 2,
+        "method": "sam",
+        "evidence": "verified-full-r13-b2.json"
+      },
+      {
+        "batch_size": 2,
+        "method": "vispec",
+        "evidence": "verified-full-r10-b2.json"
       }
     ],
     "completed_batch1_anchors": [
@@ -563,8 +569,41 @@
       "commit": "c0f155b674b4e976c120c6f22397a82600871246",
       "manifest": "manifests/submission-controller-c0f155b.json",
       "runtime_source_unchanged": "source-r15"
-    }
+    },
+    "batch_folder_snapshot_counts": {
+      "1": {
+        "completed_independently_verified": 3,
+        "queued": 4,
+        "unattempted": 4
+      },
+      "2": {
+        "awaiting_independent_verification": 1,
+        "completed_independently_verified": 8,
+        "queued": 2
+      },
+      "4": {
+        "queued": 2,
+        "running": 7,
+        "unattempted": 2
+      },
+      "8": {
+        "queued": 6,
+        "running": 3,
+        "unattempted": 2
+      },
+      "16": {
+        "queued": 3,
+        "unattempted": 8
+      },
+      "32": {
+        "unattempted": 11
+      },
+      "64": {
+        "unattempted": 11
+      }
+    },
+    "latest_compact_results": "verified-results-20261201T034649Z.json"
   },
   "completed_batch1_anchor_cells": 3,
-  "completed_full_stage_cells_total": 10
+  "completed_full_stage_cells_total": 11
 }

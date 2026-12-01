@@ -1,139 +1,134 @@
 {
-  "schema_version": 1,
+  "schema_version": 2,
+  "kind": "campaign_progress_snapshot",
+  "asof_utc": "2026-12-01T03:49:03.457874+00:00",
   "requested_batch_size": 2,
-  "hardware_config_id": null,
+  "hardware": "NVIDIA RTX A6000",
+  "performance_configuration_id": "febc7101e0f1e045",
+  "dataset": {
+    "split": "test",
+    "questions": 600,
+    "turns": 723
+  },
+  "campaign": "../campaigns/insomnia-20261130/campaign.json",
+  "scope": "Timestamped snapshot, not live state. Testmini pilots do not count as full results. Raw outputs and durable Slurm ledgers are in the campaign storage.",
   "cells": [
     {
       "method": "greedy",
-      "split": "testmini",
-      "status": "unattempted",
-      "reason": "Awaiting implementation validation and authorized GPU environment"
-    },
-    {
-      "method": "vispec",
-      "split": "testmini",
-      "status": "unattempted",
-      "reason": "Awaiting implementation validation and authorized GPU environment"
-    },
-    {
-      "method": "eagle",
-      "split": "testmini",
-      "status": "unattempted",
-      "reason": "Awaiting implementation validation and authorized GPU environment"
-    },
-    {
-      "method": "eagle2",
-      "split": "testmini",
-      "status": "unattempted",
-      "reason": "Awaiting implementation validation and authorized GPU environment"
-    },
-    {
-      "method": "eagle3",
-      "split": "testmini",
-      "status": "unattempted",
-      "reason": "Awaiting implementation validation and authorized GPU environment"
-    },
-    {
-      "method": "medusa",
-      "split": "testmini",
-      "status": "unattempted",
-      "reason": "Awaiting implementation validation and authorized GPU environment"
-    },
-    {
-      "method": "msd",
-      "split": "testmini",
-      "status": "unattempted",
-      "reason": "Awaiting implementation validation and authorized GPU environment"
-    },
-    {
-      "method": "lookahead",
-      "split": "testmini",
-      "status": "unattempted",
-      "reason": "Awaiting implementation validation and authorized GPU environment"
-    },
-    {
-      "method": "recycling",
-      "split": "testmini",
-      "status": "unattempted",
-      "reason": "Awaiting implementation validation and authorized GPU environment"
-    },
-    {
-      "method": "pld",
-      "split": "testmini",
-      "status": "unattempted",
-      "reason": "Awaiting implementation validation and authorized GPU environment"
-    },
-    {
-      "method": "sam",
-      "split": "testmini",
-      "status": "unattempted",
-      "reason": "Awaiting implementation validation and authorized GPU environment"
-    },
-    {
-      "method": "greedy",
       "split": "test",
-      "status": "unattempted",
-      "reason": "Awaiting implementation validation and authorized GPU environment"
+      "stage": "full",
+      "batch_size": 2,
+      "status": "completed_independently_verified",
+      "reason": "600 questions and 723 turns recounted; source, validation gates, and terminal accounting checked.",
+      "evidence": "../campaigns/insomnia-20261130/verified-full-r10-b2.json",
+      "hardware_config_id": "5a8ff73d85003be6"
     },
     {
       "method": "vispec",
       "split": "test",
-      "status": "unattempted",
-      "reason": "Awaiting implementation validation and authorized GPU environment"
+      "stage": "full",
+      "batch_size": 2,
+      "status": "completed_independently_verified",
+      "reason": "600 questions and 723 turns recounted; source, validation gates, and terminal accounting checked.",
+      "evidence": "../campaigns/insomnia-20261130/verified-full-r10-b2.json",
+      "hardware_config_id": "5a8ff73d85003be6"
     },
     {
       "method": "eagle",
       "split": "test",
-      "status": "unattempted",
-      "reason": "Awaiting implementation validation and authorized GPU environment"
+      "stage": "full",
+      "batch_size": 2,
+      "status": "completed_independently_verified",
+      "reason": "600 questions and 723 turns recounted; source, validation gates, and terminal accounting checked.",
+      "evidence": "../campaigns/insomnia-20261130/verified-full-r10-b2.json",
+      "hardware_config_id": "5a8ff73d85003be6"
     },
     {
       "method": "eagle2",
       "split": "test",
-      "status": "unattempted",
-      "reason": "Awaiting implementation validation and authorized GPU environment"
+      "stage": "full",
+      "batch_size": 2,
+      "status": "completed_independently_verified",
+      "reason": "600 questions and 723 turns recounted; source, validation gates, and terminal accounting checked.",
+      "evidence": "../campaigns/insomnia-20261130/verified-full-r13-b2.json",
+      "hardware_config_id": "892fd57d7a4c0cd2"
     },
     {
       "method": "eagle3",
       "split": "test",
-      "status": "unattempted",
-      "reason": "Awaiting implementation validation and authorized GPU environment"
+      "stage": "full",
+      "batch_size": 2,
+      "status": "awaiting_independent_verification",
+      "slurm_job_id": "14201493",
+      "slurm_state": "COMPLETED",
+      "slurm_exit_code": "0:0",
+      "project_sha": "b78dd487805a55f97d3b507caf13724b4887cccf",
+      "reason": "Submitted full workload; scheduler completion alone does not establish validated coverage."
     },
     {
       "method": "medusa",
       "split": "test",
-      "status": "unattempted",
-      "reason": "Awaiting implementation validation and authorized GPU environment"
+      "stage": "full",
+      "batch_size": 2,
+      "status": "completed_independently_verified",
+      "reason": "600 questions and 723 turns recounted; source, validation gates, and terminal accounting checked.",
+      "evidence": "../campaigns/insomnia-20261130/verified-full-r13-b2.json",
+      "hardware_config_id": "892fd57d7a4c0cd2"
     },
     {
       "method": "msd",
       "split": "test",
-      "status": "unattempted",
-      "reason": "Awaiting implementation validation and authorized GPU environment"
+      "stage": "full",
+      "batch_size": 2,
+      "status": "completed_independently_verified",
+      "reason": "600 questions and 723 turns recounted; source, validation gates, and terminal accounting checked.",
+      "evidence": "../campaigns/insomnia-20261130/verified-full-r13-b2.json",
+      "hardware_config_id": "892fd57d7a4c0cd2"
     },
     {
       "method": "lookahead",
       "split": "test",
-      "status": "unattempted",
-      "reason": "Awaiting implementation validation and authorized GPU environment"
+      "stage": "full",
+      "batch_size": 2,
+      "status": "queued",
+      "slurm_job_id": "14201788",
+      "slurm_state": "PENDING",
+      "slurm_exit_code": "0:0",
+      "project_sha": "b9d2b76099f123f6a1623f8d78d53fc312f8062b",
+      "reason": "Submitted full workload; scheduler completion alone does not establish validated coverage.",
+      "additional_performance_gate": "Content-bound independent full-workload ancestry replay is required before timing can enter the performance table."
     },
     {
       "method": "recycling",
       "split": "test",
-      "status": "unattempted",
-      "reason": "Awaiting implementation validation and authorized GPU environment"
+      "stage": "full",
+      "batch_size": 2,
+      "status": "queued",
+      "slurm_job_id": "14201791",
+      "slurm_state": "PENDING",
+      "slurm_exit_code": "0:0",
+      "project_sha": "b9d2b76099f123f6a1623f8d78d53fc312f8062b",
+      "reason": "Submitted full workload; scheduler completion alone does not establish validated coverage."
     },
     {
       "method": "pld",
       "split": "test",
-      "status": "unattempted",
-      "reason": "Awaiting implementation validation and authorized GPU environment"
+      "stage": "full",
+      "batch_size": 2,
+      "status": "completed_independently_verified",
+      "reason": "600 questions and 723 turns recounted; source, validation gates, and terminal accounting checked.",
+      "evidence": "../campaigns/insomnia-20261130/verified-full-r13-b2.json",
+      "hardware_config_id": "892fd57d7a4c0cd2"
     },
     {
       "method": "sam",
       "split": "test",
-      "status": "unattempted",
-      "reason": "Awaiting implementation validation and authorized GPU environment"
+      "stage": "full",
+      "batch_size": 2,
+      "status": "completed_independently_verified",
+      "reason": "600 questions and 723 turns recounted; source, validation gates, and terminal accounting checked.",
+      "evidence": "../campaigns/insomnia-20261130/verified-full-r13-b2.json",
+      "hardware_config_id": "892fd57d7a4c0cd2"
     }
   ]
 }
