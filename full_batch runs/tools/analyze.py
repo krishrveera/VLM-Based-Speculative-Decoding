@@ -25,6 +25,23 @@ def _sum_available(values):
     return sum(values) if values and all(value is not None for value in values) else None
 
 
+def performance_identity(identity):
+    """Match measured execution while retaining each run's own validation gate.
+
+    numerical_evidence.py runs before model loading/measurement. Its revision
+    remains in the saved identity and is revalidated independently for every
+    cell; changing that verifier alone must not require a second greedy timing.
+    Every decoding/preprocessing module, backend flag and hardware field stays
+    in this comparison. Unknown identity fields also remain significant.
+    """
+    comparable = {key: value for key, value in identity.items()
+                  if key not in {"method", "drafter_checkpoint"}}
+    if isinstance(comparable.get("source"), dict):
+        comparable["source"] = {key: value for key, value in comparable["source"].items()
+                                if key != "numerical_evidence.py"}
+    return comparable
+
+
 VALIDATION_FIELDS = ("validation_status", "validation_scope", "bitwise_equivalent", "numerical_evidence_passed",
                      "token_difference_count", "same_path_method_vs_greedy_difference_count",
                      "unexplained_method_vs_greedy_difference_count", "certificate_sha256")
@@ -145,18 +162,31 @@ def _collect(root, errors=None):
             errors[str(directory)] = str(error)
             continue
         identity = plan["identity"]
-        comparable = {k: v for k, v in identity.items() if k not in {"method", "drafter_checkpoint"}}
+        comparable = performance_identity(identity)
         # Both dataset fingerprint and exact cohort plan must match.
-        compare_key = digest({"identity": comparable, "cohorts": plan["cohorts"],
-                              "hardware_config_id": directory.parents[1].name})
+        compare_key = digest({"identity": comparable, "cohorts": plan["cohorts"]})
+        execution_id = digest({key: value for key, value in comparable.items()
+                               if key not in {"batch_size", "stage", "dataset_sha256"}})[:16]
         output.append({"method": identity["method"], "batch_size": identity["batch_size"],
                        "hardware_config_id": directory.parents[1].name,
+                       "performance_configuration_id": execution_id,
+                       "validation_source_sha256": identity.get("source", {}).get("numerical_evidence.py"),
                        "source": str(directory.relative_to(root)), "comparison_key": compare_key,
                        **{field: smoke.get(field) for field in VALIDATION_FIELDS},
                        **summary, "_turns": turns})
-    greedy = {r["comparison_key"]: r for r in output if r["method"] == "greedy"}
+    greedy = {}
     for row in output:
-        baseline = greedy.get(row["comparison_key"])
+        if row["method"] == "greedy":
+            greedy.setdefault(row["comparison_key"], []).append(row)
+    for row in output:
+        candidates = greedy.get(row["comparison_key"], [])
+        exact = [candidate for candidate in candidates
+                 if candidate["hardware_config_id"] == row["hardware_config_id"]]
+        eligible = exact or candidates
+        baseline = eligible[0] if len(eligible) == 1 else None
+        row["greedy_baseline_status"] = "matched" if baseline else "ambiguous" if eligible else "missing"
+        row["greedy_baseline_source"] = baseline["source"] if baseline else None
+        row["greedy_baseline_hardware_config_id"] = baseline["hardware_config_id"] if baseline else None
         row["speedup_vs_same_batch_greedy"] = None
         row["output_length_ratio"] = None
         row["exact_token_match_turn_fraction"] = None

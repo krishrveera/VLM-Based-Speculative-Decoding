@@ -49,6 +49,52 @@ def test_comparison_requires_same_hardware_and_uses_workload_time(tmp_path):
     assert other["speedup_vs_same_batch_greedy"] is None
 
 
+def _execution_metadata(directory, verifier, engine="e" * 64, cpu_threads=4):
+    plan = json.loads((directory / "plan.json").read_text())
+    plan["identity"].update(hardware="NVIDIA RTX A6000",
+                            environment={"cpu_threads": cpu_threads},
+                            source={"engine.py": engine, "run_cell.py": "r" * 64,
+                                    "numerical_evidence.py": verifier})
+    atomic_json(directory / "plan.json", plan)
+    record = json.loads((directory / "cohort_0000.json").read_text())
+    record["identity_hash"] = digest(plan["identity"])
+    atomic_json(directory / "cohort_0000.json", record)
+
+
+def test_validation_only_revision_reuses_identical_measured_greedy(tmp_path):
+    old = write_run(tmp_path, "greedy", 4, hardware="validator-old")
+    new = write_run(tmp_path, "pld", 2, hardware="validator-new")
+    _execution_metadata(old, "a" * 64)
+    _execution_metadata(new, "b" * 64)
+    rows = collect(tmp_path)
+    baseline, method = (next(row for row in rows if row["method"] == name) for name in ("greedy", "pld"))
+    assert method["speedup_vs_same_batch_greedy"] == 2
+    assert method["greedy_baseline_source"] == baseline["source"]
+    assert method["greedy_baseline_hardware_config_id"] == "validator-old"
+    assert method["performance_configuration_id"] == baseline["performance_configuration_id"]
+    assert method["validation_source_sha256"] != baseline["validation_source_sha256"]
+
+
+@pytest.mark.parametrize("change", ["engine", "cpu_threads"])
+def test_validation_revision_never_hides_changed_execution(tmp_path, change):
+    old = write_run(tmp_path, "greedy", 4, hardware="old")
+    new = write_run(tmp_path, "pld", 2, hardware="new")
+    _execution_metadata(old, "a" * 64)
+    _execution_metadata(new, "b" * 64, **({"engine": "f" * 64} if change == "engine" else {"cpu_threads": 8}))
+    method = next(row for row in collect(tmp_path) if row["method"] == "pld")
+    assert method["speedup_vs_same_batch_greedy"] is None
+    assert method["greedy_baseline_status"] == "missing"
+
+
+def test_repeated_compatible_greedy_controls_are_not_cherry_picked(tmp_path):
+    for name, elapsed in [("old", 4), ("another", 1)]:
+        _execution_metadata(write_run(tmp_path, "greedy", elapsed, hardware=name), name)
+    _execution_metadata(write_run(tmp_path, "pld", 2, hardware="new"), "new")
+    method = next(row for row in collect(tmp_path) if row["method"] == "pld")
+    assert method["greedy_baseline_status"] == "ambiguous"
+    assert method["speedup_vs_same_batch_greedy"] is None
+
+
 def test_raw_proposed_accepted_committed_rounds_and_unknown_metrics(tmp_path):
     directory = write_run(tmp_path, "pld", 2)
     row = collect(tmp_path)[0]
