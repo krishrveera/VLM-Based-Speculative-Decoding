@@ -762,5 +762,40 @@
       61.526666666666664
     ],
     "limitations": "Planning scenario only, not a prediction or bound: remaining methods, higher batch occupancy, capacity limits, retries, anchors and different GPU types can change cost."
+  },
+  "local_analysis": {
+    "directory": "results/analysis",
+    "performance_configuration_id": "febc7101e0f1e045",
+    "main_family_rows": 77,
+    "main_family_status_counts": {
+      "blocked": 1,
+      "unattempted": 73,
+      "completed": 3
+    },
+    "all_observed_family_rows": 462,
+    "completed_canonical_cells": 3,
+    "plots": [
+      {
+        "path": "results/analysis/plots/febc7101e0f1e045-accepted_draft_tokens_per_round.png",
+        "sha256": "2f43fd474d6194640d001f10febf8ceff599b609cf190135a9a7f8d558bd3cfa",
+        "svg_path": "results/analysis/plots/febc7101e0f1e045-accepted_draft_tokens_per_round.svg"
+      },
+      {
+        "path": "results/analysis/plots/febc7101e0f1e045-peak_gpu_allocated_bytes.png",
+        "sha256": "6d06141911da4708b5ef8187d8bb041acc0602fa569c743fe90431f2f683a531",
+        "svg_path": "results/analysis/plots/febc7101e0f1e045-peak_gpu_allocated_bytes.svg"
+      },
+      {
+        "path": "results/analysis/plots/febc7101e0f1e045-speedup_vs_same_batch_greedy.png",
+        "sha256": "0400080caa251ebf3d94f723f73cd59e0a0a7a9822f492297d7d09eac4ea0b02",
+        "svg_path": "results/analysis/plots/febc7101e0f1e045-speedup_vs_same_batch_greedy.svg"
+      },
+      {
+        "path": "results/analysis/plots/febc7101e0f1e045-tokens_per_second.png",
+        "sha256": "e6075ef16fac41d0c58d9f2e35d9d197cf1e999c542d316a5651ea42745f4716",
+        "svg_path": "results/analysis/plots/febc7101e0f1e045-tokens_per_second.svg"
+      }
+    ],
+    "scope": "Locally synced artifact snapshot; other ongoing jobs may have newer remote progress."
   }
 }

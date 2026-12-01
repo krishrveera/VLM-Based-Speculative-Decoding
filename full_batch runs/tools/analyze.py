@@ -252,6 +252,8 @@ def _stage_evidence(directory):
             evidence.update(status="completed", reason="Raw terminal cohorts and counts verified",
                             completed_questions=summary["completed_questions"], completed_turns=summary["completed_turns"],
                             identity=plan["identity"])
+        elif status.get("status") == "running":
+            evidence.update(status="running", reason=message or "Stage is running; no completed result")
         elif status:
             evidence.update(status="blocked", reason=message or f"Stage status is {status.get('status')}; no completed result")
         else:
@@ -326,10 +328,15 @@ def build_coverage(root):
                     row.update(status="blocked", reason="Full artifacts exist but matching smoke/testmini prerequisites are absent or invalid")
                 elif full["status"] == "unattempted":
                     failures = [(name, gate) for name, gate in (("smoke", smoke), ("testmini", mini))
-                                if gate["status"] not in {"completed", "unattempted"}]
+                                if gate["status"] not in {"completed", "unattempted", "running"}]
                     if failures:
                         name, gate = failures[0]
                         row.update(status="blocked", reason=f"{name} prerequisite {gate['status']}: {gate['reason']}")
+                    elif any(gate["status"] == "running" for gate in (smoke, mini)):
+                        running = [name for name, gate in (("smoke", smoke), ("testmini", mini))
+                                   if gate["status"] == "running"]
+                        row.update(status="running", reason="Validation in progress: " + ", ".join(running)
+                                   + "; full test has not run")
                     else:
                         missing = [name for name, gate in (("smoke", smoke), ("testmini", mini)) if gate["status"] != "completed"]
                         row["reason"] = ("Full test not run; pending prerequisites: " + ", ".join(missing)
@@ -468,7 +475,11 @@ def build_performance_coverage(root, raw_coverage=None):
                 if not family["identity_verified"]:
                     observed = [f"{row['hardware_config_id']}: {row['status']}: {row['reason']}"
                                 for row in candidates if row["status"] != "unattempted"]
-                    result.update(status="blocked", reason="; ".join([family["identity_error"], *observed]))
+                    in_progress = (any(row["status"] == "running" for row in candidates)
+                                   and all(row["status"] in {"running", "unattempted"} for row in candidates)
+                                   and not family["identity_error"].startswith("Conflicting"))
+                    result.update(status="running" if in_progress else "blocked",
+                                  reason="; ".join([family["identity_error"], *observed]))
                 elif len(completed) > 1:
                     result.update(status="ambiguous", reason=(f"{len(completed)} independently validated full runs exist; "
                                   "no canonical measurement selected or averaged"))

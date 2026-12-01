@@ -330,6 +330,36 @@ def test_failed_timings_never_enter_performance(tmp_path):
     assert failure["stage_gate_evidence_by_raw_config"]["same"]["smoke"]["validation"]["token_differences"] == [{"question_id": "a"}]
 
 
+def test_running_full_stage_is_in_progress_with_null_performance(tmp_path):
+    write_run(tmp_path, "greedy", 0.001, status="running")
+    raw = build_coverage(tmp_path)
+    full = _canonical_cell(raw, "greedy")
+    assert full["status"] == "running" and "running" in full["reason"]
+    assert full["tokens_per_second"] is None and full["elapsed_s"] is None
+    assert full["stage_gate_evidence"]["full"]["raw_status"] == "running"
+    assert _canonical_cell(build_performance_coverage(tmp_path, raw), "greedy")["status"] == "running"
+    assert collect(tmp_path) == []
+
+
+@pytest.mark.parametrize("stage", ["smoke", "testmini"])
+def test_running_validation_stage_is_in_progress_and_not_a_failed_gate(tmp_path, stage):
+    write_run(tmp_path, "greedy", 0.001, stage=stage, status="running")
+    row = _canonical_cell(build_coverage(tmp_path), "greedy")
+    assert row["status"] == "running" and stage in row["reason"]
+    assert row["stage_gate_evidence"][stage]["status"] == "running"
+    assert row["tokens_per_second"] is None
+    provisional = _canonical_cell(build_performance_coverage(tmp_path), "greedy")
+    assert provisional["status"] == "running" and not provisional["family_identity_verified"]
+    assert provisional["tokens_per_second"] is None
+    # A separate genuine validation failure still blocks the requested full cell.
+    failed_stage = "testmini" if stage == "smoke" else "smoke"
+    failure = write_run(tmp_path, "greedy", 0.001, stage=failed_stage, status="failed")
+    if failed_stage == "smoke":
+        atomic_json(failure / "validation.json", {"passed": False})
+    blocked = _canonical_cell(build_coverage(tmp_path), "greedy")
+    assert blocked["status"] == "blocked" and failed_stage in blocked["reason"]
+
+
 def test_full_completion_with_missing_expected_count_is_rejected(tmp_path):
     write_run(tmp_path, "greedy", 2, config={"splits": {"test": 600, "testmini": 60}})
     with pytest.raises(ValueError, match="question count"):
