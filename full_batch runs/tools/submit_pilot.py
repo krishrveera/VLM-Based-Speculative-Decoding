@@ -17,9 +17,84 @@ RETRYABLE = {"FAILED", "CANCELLED", "TIMEOUT", "PREEMPTED", "NODE_FAIL",
              "OUT_OF_MEMORY", "BOOT_FAIL", "DEADLINE"}
 
 
-def _pilot_key(project_sha, methods, batch_size):
-    # Resource changes and method reordering do not authorize duplicate work.
-    return {"project_sha": project_sha, "methods": sorted(methods), "batch_size": batch_size}
+def _pilot_key(project_sha, methods, batch_size, resources=None):
+    # Different hardware/resource configurations are independent experiments;
+    # method reordering and scheduler policy changes cannot duplicate one.
+    key = {"project_sha": project_sha, "methods": sorted(methods), "batch_size": batch_size}
+    if resources is not None:
+        key["resources"] = resources
+    return key
+
+
+def _resources(gres, cpus, memory):
+    if not isinstance(gres, str) or not re.fullmatch(r"gpu:[A-Za-z0-9_-]+:1", gres):
+        raise ValueError("Resource identity requires exactly one explicitly typed GPU")
+    if not str(cpus).isdigit() or int(cpus) < 1:
+        raise ValueError("Resource identity requires a positive CPU count")
+    match = re.fullmatch(r"(\d+)([KMGT]?)", str(memory).strip().upper())
+    if not match:
+        raise ValueError("Resource identity requires explicit --mem in integer K/M/G/T units")
+    amount, unit = match.groups()
+    # Slurm's default unit is MiB and smaller requests are rounded up to MiB.
+    # Zero retains its distinct meaning of all node memory.
+    memory_bytes = int(amount) * {"K": 1024, "": 1024**2, "M": 1024**2, "G": 1024**3, "T": 1024**4}[unit]
+    return {"gres": gres.lower(), "cpus": int(cpus), "memory_mib": (memory_bytes + 1024**2 - 1) // 1024**2}
+
+
+def _command_resources(command):
+    """Recover legacy resource requests from exact argv, never shell text."""
+    if (not isinstance(command, list) or not command or not all(isinstance(arg, str) for arg in command)
+            or Path(command[0]).name != "sbatch"):
+        raise ValueError("Legacy resources require a saved sbatch argument vector")
+    script = next((index for index, arg in enumerate(command[1:], 1) if arg.endswith(".sbatch")), None)
+    if script is None:
+        raise ValueError("Legacy sbatch script boundary is unresolved")
+    flags = command[1:script]
+    values = {"gres": [], "cpus-per-task": [], "mem": []}
+    for index, arg in enumerate(flags):
+        for flag in values:
+            if arg.startswith("--" + flag + "="):
+                values[flag].append(arg.partition("=")[2])
+            elif arg == "--" + flag:
+                values[flag].append(flags[index + 1] if index + 1 < len(flags) else "")
+        if arg == "-c":
+            values["cpus-per-task"].append(flags[index + 1] if index + 1 < len(flags) else "")
+        elif re.fullmatch(r"-c\d+", arg):
+            values["cpus-per-task"].append(arg[2:])
+    if any(len(found) != 1 for found in values.values()):
+        raise ValueError("Legacy resources require one unambiguous --gres, --cpus-per-task/-c, and --mem")
+    return _resources(values["gres"][0], values["cpus-per-task"][0], values["mem"][0])
+
+
+def _normalize_resources(ledger, current, ledger_path):
+    """Migrate old keys without guessing whether an unknown resource set matches."""
+    changed, blocked = False, []
+    current_base = {key: current[key] for key in ("project_sha", "methods", "batch_size")}
+    for attempt in ledger["attempts"]:
+        old = attempt.get("pilot", {})
+        if not all(key in old for key in ("project_sha", "methods", "batch_size")):
+            raise ValueError("Prior pilot identity is incomplete; reconcile the ledger")
+        base = _pilot_key(old["project_sha"], old["methods"], old["batch_size"])
+        try:
+            resources = _command_resources(attempt.get("command"))
+            if "resources" in old and old["resources"] != resources:
+                raise ValueError("Saved pilot resource key disagrees with its sbatch command")
+            if "resources" not in old:
+                attempt["pilot_key_before_resources"] = dict(old)
+                attempt["pilot"] = {**base, "resources": resources}
+                changed = True
+            if attempt.pop("resource_identity_error", None) is not None:
+                changed = True
+        except ValueError as error:
+            if attempt.get("resource_identity_error") != str(error):
+                attempt["resource_identity_error"] = str(error)
+                changed = True
+            if base == current_base:
+                blocked.append(str(attempt.get("job_id") or attempt.get("imported_from") or "unknown job"))
+    if changed:
+        atomic_json(ledger_path, ledger)
+    if blocked:
+        raise ValueError("Unresolved legacy pilot resources; reconcile before retry: " + ", ".join(blocked))
 
 
 def _import_manual(ledger, manifests, ledger_path):
@@ -113,7 +188,8 @@ def submit(args):
             or target.get("repo_id") != mapping["target"]
             or not re.fullmatch(r"[0-9a-f]{40}", target.get("revision", ""))):
         raise ValueError("Pilot requires the mapped target checkpoint ready at a pinned revision")
-    pilot = _pilot_key(source_info["project_sha"], methods, args.batch_size)
+    pilot = _pilot_key(source_info["project_sha"], methods, args.batch_size,
+                       _resources(args.gres, args.cpus, args.memory))
     ledger_path = manifests / "pilot_submission_ledger.json"
     with gpu_lock(manifests / ".submit.lock"):
         ledger = json.loads(ledger_path.read_text()) if ledger_path.exists() else {"schema_version": 1, "attempts": []}
@@ -121,6 +197,7 @@ def submit(args):
             raise ValueError("Unknown pilot submission ledger schema; reconcile before submission")
         if _import_manual(ledger, manifests, ledger_path):
             atomic_json(ledger_path, ledger)
+        _normalize_resources(ledger, pilot, ledger_path)
         previous = [a for a in ledger["attempts"] if a.get("pilot") == pilot]
         for old in previous:
             _reconcile(old, ledger, ledger_path)

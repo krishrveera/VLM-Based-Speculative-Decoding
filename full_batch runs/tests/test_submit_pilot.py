@@ -62,6 +62,7 @@ def test_exact_command_intent_and_default_priority_methods(staged, monkeypatch):
     result = submit(staged)
     assert result["job_id"] == "12345" and result["cluster"] == "insomnia"
     assert result["target"]["revision"] == "b" * 40
+    assert result["pilot"]["resources"] == {"gres": "gpu:a6000:1", "cpus": 4, "memory_mib": 48 * 1024}
     assert calls[0][-5:] == ["2", "--methods", "greedy", "vispec", "eagle"]
     assert "--gres=gpu:a6000:1" in calls[0]
     assert str(staged.source / "full_batch runs/slurm/pilot.sbatch") in calls[0]
@@ -72,11 +73,12 @@ def test_exact_command_intent_and_default_priority_methods(staged, monkeypatch):
 
 
 @pytest.mark.parametrize("state", ["RUNNING", "COMPLETED", ""])
-def test_active_complete_or_unaccounted_pilot_cannot_duplicate_after_resource_changes(staged, monkeypatch, state):
+def test_same_resources_cannot_duplicate_after_method_or_scheduler_changes(staged, monkeypatch, state):
     calls = fake_slurm(monkeypatch, staged, state)
     submit(staged)
     staged.methods.reverse()
-    staged.cpus, staged.memory, staged.gres = 8, "64G", "gpu:h100:1"
+    staged.qos, staged.wall_time = "other-qos", "04:00:00"
+    staged.memory = "49152M"  # Equivalent spelling must not bypass duplicate checks.
     with pytest.raises(ValueError, match="active, completed, or unreconciled"):
         submit(staged)
     assert sum(command[0] == "sbatch" for command in calls) == 1
@@ -121,7 +123,8 @@ def test_bad_source_target_or_request_never_reaches_scheduler(staged, monkeypatc
 
 
 def test_manual_submission_import_never_assumes_its_terminal_state(staged, monkeypatch):
-    manual = {"kind": "pilot", "attempt": 1, "project_sha": "a" * 40, "command": ["sbatch", "old.sbatch"],
+    manual = {"kind": "pilot", "attempt": 1, "project_sha": "a" * 40,
+              "command": ["sbatch", "--gres", "gpu:a6000:1", "-c4", "--mem", "48G", "old.sbatch"],
               "status": "submitted", "batch_size": 2, "methods": ["greedy", "vispec", "eagle"],
               "job_id": "12345", "stdout": "12345\n", "stderr": "", "returncode": 0}
     path = staged.campaign / "manifests/pilot_submission_r3.json"
@@ -134,5 +137,61 @@ def test_manual_submission_import_never_assumes_its_terminal_state(staged, monke
     assert len(attempts) == 1 and attempts[0]["manual_record"] == manual
     assert attempts[0]["imported_from"] == path.name
     assert attempts[0]["accounting"]["state"] == "RUNNING"
+    assert attempts[0]["pilot"]["resources"] == {"gres": "gpu:a6000:1", "cpus": 4, "memory_mib": 49152}
     assert all(command[0] == "sacct" for command in calls)
     assert json.loads(path.read_text()) == manual
+
+
+@pytest.mark.parametrize("resource,value", [("gres", "gpu:h100:1"), ("cpus", 8), ("memory", "64G")])
+def test_distinct_hardware_resource_request_is_independent_of_active_job(staged, monkeypatch, resource, value):
+    fake_slurm(monkeypatch, staged, "RUNNING")
+    first = submit(staged)
+    setattr(staged, resource, value)
+    calls = fake_slurm(monkeypatch, staged, "RUNNING", submission="12346;insomnia\n")
+    second = submit(staged)
+    assert second["attempt"] == 1 and second["job_id"] == "12346"
+    assert first["pilot"]["resources"] != second["pilot"]["resources"]
+    assert len(calls) == 1 and calls[0][0] == "sbatch"
+    assert len(ledger(staged)["attempts"]) == 2
+
+
+def test_legacy_ledger_a6000_is_recovered_before_independent_h100_submission(staged, monkeypatch):
+    fake_slurm(monkeypatch, staged, "RUNNING")
+    submit(staged)
+    path = staged.campaign / "manifests/pilot_submission_ledger.json"
+    previous = ledger(staged)
+    del previous["attempts"][0]["pilot"]["resources"]
+    old_key = dict(previous["attempts"][0]["pilot"])
+    atomic_json(path, previous)
+    staged.gres = "gpu:h100:1"
+    calls = fake_slurm(monkeypatch, staged, "RUNNING", submission="12346\n")
+    submit(staged)
+    historical = ledger(staged)["attempts"][0]
+    assert historical["pilot_key_before_resources"] == old_key
+    assert historical["pilot"]["resources"]["gres"] == "gpu:a6000:1"
+    assert historical["submission_status"] == "submitted" and historical["job_id"] == "12345"
+    assert len(calls) == 1 and calls[0][0] == "sbatch"
+
+
+@pytest.mark.parametrize("fault", ["missing", "conflicting", "key_mismatch"])
+def test_unresolved_legacy_resources_never_authorize_new_hardware_job(staged, monkeypatch, fault):
+    fake_slurm(monkeypatch, staged, "RUNNING")
+    submit(staged)
+    path = staged.campaign / "manifests/pilot_submission_ledger.json"
+    previous = ledger(staged)
+    old = previous["attempts"][0]
+    if fault == "missing":
+        del old["pilot"]["resources"]
+        old["command"] = [arg for arg in old["command"] if not arg.startswith("--gres=")]
+    elif fault == "conflicting":
+        del old["pilot"]["resources"]
+        old["command"].insert(1, "--gres=gpu:h100:1")
+    else:
+        old["pilot"]["resources"]["gres"] = "gpu:h100:1"
+    atomic_json(path, previous)
+    staged.gres = "gpu:h100:1"
+    calls = fake_slurm(monkeypatch, staged, "RUNNING", submission="12346\n")
+    with pytest.raises(ValueError, match="Unresolved legacy pilot resources"):
+        submit(staged)
+    assert not calls and len(ledger(staged)["attempts"]) == 1
+    assert ledger(staged)["attempts"][0]["resource_identity_error"]
