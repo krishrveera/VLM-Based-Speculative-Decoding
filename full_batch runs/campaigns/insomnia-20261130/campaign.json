@@ -44,8 +44,29 @@
       "allocated_tests_passed": 154,
       "inference_started": false,
       "reason": "Torch CUDA UUID omits GPU- prefix; fixed by matching the canonical nvidia-smi device inventory"
+    },
+    {
+      "job_id": "14195337",
+      "source_sha": "f132bdf174ddeab0cee3bea88c4f1602e130cda5",
+      "node": "ins094",
+      "state": "smoke_validation_failed",
+      "slurm_state": "FAILED",
+      "slurm_exit_code": "1:0",
+      "elapsed": "00:06:58",
+      "allocated_tests_passed": 168,
+      "inference_started": true,
+      "greedy_shared_decode_evidence": {
+        "request_ids": ["mmspec_459", "mmspec_565"],
+        "input_shape": [2, 1],
+        "attention_shape": [2, 1282],
+        "position_shape": [3, 2, 1],
+        "distinct_images": true,
+        "independent_early_retirement": true,
+        "artifact": "results/batch_2/118a9cbb2b2a9a3e/smoke/greedy/cohort_0000.json"
+      },
+      "reason": "Greedy batch/serial tokens diverged on all 9 smoke turns; HF numerical-reference diagnosis pending. ViSpec and EAGLE-1 failed before inference because checkpoint symlink resolution lost the safetensors suffix; loader fix committed as 406a50a. No performance cell was promoted."
     }
   ],
-  "state": "setup_complete_pilot_retry_preparation",
+  "state": "real_batch2_forward_observed_correctness_diagnosis_in_progress",
   "historical_results": "Preserved in mmspec_repro; not mixed with this hardware/engine."
 }

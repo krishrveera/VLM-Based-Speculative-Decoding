@@ -15,6 +15,7 @@ def monitor(campaign):
         paths = {manifests / "slurm_ledger.json", manifests / "pilot_submission_ledger.json"}
         paths.update(manifests.glob("setup_submission*.json"))
         paths.update(manifests.glob("pilot_submission_r*.json"))
+        paths.update(manifests.glob("diagnostic_submission*.json"))
         ledgers = [(path, json.loads(path.read_text())) for path in sorted(paths) if path.exists()]
         attempts = [attempt for _, ledger in ledgers for attempt in ledger.get("attempts", [ledger])]
         ids = sorted({a["job_id"] for a in attempts if a.get("job_id")})
