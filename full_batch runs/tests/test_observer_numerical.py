@@ -130,12 +130,13 @@ def greedy_from(raw, method):
     return raw
 
 
-def observed_bundle(root, method="lookahead", batch=2):
+def observed_bundle(root, method="lookahead", batch=2, producer_hash=None):
     identity, _, _ = fixture_bundle(root, method, batch)
     identity["source"][f"{method}_adapter.py"] = source_hash(f"{method}_adapter.py")
     identity["source"][f"{method}_audit.py"] = source_hash(f"{method}_audit.py")
     template = json.loads((root / "fp32/report.json").read_text())
-    template["source_sha256"] = identity["source"]
+    template["source_sha256"] = {**identity["source"],
+        f"{method}_audit.py": producer_hash or identity["source"][f"{method}_audit.py"]}
     stops = [63, 99] if method == "recycling" else [13, 14, 20, 99]
     template["stop_ids"] = stops
     singles = [[key] for key in IDS]
@@ -184,6 +185,7 @@ def observed_bundle(root, method="lookahead", batch=2):
                     raw = greedy_from(raw, method)
                 else:
                     scope = f"{method}:{label}:cohort_{index:04d}"
+                    audit["audit_source_sha256" if method == "recycling" else "source_sha256"] = template["source_sha256"][f"{method}_audit.py"]
                     audit.update(status="completed", method=method, run_label=label, cohort_index=index,
                                  request_ids=group, scope=scope, identity_hash=ne._digest(planned), max_new_tokens=1024,
                                  stop_ids=stops, expected_turns_by_question={key: TURNS[key] for key in group})
@@ -242,6 +244,34 @@ def test_whole_audited_certificate_replays_both_precisions_and_original_outputs(
     assert result["observer_evidence"]["production_outputs_history_and_decisions_matched"]
     if method == "recycling":
         assert result["inherited_event_evidence"]["fp32"]["batch_vs_greedy_batch"]
+
+
+@pytest.mark.parametrize("method", ["lookahead", "recycling"])
+@pytest.mark.parametrize("checkout_eol", [b"\n", b"\r\n"], ids=["lf-checkout", "crlf-checkout"])
+def test_whole_observer_certificate_accepts_only_checkout_eol_variants(tmp_path, monkeypatch, method, checkout_eol):
+    producer = Path(ne.__file__).with_name(f"{method}_audit.py").resolve()
+    original_read = Path.read_bytes
+    lf = original_read(producer).replace(b"\r\n", b"\n")
+    checkout = lf.replace(b"\n", checkout_eol)
+    captured = lf.replace(b"\n", b"\r\n" if checkout_eol == b"\n" else b"\n")
+    assert checkout != captured
+    monkeypatch.setattr(Path, "read_bytes", lambda path: checkout if path.resolve() == producer else original_read(path))
+    helpers_before = ne._observer_verifier_source(method)
+    identity, original, certificate = observed_bundle(tmp_path, method,
+        producer_hash=hashlib.sha256(captured).hexdigest())
+    result = ne.verify_numerical_evidence(identity, original, certificate, tmp_path)
+    assert result["passed"], result
+    assert certificate["observer_verifier_sha256"] == helpers_before == ne._observer_verifier_source(method)
+
+
+@pytest.mark.parametrize("method", ["lookahead", "recycling"])
+def test_whole_observer_certificate_rejects_changed_producer_content_after_rebinding(tmp_path, method):
+    producer = Path(ne.__file__).with_name(f"{method}_audit.py")
+    changed = producer.read_bytes().replace(b"\r\n", b"\n") + b"# changed producer content\n"
+    # Every report/plan/cohort/sidecar hash is coherently bound to this digest.
+    # Rejection must come from reviewed source content, not a stale file hash.
+    with pytest.raises(ValueError, match="Observer producer differs from the reviewed source"):
+        observed_bundle(tmp_path, method, producer_hash=hashlib.sha256(changed).hexdigest())
 
 
 def mutate_audit(root, certificate, method, mutate, role="fp32_smoke", sync_journal=True):

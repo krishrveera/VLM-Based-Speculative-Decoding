@@ -124,6 +124,13 @@ def _observer_verifier_source(method):
     return {path.name: hashlib.sha256(path.read_text(encoding="utf-8").replace("\r\n", "\n").encode()).hexdigest()}
 
 
+def _source_eol_hashes(path):
+    """Bind exact reviewed bytes and their LF/CRLF checkout representations."""
+    raw = path.read_bytes()
+    lf = raw.replace(b"\r\n", b"\n")
+    return {hashlib.sha256(value).hexdigest() for value in (raw, lf, lf.replace(b"\n", b"\r\n"))}
+
+
 def _audit_cohort(reference, record, report, report_path, root, identity, planned, method, index, cohort, turns):
     _require(record.get("diagnostic_audit") == reference.get("diagnostic_audit") and reference.get("diagnostic_audit"),
              "Mandatory observer sidecar missing or mismatched in raw cohort/reference")
@@ -144,8 +151,7 @@ def _audit_cohort(reference, record, report, report_path, root, identity, planne
     _require(isinstance(producer_hash, str) and re.fullmatch(r"[a-f0-9]{64}", producer_hash)
              and audit.get(source_key) == producer_hash, "Observer producer source hash mismatch")
     producer = Path(__file__).with_name(audit_module)
-    reviewed_hash = hashlib.sha256(producer.read_text(encoding="utf-8").replace("\r\n", "\n").encode()).hexdigest()
-    _require(producer_hash in {reviewed_hash, hashlib.sha256(producer.read_bytes()).hexdigest()},
+    _require(producer_hash in _source_eol_hashes(producer),
              "Observer producer differs from the reviewed source")
     if method == "recycling":
         _require(audit.get("adapter_source_sha256") == identity["source"][adapter_module], "Observed adapter source mismatch")
