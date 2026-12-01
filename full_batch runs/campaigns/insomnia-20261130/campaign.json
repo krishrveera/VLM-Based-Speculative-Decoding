@@ -46,7 +46,7 @@
     }
   ],
   "completed_full_cells": 0,
-  "completed_gpu_pilot_cells": 0,
+  "completed_gpu_pilot_cells": 3,
   "local_artifact_directory": "D:/SpecVLM-experiments/specvlm-20261130T072137Z",
   "pilot_attempts": [
     {
@@ -263,9 +263,9 @@
     "elapsed": "00:02:21",
     "gpu_requested": false
   },
-  "state": "initial_three_smoke_validated_testmini_running",
+  "state": "initial_three_batch2_pilots_complete_full_cells_submitted",
   "historical_results": "Preserved in mmspec_repro; not mixed with this hardware/engine.",
-  "updated_at_utc": "2026-12-01T01:30:38.983125+00:00",
+  "updated_at_utc": "2026-12-01T01:39:30.324307+00:00",
   "submitted_h100_diagnostics": [
     {
       "job_id": "14200343",
@@ -359,5 +359,62 @@
         "bytes": 1845
       }
     }
-  ]
+  ],
+  "completed_initial_pilots": {
+    "job_id": "14200365",
+    "terminal_accounting": "14200365|COMPLETED|0:0|00:13:37|billing=4,cpu=4,gres/gpu:a6000=1,gres/gpu=1,mem=16G,node=1|2026-11-30T20:37:45|ins090",
+    "hardware_config_id": "5a8ff73d85003be6",
+    "artifact": "verified-pilot-r10-b2.json",
+    "sha256": "12a3b4aa44df0c85171835a3a72597154dd30c44f76d95d940584597edbc217d",
+    "methods": {
+      "greedy": {
+        "questions": 60,
+        "turns": 69,
+        "tokens_per_second": 42.914150119207996,
+        "speedup_over_greedy": 1.0,
+        "output_length_ratio_vs_greedy": 1.0
+      },
+      "vispec": {
+        "questions": 60,
+        "turns": 69,
+        "tokens_per_second": 65.99059624767057,
+        "speedup_over_greedy": 1.5377351308218907,
+        "output_length_ratio_vs_greedy": 0.9978123480797277
+      },
+      "eagle": {
+        "questions": 60,
+        "turns": 69,
+        "tokens_per_second": 68.11945613848475,
+        "speedup_over_greedy": 1.5873425420114537,
+        "output_length_ratio_vs_greedy": 0.9753686598606385
+      }
+    }
+  },
+  "submitted_initial_full_cells": [
+    {
+      "method": "greedy",
+      "batch_size": 2,
+      "job_id": "14200564",
+      "status": "submitted",
+      "completion_claimed": false,
+      "source_sha": "976c95d99bba292d0684c7725b4d6d4ea64b3f2e"
+    },
+    {
+      "method": "vispec",
+      "batch_size": 2,
+      "job_id": "14200565",
+      "status": "submitted",
+      "completion_claimed": false,
+      "source_sha": "976c95d99bba292d0684c7725b4d6d4ea64b3f2e"
+    },
+    {
+      "method": "eagle",
+      "batch_size": 2,
+      "job_id": "14200616",
+      "status": "submitted",
+      "completion_claimed": false,
+      "source_sha": "976c95d99bba292d0684c7725b4d6d4ea64b3f2e"
+    }
+  ],
+  "main_hardware_decision": "Proceed on A6000 because live H100 queue estimate moved to roughly seven hours. H100 diagnostic jobs remain queued and hardware results stay separate."
 }

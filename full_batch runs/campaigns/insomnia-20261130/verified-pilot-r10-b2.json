@@ -1,0 +1,523 @@
+{
+  "kind": "testmini_pilot",
+  "batch_size": 2,
+  "expected_questions": 60,
+  "expected_turns": 69,
+  "hardware_config_id": "5a8ff73d85003be6",
+  "project_sha": "976c95d99bba292d0684c7725b4d6d4ea64b3f2e",
+  "source_archive_sha256": "ba54234687a27ce9d56f5e8526a7e75a97744106818b7783e0ef1991f6f40819",
+  "upstream_sha": "290486861eabd746075ca776adb66175636c1fc0",
+  "target_revision": "cc594898137f460bfe9f0759e9844b3ce807cfb5",
+  "slurm_job_id": "14200365",
+  "terminal_accounting": "14200365|COMPLETED|0:0|00:13:37|billing=4,cpu=4,gres/gpu:a6000=1,gres/gpu=1,mem=16G,node=1|2026-11-30T20:37:45|ins090",
+  "verified_at": 1796089133.1966288,
+  "full_test_results": false,
+  "methods": {
+    "greedy": {
+      "summary": {
+        "completed_questions": 60,
+        "completed_turns": 69,
+        "generated_tokens": 12342,
+        "elapsed_s": 287.59744666307233,
+        "tokens_per_second": 42.914150119207996,
+        "accepted_draft_tokens_per_round": null,
+        "active_requests_per_decode_forward": {
+          "2": 3904,
+          "1": 4465
+        },
+        "mean_active_requests_per_decode_forward": 1.4664834508304456,
+        "peak_gpu_allocated_bytes": 17440353792,
+        "peak_gpu_reserved_bytes": 18874368000
+      },
+      "identity": {
+        "config": {
+          "schema_version": 1,
+          "target_model": "Qwen/Qwen2.5-VL-7B-Instruct",
+          "upstream_repository": "https://github.com/killthefullmoon/MMSpec.git",
+          "upstream_commit": "290486861eabd746075ca776adb66175636c1fc0",
+          "dtype": "bfloat16",
+          "temperature": 0,
+          "repetition_penalty": 1.0,
+          "max_new_tokens": 1024,
+          "min_pixels": 200704,
+          "max_pixels": 1003520,
+          "batch_sizes": [
+            1,
+            2,
+            4,
+            8,
+            16,
+            32,
+            64
+          ],
+          "methods": [
+            "greedy",
+            "vispec",
+            "eagle",
+            "eagle2",
+            "eagle3",
+            "medusa",
+            "msd",
+            "lookahead",
+            "recycling",
+            "pld",
+            "sam"
+          ],
+          "policy": "fixed_cohort_no_replacement",
+          "splits": {
+            "testmini": 60,
+            "test": 600
+          },
+          "timing_boundary": "processor_and_vision_through_output_detokenization",
+          "hardware": null,
+          "resource_limit": null
+        },
+        "environment": {
+          "python": "3.11.5",
+          "torch": "2.7.0+cu126",
+          "transformers": "4.51.3",
+          "cuda": "12.6",
+          "hardware": {
+            "name": "NVIDIA RTX A6000",
+            "memory_bytes": 50897289216,
+            "compute_capability": [
+              8,
+              6
+            ],
+            "driver": "575.57.08"
+          },
+          "cpu_threads": {
+            "torch_intraop": 4,
+            "torch_interop": 1,
+            "slurm_cpus_per_task": "4"
+          }
+        },
+        "model_revision": "cc594898137f460bfe9f0759e9844b3ce807cfb5",
+        "engine": "hf_qwen_ragged_cache_v2",
+        "source": {
+          "run_cell.py": "bf0009d23fee63eff64ab74d1e701948cc4edbb79f776bb213d277957ae61782",
+          "engine.py": "4725192501cbc09050e604210b86e7518ff868cd2d5af86e04f30adfbea2034e",
+          "core.py": "2a156241ce6fc87079f36a9cef7f3f5586f78e7fa2253fb82deaf35bd0561450",
+          "artifacts.py": "86d1f72b1a009a62206f77ca0afba58a094ffaf6885c931e0830e94a2df0eaf7",
+          "tree_engine.py": "9d170aa561ab5f6308a671389c78bebaaa444f34a949a03117f655518e62c977",
+          "drafter_adapter.py": "d667c13dccd445bbabdb385ce82d1d040b2a5008d591ce9f4cc1e2ceb5111fa3",
+          "medusa_adapter.py": "ac8d4a8660eab4fce677bbe5bc0a42f5b090a3930a881ae61bf316a16cb539cb",
+          "sam_adapter.py": "7ba7a392ff215b0126b1e82a2246aa56c014a9ee3cb00dcfb30f847c5aa540b1",
+          "eagle3_adapter.py": "46800d5c37091a2bac8864f6dd7c7e11dfed598c489cfa001cff92cead0685ee",
+          "msd_adapter.py": "ca1565a0d81d920ce237615d5825ddb6a570f2721817ebf954961ede3cac35ad",
+          "lookahead_adapter.py": "8f2bb9168c2419307fa0a61f94e6696fc340cb0e94159c9b7ffa9092426dc158",
+          "recycling_adapter.py": "7e7d5eeb905d05d10c20d7a9a728f34a59db61d428f62d48d7a8c284fd659528",
+          "target_forward.py": "64bae3c694936295a4676018b57d9bdde76603c5dc7bfd3040a2b15d4f8d1054",
+          "runtime.py": "0ec6cbd74f6ba1fe06faed7dfb61e55d2586522b67f335fe371a56dbff9a2f70",
+          "numerical_evidence.py": "fddc0acef2651e43a49cc1bb4d10f9db6c0c5c56c26b9b5268f65fe68fd088f2"
+        },
+        "attention": "sdpa",
+        "prefill_logits_policy": "last_token_except_recycling",
+        "backend_flags": {
+          "float32_matmul_precision": "highest",
+          "deterministic_algorithms": false,
+          "cuda_matmul.allow_tf32": false,
+          "cuda_matmul.allow_bf16_reduced_precision_reduction": true,
+          "cuda_matmul.allow_fp16_reduced_precision_reduction": true,
+          "cuda_matmul.allow_fp16_accumulation": false,
+          "cudnn.allow_tf32": true,
+          "cudnn.deterministic": false,
+          "cudnn.benchmark": false,
+          "flash_sdp_enabled": true,
+          "mem_efficient_sdp_enabled": true,
+          "math_sdp_enabled": true,
+          "cudnn_sdp_enabled": true
+        },
+        "parameter_dtypes": [
+          "torch.bfloat16"
+        ],
+        "method": "greedy",
+        "batch_size": 2,
+        "stage": "testmini",
+        "dataset_sha256": "fc550b2991ecf415adc8d167770df0837cc4ebefa9a86e65096c88805fab086d",
+        "drafter_checkpoint": null
+      },
+      "artifact_sha256": {
+        "results/batch_2/5a8ff73d85003be6/testmini/greedy/cohort_0000.json": "8be982fba37a62d63d750661bf2b3f332af68d961c5dcdb0a1baa7346c7f29d3",
+        "results/batch_2/5a8ff73d85003be6/testmini/greedy/cohort_0001.json": "8ceb8d7354725d39eebd2d67f44046974bd895ebe71f45dddcf3a36ea3df5128",
+        "results/batch_2/5a8ff73d85003be6/testmini/greedy/cohort_0002.json": "5131ccb2165998679015e61d76bacefb4b4049d375e056aa4e4ca018ef35372b",
+        "results/batch_2/5a8ff73d85003be6/testmini/greedy/cohort_0003.json": "3177db92b3f12f0030b0f811d098abe5e1895259c68cfa0e50e43984c3b5881a",
+        "results/batch_2/5a8ff73d85003be6/testmini/greedy/cohort_0004.json": "66566ed354cb8026f2da9cff203c9f5e70edc0607b4113e5de3991b4d243ea45",
+        "results/batch_2/5a8ff73d85003be6/testmini/greedy/cohort_0005.json": "4c48e35559d08f72dc93a7710919bab7b150cae02bdd82db27ae786f4a548576",
+        "results/batch_2/5a8ff73d85003be6/testmini/greedy/cohort_0006.json": "c35fe9d70f335aad7d21793cc7cf12c370ccbbece97f322cedd875d1b35749d3",
+        "results/batch_2/5a8ff73d85003be6/testmini/greedy/cohort_0007.json": "4018e7c735414f25a3659e8d1f6bc8a82ef968e5eb9876c34cce470af705ddfb",
+        "results/batch_2/5a8ff73d85003be6/testmini/greedy/cohort_0008.json": "ba8201e9fa38d20934887336b057856d369785a1e6a06f2c744ef0487a5a2fc4",
+        "results/batch_2/5a8ff73d85003be6/testmini/greedy/cohort_0009.json": "3eb74fbd690f23465a6ce3592a70152e5a6a11aa3bef0f30aaa5c80ca17d654a",
+        "results/batch_2/5a8ff73d85003be6/testmini/greedy/cohort_0010.json": "5a0a312036ae63bfcbdf672021d86088d30dcef4ab3a50644ef1a159410fd938",
+        "results/batch_2/5a8ff73d85003be6/testmini/greedy/cohort_0011.json": "224a4f91b0e796c131647113f4024b2862919d6573dcf2f5e52736389908e971",
+        "results/batch_2/5a8ff73d85003be6/testmini/greedy/cohort_0012.json": "f9a9d77eebe0f8b44d8f8d458c3511f63bbda107bae49746aef81cab0cc9bf80",
+        "results/batch_2/5a8ff73d85003be6/testmini/greedy/cohort_0013.json": "ccff84d7b1f5138ce462034c34d51d3ded2edc17312c7c8d3bc9e7eaedb33f56",
+        "results/batch_2/5a8ff73d85003be6/testmini/greedy/cohort_0014.json": "1db1809e91e3de1d3b4449080196127407d021f4340e22ee63937df33aeb597d",
+        "results/batch_2/5a8ff73d85003be6/testmini/greedy/cohort_0015.json": "c231d2c1f5074043da5398c37131f2bf4e90a7d9c15f7043673842e8e6f45d38",
+        "results/batch_2/5a8ff73d85003be6/testmini/greedy/cohort_0016.json": "3a9dfbd1c54cfa0f4ec67a5501efb71c50c46d29c5db23efc89ed69e0fc474e2",
+        "results/batch_2/5a8ff73d85003be6/testmini/greedy/cohort_0017.json": "615d2b79a289d7f93b6845995b228fcef7df91b183076d6472811f44cff79fd7",
+        "results/batch_2/5a8ff73d85003be6/testmini/greedy/cohort_0018.json": "65462da2e043c1147e484850592502b22b76b387757cf49b9ca83cfd0879839e",
+        "results/batch_2/5a8ff73d85003be6/testmini/greedy/cohort_0019.json": "cb7541f1e5078f2ea45b1ee58fdff41acabd758b51fcdcfa0e2f6951e582a351",
+        "results/batch_2/5a8ff73d85003be6/testmini/greedy/cohort_0020.json": "fd83c121885e01db80ed0ace076bd389900f7d3a13f7efe2c769e9b12993411f",
+        "results/batch_2/5a8ff73d85003be6/testmini/greedy/cohort_0021.json": "7b190512a9f71d2c7f008edf739913d80ef74da7c5b164f97791bca99eb0af3b",
+        "results/batch_2/5a8ff73d85003be6/testmini/greedy/cohort_0022.json": "f6902388ff6f63463511f9cd9fe05be574636ef76665f6326a8b914906eca802",
+        "results/batch_2/5a8ff73d85003be6/testmini/greedy/cohort_0023.json": "238cebd448c083e445edacc32faeebe39d12995fd9822ac0da65e4aa8947c75e",
+        "results/batch_2/5a8ff73d85003be6/testmini/greedy/cohort_0024.json": "bd692ca5de3de3427ae9ce44d61570dad1f30001800af11a24a9d54848e27caf",
+        "results/batch_2/5a8ff73d85003be6/testmini/greedy/cohort_0025.json": "bf786804aba9eacc9b7ecb9566a91095fe87edf4ce0aaad8bade78d630955cc0",
+        "results/batch_2/5a8ff73d85003be6/testmini/greedy/cohort_0026.json": "c4a74ffb2efb55d1c48e3ada40614c8ef0e1a57183acc01819650d3fae3bd86f",
+        "results/batch_2/5a8ff73d85003be6/testmini/greedy/cohort_0027.json": "eee05ea72c7b2d0662bccd0ba6e5c2d441333456a165bab825d7c3f014915be2",
+        "results/batch_2/5a8ff73d85003be6/testmini/greedy/cohort_0028.json": "c1a9dc9a85ae939605622585db9e33ced7aeab45e55dca81a1b56aba43fa0f52",
+        "results/batch_2/5a8ff73d85003be6/testmini/greedy/cohort_0029.json": "ae601003f120475550507b8738292bdd4fbdf8618553a78c886be899ce819a5c",
+        "results/batch_2/5a8ff73d85003be6/testmini/greedy/environment.json": "efb6e04f9e11a3b34581d1dd509e667b233ec30a53e443a46acdd2c838d1dd32",
+        "results/batch_2/5a8ff73d85003be6/testmini/greedy/plan.json": "ff20a688118abbb7636d03013dcf089f514035218ad13d44329de483cf7faae9",
+        "results/batch_2/5a8ff73d85003be6/testmini/greedy/status.json": "a7f4a320e40af5213368c833c4ceda65acd82bc26c15d2809b0126b57c0506c7",
+        "results/batch_2/5a8ff73d85003be6/testmini/greedy/summary.json": "12615c0ddb7eb1946d10c0587071fa56a767db95cb413ae108676ff03a232b30"
+      },
+      "smoke_validation_status": "validated_numerical",
+      "bitwise_equivalent": false,
+      "numerical_evidence_passed": true,
+      "same_batch_speedup_over_greedy": 1.0,
+      "output_length_ratio_vs_greedy": 1.0
+    },
+    "vispec": {
+      "summary": {
+        "completed_questions": 60,
+        "completed_turns": 69,
+        "generated_tokens": 12315,
+        "elapsed_s": 186.61749855661765,
+        "tokens_per_second": 65.99059624767057,
+        "accepted_draft_tokens_per_round": 2.2030721166362928,
+        "active_requests_per_decode_forward": {
+          "2": 1153,
+          "1": 1535
+        },
+        "mean_active_requests_per_decode_forward": 1.4289434523809523,
+        "peak_gpu_allocated_bytes": 19200794112,
+        "peak_gpu_reserved_bytes": 20686307328
+      },
+      "identity": {
+        "config": {
+          "schema_version": 1,
+          "target_model": "Qwen/Qwen2.5-VL-7B-Instruct",
+          "upstream_repository": "https://github.com/killthefullmoon/MMSpec.git",
+          "upstream_commit": "290486861eabd746075ca776adb66175636c1fc0",
+          "dtype": "bfloat16",
+          "temperature": 0,
+          "repetition_penalty": 1.0,
+          "max_new_tokens": 1024,
+          "min_pixels": 200704,
+          "max_pixels": 1003520,
+          "batch_sizes": [
+            1,
+            2,
+            4,
+            8,
+            16,
+            32,
+            64
+          ],
+          "methods": [
+            "greedy",
+            "vispec",
+            "eagle",
+            "eagle2",
+            "eagle3",
+            "medusa",
+            "msd",
+            "lookahead",
+            "recycling",
+            "pld",
+            "sam"
+          ],
+          "policy": "fixed_cohort_no_replacement",
+          "splits": {
+            "testmini": 60,
+            "test": 600
+          },
+          "timing_boundary": "processor_and_vision_through_output_detokenization",
+          "hardware": null,
+          "resource_limit": null
+        },
+        "environment": {
+          "python": "3.11.5",
+          "torch": "2.7.0+cu126",
+          "transformers": "4.51.3",
+          "cuda": "12.6",
+          "hardware": {
+            "name": "NVIDIA RTX A6000",
+            "memory_bytes": 50897289216,
+            "compute_capability": [
+              8,
+              6
+            ],
+            "driver": "575.57.08"
+          },
+          "cpu_threads": {
+            "torch_intraop": 4,
+            "torch_interop": 1,
+            "slurm_cpus_per_task": "4"
+          }
+        },
+        "model_revision": "cc594898137f460bfe9f0759e9844b3ce807cfb5",
+        "engine": "hf_qwen_ragged_cache_v2",
+        "source": {
+          "run_cell.py": "bf0009d23fee63eff64ab74d1e701948cc4edbb79f776bb213d277957ae61782",
+          "engine.py": "4725192501cbc09050e604210b86e7518ff868cd2d5af86e04f30adfbea2034e",
+          "core.py": "2a156241ce6fc87079f36a9cef7f3f5586f78e7fa2253fb82deaf35bd0561450",
+          "artifacts.py": "86d1f72b1a009a62206f77ca0afba58a094ffaf6885c931e0830e94a2df0eaf7",
+          "tree_engine.py": "9d170aa561ab5f6308a671389c78bebaaa444f34a949a03117f655518e62c977",
+          "drafter_adapter.py": "d667c13dccd445bbabdb385ce82d1d040b2a5008d591ce9f4cc1e2ceb5111fa3",
+          "medusa_adapter.py": "ac8d4a8660eab4fce677bbe5bc0a42f5b090a3930a881ae61bf316a16cb539cb",
+          "sam_adapter.py": "7ba7a392ff215b0126b1e82a2246aa56c014a9ee3cb00dcfb30f847c5aa540b1",
+          "eagle3_adapter.py": "46800d5c37091a2bac8864f6dd7c7e11dfed598c489cfa001cff92cead0685ee",
+          "msd_adapter.py": "ca1565a0d81d920ce237615d5825ddb6a570f2721817ebf954961ede3cac35ad",
+          "lookahead_adapter.py": "8f2bb9168c2419307fa0a61f94e6696fc340cb0e94159c9b7ffa9092426dc158",
+          "recycling_adapter.py": "7e7d5eeb905d05d10c20d7a9a728f34a59db61d428f62d48d7a8c284fd659528",
+          "target_forward.py": "64bae3c694936295a4676018b57d9bdde76603c5dc7bfd3040a2b15d4f8d1054",
+          "runtime.py": "0ec6cbd74f6ba1fe06faed7dfb61e55d2586522b67f335fe371a56dbff9a2f70",
+          "numerical_evidence.py": "fddc0acef2651e43a49cc1bb4d10f9db6c0c5c56c26b9b5268f65fe68fd088f2"
+        },
+        "attention": "sdpa",
+        "prefill_logits_policy": "last_token_except_recycling",
+        "backend_flags": {
+          "float32_matmul_precision": "highest",
+          "deterministic_algorithms": false,
+          "cuda_matmul.allow_tf32": false,
+          "cuda_matmul.allow_bf16_reduced_precision_reduction": true,
+          "cuda_matmul.allow_fp16_reduced_precision_reduction": true,
+          "cuda_matmul.allow_fp16_accumulation": false,
+          "cudnn.allow_tf32": true,
+          "cudnn.deterministic": false,
+          "cudnn.benchmark": false,
+          "flash_sdp_enabled": true,
+          "mem_efficient_sdp_enabled": true,
+          "math_sdp_enabled": true,
+          "cudnn_sdp_enabled": true
+        },
+        "parameter_dtypes": [
+          "torch.bfloat16"
+        ],
+        "method": "vispec",
+        "batch_size": 2,
+        "stage": "testmini",
+        "dataset_sha256": "fc550b2991ecf415adc8d167770df0837cc4ebefa9a86e65096c88805fab086d",
+        "drafter_checkpoint": {
+          "repo_id": "Cloudriver/ViSpec-Qwen2.5-VL-7B-Instruct",
+          "revision": "7001cbdab4f01aad4f084564f29e55c7a9293bad"
+        }
+      },
+      "artifact_sha256": {
+        "results/batch_2/5a8ff73d85003be6/testmini/vispec/cohort_0000.json": "52f8ca0ce5f87ae2802a0071ec473f62375c7ec9d2b9df5cbd0cb6883524c869",
+        "results/batch_2/5a8ff73d85003be6/testmini/vispec/cohort_0001.json": "43986056cf32a2dd867645b689c9b17e720a6dc173a6aa726ac17713b2e51202",
+        "results/batch_2/5a8ff73d85003be6/testmini/vispec/cohort_0002.json": "4183043cd2488b96bff60d035955c16914ee911b54a08d8d4d9d6d98fc51a52e",
+        "results/batch_2/5a8ff73d85003be6/testmini/vispec/cohort_0003.json": "44ddd56f2fdcb06e23febfd0551d50799edeaddf4364ddde64e4a2015fb9f3ea",
+        "results/batch_2/5a8ff73d85003be6/testmini/vispec/cohort_0004.json": "a7f2cc7f1b9be9bd3edb4b3d5b38fef203dbc40eb4fa04bebe49def8de289539",
+        "results/batch_2/5a8ff73d85003be6/testmini/vispec/cohort_0005.json": "869ff30538e8d3579ddb6c72d3bd25db8650208f6119f9fad2cad809110b6ed2",
+        "results/batch_2/5a8ff73d85003be6/testmini/vispec/cohort_0006.json": "4950b43a36c05b46826abccae8162045d89a7cb9f71cf33a3ae893921a887fe6",
+        "results/batch_2/5a8ff73d85003be6/testmini/vispec/cohort_0007.json": "982d87cc5d32befa909aed40321e43faa045c5c8511e06087be9cf3c0e31d785",
+        "results/batch_2/5a8ff73d85003be6/testmini/vispec/cohort_0008.json": "65a71093de649ac70c1c03a62d2655fbc3ac23e72d63cd962faaafb52f1c2a3a",
+        "results/batch_2/5a8ff73d85003be6/testmini/vispec/cohort_0009.json": "85ed1b7d1965483c66b0132aa51c262063c51297c4b7a5836e5beaea9a9979d3",
+        "results/batch_2/5a8ff73d85003be6/testmini/vispec/cohort_0010.json": "144e34a38c905fec1f1b52c261373ae3265839072cac4ba4baa4c7543351172f",
+        "results/batch_2/5a8ff73d85003be6/testmini/vispec/cohort_0011.json": "54e46081768b84c32a6e5568725e2633787163b4e91f6563a9e32458a58e5f6b",
+        "results/batch_2/5a8ff73d85003be6/testmini/vispec/cohort_0012.json": "648b56e799ede5c4e7f5c0247d8cf3a74b43e73ae0651ee3e29fd43af7550dba",
+        "results/batch_2/5a8ff73d85003be6/testmini/vispec/cohort_0013.json": "603b43fb450de3ba6ec8750471d7a497d2fd79431a4499d8aaf9ec33e956303f",
+        "results/batch_2/5a8ff73d85003be6/testmini/vispec/cohort_0014.json": "ed3af03b2036901f95965056bcd57fb2f9ddb850a2dfed9f90746c6a593ba3fc",
+        "results/batch_2/5a8ff73d85003be6/testmini/vispec/cohort_0015.json": "7d571431b7993eaa1648ed556af35ae5d05ea6b99952641a41bddb6bf3186219",
+        "results/batch_2/5a8ff73d85003be6/testmini/vispec/cohort_0016.json": "0ddfb914bb69cac80af50fcb4d7c34488249422e0ed954bb7770e211c0e92a59",
+        "results/batch_2/5a8ff73d85003be6/testmini/vispec/cohort_0017.json": "fa455c1de3ed37263d0ed5e0b39de6ed9894cfd069d14ca976d9991778fc9491",
+        "results/batch_2/5a8ff73d85003be6/testmini/vispec/cohort_0018.json": "0d649d2c08ace49013f1a6a6c601ed8ae43802907a2249f7d8ee4337e484e0df",
+        "results/batch_2/5a8ff73d85003be6/testmini/vispec/cohort_0019.json": "ce6b228f6fafb609f3d3b72721fafa3c6e934e894f6869f23246b8fee0a8a698",
+        "results/batch_2/5a8ff73d85003be6/testmini/vispec/cohort_0020.json": "46a8060f96fd666664c7bbe64802740a581632ed655199601c81deeba91b4cbf",
+        "results/batch_2/5a8ff73d85003be6/testmini/vispec/cohort_0021.json": "40996ce2b918acb26f37e46011d0d442a915e3d4f0a9893fbdea8b633f89f7d4",
+        "results/batch_2/5a8ff73d85003be6/testmini/vispec/cohort_0022.json": "9f3810bdb08ae4f429fc868ae1f967482b369dcb8a3d9e032beef6502b397052",
+        "results/batch_2/5a8ff73d85003be6/testmini/vispec/cohort_0023.json": "dde4aa85bf7fcb73251ee9afa50ed7c7b5611b3f74eec0ff668cf50bd6323715",
+        "results/batch_2/5a8ff73d85003be6/testmini/vispec/cohort_0024.json": "738eafd15e2647e253655a3f8e38e1fac9691fb9c804533381b1e05afbb06f65",
+        "results/batch_2/5a8ff73d85003be6/testmini/vispec/cohort_0025.json": "76d0ff3c4cbabd3e3637dd96b94b2f149acd13dad482e185f137d598610464d5",
+        "results/batch_2/5a8ff73d85003be6/testmini/vispec/cohort_0026.json": "df397e8f1ae4f4cd6380f1bd32721769116d544850fffb13b3d3ca235b72e2cc",
+        "results/batch_2/5a8ff73d85003be6/testmini/vispec/cohort_0027.json": "f8c0e925d3d41898803b95cc14ce0b34cfe4ad62f4fcbae9a4c3252040d86c5e",
+        "results/batch_2/5a8ff73d85003be6/testmini/vispec/cohort_0028.json": "eba1d8d4ed627101b3df987d8aff6d73f29efd6a94f0f28b76f1f766615315c3",
+        "results/batch_2/5a8ff73d85003be6/testmini/vispec/cohort_0029.json": "351ba1350e18f542f1f9a0a4e5d8ed3ea3fdff828e06867061af88d0b21a6cfc",
+        "results/batch_2/5a8ff73d85003be6/testmini/vispec/drafter.json": "6946cf5eb8a85211736b5ac4ef312fa7fc535f9873e90e82a0f5a61721062306",
+        "results/batch_2/5a8ff73d85003be6/testmini/vispec/environment.json": "efb6e04f9e11a3b34581d1dd509e667b233ec30a53e443a46acdd2c838d1dd32",
+        "results/batch_2/5a8ff73d85003be6/testmini/vispec/plan.json": "7ff46d293eac6a9fe386a9ff6e151921b8ed7a8b8a514b46b7fe9ca98f51f607",
+        "results/batch_2/5a8ff73d85003be6/testmini/vispec/status.json": "c1821249840730af1ad96206f5378c4dcbfc88b7ddc517636480381f2e24aa27",
+        "results/batch_2/5a8ff73d85003be6/testmini/vispec/summary.json": "5f85e7c20b610b61a2d046a1b62e15c260fa6132d43c212c95e593e749150565"
+      },
+      "smoke_validation_status": "validated_numerical",
+      "bitwise_equivalent": false,
+      "numerical_evidence_passed": true,
+      "same_batch_speedup_over_greedy": 1.5377351308218907,
+      "output_length_ratio_vs_greedy": 0.9978123480797277
+    },
+    "eagle": {
+      "summary": {
+        "completed_questions": 60,
+        "completed_turns": 69,
+        "generated_tokens": 12038,
+        "elapsed_s": 176.7189681539312,
+        "tokens_per_second": 68.11945613848475,
+        "accepted_draft_tokens_per_round": 2.3075653370013756,
+        "active_requests_per_decode_forward": {
+          "2": 1145,
+          "1": 1345
+        },
+        "mean_active_requests_per_decode_forward": 1.4598393574297188,
+        "peak_gpu_allocated_bytes": 19053952512,
+        "peak_gpu_reserved_bytes": 20487077888
+      },
+      "identity": {
+        "config": {
+          "schema_version": 1,
+          "target_model": "Qwen/Qwen2.5-VL-7B-Instruct",
+          "upstream_repository": "https://github.com/killthefullmoon/MMSpec.git",
+          "upstream_commit": "290486861eabd746075ca776adb66175636c1fc0",
+          "dtype": "bfloat16",
+          "temperature": 0,
+          "repetition_penalty": 1.0,
+          "max_new_tokens": 1024,
+          "min_pixels": 200704,
+          "max_pixels": 1003520,
+          "batch_sizes": [
+            1,
+            2,
+            4,
+            8,
+            16,
+            32,
+            64
+          ],
+          "methods": [
+            "greedy",
+            "vispec",
+            "eagle",
+            "eagle2",
+            "eagle3",
+            "medusa",
+            "msd",
+            "lookahead",
+            "recycling",
+            "pld",
+            "sam"
+          ],
+          "policy": "fixed_cohort_no_replacement",
+          "splits": {
+            "testmini": 60,
+            "test": 600
+          },
+          "timing_boundary": "processor_and_vision_through_output_detokenization",
+          "hardware": null,
+          "resource_limit": null
+        },
+        "environment": {
+          "python": "3.11.5",
+          "torch": "2.7.0+cu126",
+          "transformers": "4.51.3",
+          "cuda": "12.6",
+          "hardware": {
+            "name": "NVIDIA RTX A6000",
+            "memory_bytes": 50897289216,
+            "compute_capability": [
+              8,
+              6
+            ],
+            "driver": "575.57.08"
+          },
+          "cpu_threads": {
+            "torch_intraop": 4,
+            "torch_interop": 1,
+            "slurm_cpus_per_task": "4"
+          }
+        },
+        "model_revision": "cc594898137f460bfe9f0759e9844b3ce807cfb5",
+        "engine": "hf_qwen_ragged_cache_v2",
+        "source": {
+          "run_cell.py": "bf0009d23fee63eff64ab74d1e701948cc4edbb79f776bb213d277957ae61782",
+          "engine.py": "4725192501cbc09050e604210b86e7518ff868cd2d5af86e04f30adfbea2034e",
+          "core.py": "2a156241ce6fc87079f36a9cef7f3f5586f78e7fa2253fb82deaf35bd0561450",
+          "artifacts.py": "86d1f72b1a009a62206f77ca0afba58a094ffaf6885c931e0830e94a2df0eaf7",
+          "tree_engine.py": "9d170aa561ab5f6308a671389c78bebaaa444f34a949a03117f655518e62c977",
+          "drafter_adapter.py": "d667c13dccd445bbabdb385ce82d1d040b2a5008d591ce9f4cc1e2ceb5111fa3",
+          "medusa_adapter.py": "ac8d4a8660eab4fce677bbe5bc0a42f5b090a3930a881ae61bf316a16cb539cb",
+          "sam_adapter.py": "7ba7a392ff215b0126b1e82a2246aa56c014a9ee3cb00dcfb30f847c5aa540b1",
+          "eagle3_adapter.py": "46800d5c37091a2bac8864f6dd7c7e11dfed598c489cfa001cff92cead0685ee",
+          "msd_adapter.py": "ca1565a0d81d920ce237615d5825ddb6a570f2721817ebf954961ede3cac35ad",
+          "lookahead_adapter.py": "8f2bb9168c2419307fa0a61f94e6696fc340cb0e94159c9b7ffa9092426dc158",
+          "recycling_adapter.py": "7e7d5eeb905d05d10c20d7a9a728f34a59db61d428f62d48d7a8c284fd659528",
+          "target_forward.py": "64bae3c694936295a4676018b57d9bdde76603c5dc7bfd3040a2b15d4f8d1054",
+          "runtime.py": "0ec6cbd74f6ba1fe06faed7dfb61e55d2586522b67f335fe371a56dbff9a2f70",
+          "numerical_evidence.py": "fddc0acef2651e43a49cc1bb4d10f9db6c0c5c56c26b9b5268f65fe68fd088f2"
+        },
+        "attention": "sdpa",
+        "prefill_logits_policy": "last_token_except_recycling",
+        "backend_flags": {
+          "float32_matmul_precision": "highest",
+          "deterministic_algorithms": false,
+          "cuda_matmul.allow_tf32": false,
+          "cuda_matmul.allow_bf16_reduced_precision_reduction": true,
+          "cuda_matmul.allow_fp16_reduced_precision_reduction": true,
+          "cuda_matmul.allow_fp16_accumulation": false,
+          "cudnn.allow_tf32": true,
+          "cudnn.deterministic": false,
+          "cudnn.benchmark": false,
+          "flash_sdp_enabled": true,
+          "mem_efficient_sdp_enabled": true,
+          "math_sdp_enabled": true,
+          "cudnn_sdp_enabled": true
+        },
+        "parameter_dtypes": [
+          "torch.bfloat16"
+        ],
+        "method": "eagle",
+        "batch_size": 2,
+        "stage": "testmini",
+        "dataset_sha256": "fc550b2991ecf415adc8d167770df0837cc4ebefa9a86e65096c88805fab086d",
+        "drafter_checkpoint": {
+          "repo_id": "Cloudriver/EAGLE-Qwen2.5-VL-7B-Instruct",
+          "revision": "0efa64d433be6eef45f6f58d253b7657fd52ae8d"
+        }
+      },
+      "artifact_sha256": {
+        "results/batch_2/5a8ff73d85003be6/testmini/eagle/cohort_0000.json": "d3cfea670aca5b7570a2c0344df7c7a2994844e4a0bd3afc1e93abbb4ff20c2c",
+        "results/batch_2/5a8ff73d85003be6/testmini/eagle/cohort_0001.json": "9131c4ff56011ec19ad12c3353adb9ab1a3e6f5ee87f6625920a59d5774cea6c",
+        "results/batch_2/5a8ff73d85003be6/testmini/eagle/cohort_0002.json": "9268775ce6995d8eb17ba65df6edf20edc89fe939212a53272b42cdb20d8f3ad",
+        "results/batch_2/5a8ff73d85003be6/testmini/eagle/cohort_0003.json": "bab45b075276baee7e6f3abdcebc1e035131966881a4f34cf73f59e348c237f4",
+        "results/batch_2/5a8ff73d85003be6/testmini/eagle/cohort_0004.json": "1245ce3eff42b76f055ff4a9d56e1e73d63e70fd09be7b2c70e816a8d579427d",
+        "results/batch_2/5a8ff73d85003be6/testmini/eagle/cohort_0005.json": "34f116387b751d32642bfffa89084f06b029e1e726a9a24c277a6724e5c7b25b",
+        "results/batch_2/5a8ff73d85003be6/testmini/eagle/cohort_0006.json": "d793d193c775f2a544e8c8fed6fdfbc85ecfce8a0352c5e016b24354a4ae3f97",
+        "results/batch_2/5a8ff73d85003be6/testmini/eagle/cohort_0007.json": "8b3e232a79bbf58c45ac96fba5a347bfccc9133aba0f5c02c94c4ed9bcfcc369",
+        "results/batch_2/5a8ff73d85003be6/testmini/eagle/cohort_0008.json": "6803f1e499bf0f849e6837839905e2ce994cd4bf35a12ffe81921d1b922662c4",
+        "results/batch_2/5a8ff73d85003be6/testmini/eagle/cohort_0009.json": "4c22dbb6e643d828167f1b098e3dc8d48aa95b64c77a77859ad0f3eda85d7192",
+        "results/batch_2/5a8ff73d85003be6/testmini/eagle/cohort_0010.json": "8c1adfd8b95730d8ca905681ec5e6eede6dff3e045cefaa63ee6d2be638d5677",
+        "results/batch_2/5a8ff73d85003be6/testmini/eagle/cohort_0011.json": "8204a393394afcbd937c867e67e8f984b146b845ab9e44a411c6f4fa18bb772f",
+        "results/batch_2/5a8ff73d85003be6/testmini/eagle/cohort_0012.json": "b794274b21c968d1190ee48c500328c6810c355fbb66babd5dd455b5daf65802",
+        "results/batch_2/5a8ff73d85003be6/testmini/eagle/cohort_0013.json": "435bbf35e6007be847b9fc0cf123ac9a8a76e2eacd579769eb1d461798b9a890",
+        "results/batch_2/5a8ff73d85003be6/testmini/eagle/cohort_0014.json": "72cdab2175f2476ee414d2e73f4b92c37b3457f06c1cef7f6e87e1f108ad0eb4",
+        "results/batch_2/5a8ff73d85003be6/testmini/eagle/cohort_0015.json": "33663852621f914f1e28e0be3a78dc6b4f92724a6dd880d1b3017b4a43933ad5",
+        "results/batch_2/5a8ff73d85003be6/testmini/eagle/cohort_0016.json": "3e273ff770aafb4af985745e7b3e47b3154b30ccb9a0e2df9739e82462f37cde",
+        "results/batch_2/5a8ff73d85003be6/testmini/eagle/cohort_0017.json": "ba563f7cfc320ec2c8f0d4bab5cbae9a10de1b8b6dbfa1642389e1bc894484ea",
+        "results/batch_2/5a8ff73d85003be6/testmini/eagle/cohort_0018.json": "54505fe09925b8c4a11f5286ff4fb528aba0e156862579acdc3e66529275e58d",
+        "results/batch_2/5a8ff73d85003be6/testmini/eagle/cohort_0019.json": "a5e03840f24a65aa6ca17995b9ecc9b5761998d24f5e45a292e2b2784ace561f",
+        "results/batch_2/5a8ff73d85003be6/testmini/eagle/cohort_0020.json": "d10faaf83ef4888354cd727527ae69350a32a0a6385c79a01a72dc2f9433bb45",
+        "results/batch_2/5a8ff73d85003be6/testmini/eagle/cohort_0021.json": "ed24016ade4f85f78b0415a02c5a40327f332de2de7fb3fb459eede1a6d0e7d1",
+        "results/batch_2/5a8ff73d85003be6/testmini/eagle/cohort_0022.json": "a42f07ec291df1bac74c30c05d946de694cbefcdf36291ab9583887f1768e10f",
+        "results/batch_2/5a8ff73d85003be6/testmini/eagle/cohort_0023.json": "7138e49c250e1cb10985451946a4dfc5bae9a40748ab1b9b08dee61517fbfc08",
+        "results/batch_2/5a8ff73d85003be6/testmini/eagle/cohort_0024.json": "9f08977fed98eb0e28cfe7f91c42dd9a3598cb7dda1b28f524ef95e9d2df43b6",
+        "results/batch_2/5a8ff73d85003be6/testmini/eagle/cohort_0025.json": "6e4730fb986df1fbdf59da0066091d67afdce138cd45862a7cfc283385ea734b",
+        "results/batch_2/5a8ff73d85003be6/testmini/eagle/cohort_0026.json": "cf9ebccb582465ed6d492c09fa2ea637e12b5ff2e5b1e44bd9e7cd4ec1bb91f8",
+        "results/batch_2/5a8ff73d85003be6/testmini/eagle/cohort_0027.json": "2c775d474ce6ab4b644c5edce83944f6044ebabbd3051311330d1220726eddc9",
+        "results/batch_2/5a8ff73d85003be6/testmini/eagle/cohort_0028.json": "9b05d9d68a89fe110151f48a7e30d73ea09916d150db381c731a49203df3d47e",
+        "results/batch_2/5a8ff73d85003be6/testmini/eagle/cohort_0029.json": "f4ff22ddacf788cfdbea532b3222805c4619700586004965590e5c8102434cc0",
+        "results/batch_2/5a8ff73d85003be6/testmini/eagle/drafter.json": "ae2ade702b530e69325bbaf793eebbcbbec0db958e48c2162824cb77452dcc73",
+        "results/batch_2/5a8ff73d85003be6/testmini/eagle/environment.json": "efb6e04f9e11a3b34581d1dd509e667b233ec30a53e443a46acdd2c838d1dd32",
+        "results/batch_2/5a8ff73d85003be6/testmini/eagle/plan.json": "ef39232a0900e4835b33442ce944e34094ec24dc61ca519f65d61b3deab9d26a",
+        "results/batch_2/5a8ff73d85003be6/testmini/eagle/status.json": "ea246be95d601cdbea7b5175e10f0bf414f1c1d2a2605e0210b1ec6b8ef09c1a",
+        "results/batch_2/5a8ff73d85003be6/testmini/eagle/summary.json": "dc9a3bda19153e483471bc0ed437eca875e24fa0a3f575df07f2ac849e3bf2ff"
+      },
+      "smoke_validation_status": "validated_numerical",
+      "bitwise_equivalent": false,
+      "numerical_evidence_passed": true,
+      "same_batch_speedup_over_greedy": 1.5873425420114537,
+      "output_length_ratio_vs_greedy": 0.9753686598606385
+    }
+  }
+}
