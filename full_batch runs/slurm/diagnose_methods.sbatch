@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # Supply inspected account/QoS/GRES/wall time at submission; exactly one GPU.
+# Full smoke witness: --smoke-cohorts --dtype float32 --max-new-tokens 1024
 #SBATCH --job-name=specvlm-method-diagnostic
 #SBATCH --ntasks=1
 #SBATCH --cpus-per-task=4

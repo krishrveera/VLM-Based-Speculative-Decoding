@@ -1,10 +1,13 @@
 from types import SimpleNamespace
+import hashlib
+import json
 
 import pytest
 import torch
 
 from diagnose_methods import (UPSTREAM_COMMIT, batching_proof, compare_requests, error_record,
-                              make_engine, parse_args, pinned_checkpoint, run, run_engine, verify_upstream)
+                              make_engine, parse_args, pinned_checkpoint, run, run_cohort_set,
+                              run_engine, run_smoke_cohorts, verify_upstream)
 from test_qwen_batch import model, text_inputs
 from test_tree_engine import ControlledAdapter
 
@@ -15,6 +18,9 @@ def test_defaults_preserve_priority_pair_and_bounded_diagnostic():
     assert args.question_ids == ["mmspec_401", "mmspec_236"]
     assert args.max_new_tokens == 64 and args.dtype == "bfloat16"
     assert not args.strict_accumulation
+    assert not args.smoke_cohorts
+    smoke = parse_args(["campaign", "source", "--smoke-cohorts", "--max-new-tokens", "1024"])
+    assert smoke.smoke_cohorts and smoke.max_new_tokens == 1024
 
 
 @pytest.mark.parametrize("change", ["revision", "repository", "snapshot", "not_ready"])
@@ -119,3 +125,131 @@ def test_oom_status_retains_phase_and_unallocated_execution_is_rejected(monkeypa
     monkeypatch.delenv("SLURM_JOB_ID", raising=False)
     with pytest.raises(RuntimeError, match="Slurm allocation"):
         run(SimpleNamespace())
+
+
+class CohortProcessor:
+    def __init__(self):
+        self.histories = []
+        self.tokenizer = SimpleNamespace(decode=lambda ids, **kw: str(ids[0]), special_tokens_map={})
+
+    def apply_chat_template(self, messages, **kwargs):
+        return messages
+
+    def __call__(self, images, text, **kwargs):
+        self.histories.append(text)
+        class Inputs(dict):
+            def to(self, device):
+                return self
+        return Inputs(messages=text)
+
+
+class CohortEngine:
+    model = torch.nn.Linear(1, 1)
+    last_operation = None
+
+    def __init__(self, fail_on_call=None):
+        self.calls = 0
+        self.fail_on_call = fail_on_call
+
+    def synchronize(self):
+        pass
+
+    def generate(self, inputs, ids, limit, method, diagnostic):
+        self.calls += 1
+        if self.calls == self.fail_on_call:
+            raise RuntimeError("interrupted fixture")
+        assert diagnostic and limit == 1024
+        rows = []
+        for key, messages in zip(ids, inputs["messages"]):
+            prior = [message for message in messages if message["role"] == "assistant"]
+            token = 10 + int(key[1:]) + 20 * len(prior)
+            if prior:
+                assert prior[-1]["content"][0]["text"] == str(token - 20)
+            rows.append({"request_id": key, "token_ids": [token], "new_tokens": 1,
+                         "finish_reason": "eos", "accepted_draft_tokens": None, "verification_rounds": None,
+                         "ttft_generate_s": 0.1, "latency_generate_s": 0.2, "tpot_s": None})
+        return {"requests": rows, "active_requests_per_decode_forward": {len(ids): 1},
+                "trace": [{"phase": "prefill", "request_ids": list(ids),
+                           "prompt_lengths": list(range(5, 5 + len(ids))),
+                           "projection_check": {"checked": True, "passed": True}},
+                          {"phase": "decode", "request_ids": list(ids),
+                           "requests": [{"proposed": [], "accepted": 0} for _ in ids]}]}
+
+
+def smoke_fixture():
+    return [{"id": f"q{index}", "image": SimpleNamespace(width=10 + index, height=10),
+             "image_sha256": f"image-{index}", "turns": [f"q{index}-turn{turn}" for turn in range(count)]}
+            for index, count in enumerate([1, 2, 3, 1, 1, 1])]
+
+
+def test_full_smoke_uses_runner_histories_and_persists_every_cohort(monkeypatch, tmp_path):
+    import diagnose_methods
+    from run_cell import smoke_samples
+    monkeypatch.setattr(diagnose_methods, "make_engine", lambda *a, **kw: (CohortEngine(), None))
+    monkeypatch.setattr(torch.cuda, "is_available", lambda: False)
+    monkeypatch.setattr(torch.cuda, "empty_cache", lambda: None)
+    args = SimpleNamespace(max_new_tokens=1024, dtype="float32", methods=["pld"])
+    selected = smoke_samples(smoke_fixture(), 2)
+    processor = CohortProcessor()
+    report = {"runs": {}, "methods": {}, "source_sha256": {"engine.py": "source"}, "environment": {},
+              "backend_flags": {"effective": {}}, "target": {"repo_id": "target", "revision": "a" * 40},
+              "dataset_sha256": "dataset", "processor_config": {"padding_side": "left", "use_fast": True}}
+    phases = []
+    def save(phase):
+        report["phase"] = phase
+        phases.append(phase)
+        diagnose_methods.atomic_json(tmp_path / "report.json", report)
+    run_smoke_cohorts(args, None, processor, selected, {"max_new_tokens": 1024}, {}, {},
+                      "upstream", 0, {255}, tmp_path, report, save)
+    assert report["status"] == "completed"
+    assert report["smoke_workload"]["expected_questions"] == 6
+    assert report["smoke_workload"]["expected_turns"] == 9
+    assert report["question_ids"] == [sample["id"] for sample in selected]
+    assert report["greedy_batch_vs_serial"] == []
+    assert all(value == [] for value in report["methods"]["pld"]["comparisons"].values())
+    runs = [*report["runs"].values(), *report["methods"]["pld"]["runs"].values()]
+    for result, expected_cohorts in zip(runs, [3, 6, 3, 6]):
+        assert result["completed_questions"] == 6 and result["completed_turns"] == 9
+        assert len(result["records"]) == expected_cohorts
+        plan_path = tmp_path / result["plan"]["path"]
+        assert hashlib.sha256(plan_path.read_bytes()).hexdigest() == result["plan"]["sha256"]
+        plan = json.loads(plan_path.read_text())
+        assert plan["identity"]["diagnostic_only"] and plan["identity"]["dtype"] == "float32"
+        for artifact in result["records"]:
+            path = tmp_path / artifact["path"]
+            assert hashlib.sha256(path.read_bytes()).hexdigest() == artifact["sha256"]
+            record = json.loads(path.read_text())
+            assert record["diagnostic_only"]
+            assert [q["question_id"] for q in record["questions"]] == artifact["question_ids"]
+            assert all([turn["turn_index"] for turn in q["turns"]] == list(range(q["expected_turns"]))
+                       for q in record["questions"])
+    assert len([phase for phase in phases if phase.endswith("_saved") and "cohort" in phase]) == 18
+
+
+def test_interrupted_smoke_retains_completed_cohort_and_can_continue(monkeypatch, tmp_path):
+    monkeypatch.setattr(torch.cuda, "is_available", lambda: False)
+    samples = smoke_fixture()[:2]
+    groups, result = [[sample] for sample in samples], {}
+    hashes = {sample["id"]: sample["image_sha256"] for sample in samples}
+    identity = {"diagnostic_only": True, "method": "greedy", "max_new_tokens": 1024}
+    with pytest.raises(RuntimeError, match="interrupted fixture"):
+        run_cohort_set(CohortEngine(fail_on_call=2), CohortProcessor(), groups, {"max_new_tokens": 1024},
+                       "greedy", "serial", tmp_path, identity, result, lambda phase: None, hashes)
+    assert result["completed_questions"] == 1 and result["status"] == "failed"
+    saved = tmp_path / result["records"][0]["path"]
+    original = saved.read_bytes()
+    resumed_engine = CohortEngine()
+    records = run_cohort_set(resumed_engine, CohortProcessor(), groups, {"max_new_tokens": 1024},
+                             "greedy", "serial", tmp_path, identity, result, lambda phase: None, hashes)
+    assert saved.read_bytes() == original and resumed_engine.calls == 2
+    assert len(records) == 2 and result["completed_turns"] == 3 and result["status"] == "completed"
+
+
+def test_retirement_proof_does_not_confuse_conversation_turn_transition():
+    trace = [{"phase": "prefill", "request_ids": ["a", "b"], "prompt_lengths": [5, 6], "turn_index": 0},
+             {"phase": "decode", "request_ids": ["a", "b"], "requests": [], "turn_index": 0},
+             {"phase": "prefill", "request_ids": ["a"], "prompt_lengths": [7], "turn_index": 1},
+             {"phase": "decode", "request_ids": ["a"], "requests": [], "turn_index": 1}]
+    assert not batching_proof({"trace": trace}, {"a": "one", "b": "two"})["early_retirement"]
+    trace.insert(2, {"phase": "decode", "request_ids": ["a"], "requests": [], "turn_index": 0})
+    assert batching_proof({"trace": trace}, {"a": "one", "b": "two"})["early_retirement"]
