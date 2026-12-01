@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
   "kind": "campaign_progress_snapshot",
-  "asof_utc": "2026-12-01T05:14:47.074404+00:00",
+  "asof_utc": "2026-12-01T05:35:18.874019+00:00",
   "requested_batch_size": 64,
   "hardware": "NVIDIA RTX A6000",
   "performance_configuration_id": "febc7101e0f1e045",
@@ -104,11 +104,11 @@
     }
   ],
   "verified_results_snapshot": {
-    "path": "../campaigns/insomnia-20261130/verified-results-20261201T051327Z.json",
-    "sha256": "6a636c9da26aa7c1f316f9e015e3c827be8708392f5a989b6d73e29fdcd3b644"
+    "path": "../campaigns/insomnia-20261130/verified-results-20261201T053308Z.json",
+    "sha256": "ad048a942e314c671af8cbd7e411ca9d90e43a78fb11293d1981099703dbd8a7"
   },
   "accounting_snapshot": {
-    "path": "manifests/full-job-accounting-snapshot-20261201T051447Z.json",
-    "sha256": "61ba548dc9488bc41252f4755851a8ec6a64356e68f0ee72b96b811cbe947c26"
+    "path": "manifests/full-job-accounting-snapshot-20261201T053518Z.json",
+    "sha256": "2c72884bec8c60d6ccdcfb24481668780be9d9f0416c83fd544ebb2b6447dd74"
   }
 }

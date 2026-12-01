@@ -45,7 +45,7 @@
       "reason": "Pending allocation replaced with smaller setup CPU-memory request"
     }
   ],
-  "completed_full_cells": 24,
+  "completed_full_cells": 27,
   "completed_gpu_pilot_cells": 12,
   "local_artifact_directory": "D:/SpecVLM-experiments/specvlm-20261130T072137Z",
   "pilot_attempts": [
@@ -265,7 +265,7 @@
   },
   "state": "full_test_matrix_in_progress",
   "historical_results": "Preserved in mmspec_repro; not mixed with this hardware/engine.",
-  "updated_at_utc": "2026-12-01T05:14:47.074404+00:00",
+  "updated_at_utc": "2026-12-01T05:35:18.874019+00:00",
   "submitted_h100_diagnostics": [
     {
       "job_id": "14200343",
@@ -421,13 +421,14 @@
   ],
   "main_hardware_decision": "Proceed on A6000 because live H100 queue estimate moved to roughly seven hours. H100 diagnostic jobs remain queued and hardware results stay separate.",
   "latest_verified_progress": {
-    "asof_utc": "2026-12-01T05:14:47.074404+00:00",
+    "asof_utc": "2026-12-01T05:35:18.874019+00:00",
     "full_evidence": [
       "verified-full-r10-b1.json",
       "verified-full-r10-b2.json",
       "verified-full-r13-b1.json",
       "verified-full-r13-b2.json",
       "verified-full-r15-b16.json",
+      "verified-full-r15-b2.json",
       "verified-full-r15-b4.json",
       "verified-full-r15-b8.json"
     ],
@@ -439,6 +440,7 @@
       "medusa",
       "msd",
       "pld",
+      "recycling",
       "sam",
       "vispec"
     ],
@@ -506,6 +508,11 @@
       },
       {
         "batch_size": 1,
+        "method": "medusa",
+        "source": "results/batch_1/892fd57d7a4c0cd2/full/medusa"
+      },
+      {
+        "batch_size": 1,
         "method": "msd",
         "source": "results/batch_1/892fd57d7a4c0cd2/full/msd"
       },
@@ -548,6 +555,11 @@
         "batch_size": 2,
         "method": "pld",
         "source": "results/batch_2/892fd57d7a4c0cd2/full/pld"
+      },
+      {
+        "batch_size": 2,
+        "method": "recycling",
+        "source": "results/batch_2/fdb79e62ea78c449/full/recycling"
       },
       {
         "batch_size": 2,
@@ -611,8 +623,18 @@
       },
       {
         "batch_size": 8,
+        "method": "eagle2",
+        "source": "results/batch_8/fdb79e62ea78c449/full/eagle2"
+      },
+      {
+        "batch_size": 8,
         "method": "greedy",
         "source": "results/batch_8/fdb79e62ea78c449/full/greedy"
+      },
+      {
+        "batch_size": 8,
+        "method": "medusa",
+        "source": "results/batch_8/fdb79e62ea78c449/full/medusa"
       },
       {
         "batch_size": 8,
@@ -639,16 +661,15 @@
       "eagle",
       "eagle2",
       "greedy",
+      "medusa",
       "msd",
       "vispec"
     ],
     "larger_batch_execution": {
-      "observed_at_utc": "2026-12-01T05:14:47.074404+00:00",
+      "observed_at_utc": "2026-12-01T05:35:18.874019+00:00",
       "running_full_batch_4": [],
       "running_full_batch_8": [
-        "eagle2",
         "eagle3",
-        "medusa",
         "msd",
         "pld",
         "sam"
@@ -667,27 +688,27 @@
     },
     "batch_folder_snapshot_counts": {
       "1": {
-        "completed_independently_verified": 5,
-        "queued": 5,
-        "awaiting_independent_verification": 1
+        "completed_independently_verified": 6,
+        "running": 4,
+        "queued": 1
       },
       "2": {
-        "completed_independently_verified": 9,
-        "running": 2
+        "completed_independently_verified": 10,
+        "awaiting_independent_verification": 1
       },
       "4": {
         "completed_independently_verified": 9,
         "queued": 2
       },
       "8": {
-        "completed_independently_verified": 3,
-        "running": 6,
+        "completed_independently_verified": 5,
+        "running": 4,
         "unattempted": 2
       },
       "16": {
         "completed_independently_verified": 3,
-        "queued": 1,
-        "unattempted": 7
+        "queued": 6,
+        "unattempted": 2
       },
       "32": {
         "unattempted": 11
@@ -696,19 +717,20 @@
         "unattempted": 11
       }
     },
-    "latest_compact_results": "verified-results-20261201T051327Z.json",
+    "latest_compact_results": "verified-results-20261201T053308Z.json",
     "lookahead_full_gate": {
       "implementation_commit": "7692d31",
       "required": "Independent content-bound full-workload ancestry replay; missing/stale/failing proofs exclude timings.",
       "inference_snapshot_unchanged": "source-r15"
     },
-    "latest_compact_results_sha256": "6a636c9da26aa7c1f316f9e015e3c827be8708392f5a989b6d73e29fdcd3b644",
-    "verified_results_asof_utc": "2026-12-01T05:13:27.433590+00:00",
+    "latest_compact_results_sha256": "ad048a942e314c671af8cbd7e411ca9d90e43a78fb11293d1981099703dbd8a7",
+    "verified_results_asof_utc": "2026-12-01T05:33:08.893372+00:00",
     "completed_full_methods_by_batch": {
       "1": [
         "eagle",
         "eagle2",
         "greedy",
+        "medusa",
         "msd",
         "vispec"
       ],
@@ -720,6 +742,7 @@
         "medusa",
         "msd",
         "pld",
+        "recycling",
         "sam",
         "vispec"
       ],
@@ -736,7 +759,9 @@
       ],
       "8": [
         "eagle",
+        "eagle2",
         "greedy",
+        "medusa",
         "vispec"
       ],
       "16": [
@@ -748,62 +773,62 @@
       "64": []
     },
     "full_job_progress": {
-      "observed_at_utc": "2026-12-01T05:14:47.074404+00:00",
+      "observed_at_utc": "2026-12-01T05:35:18.874019+00:00",
       "ledger_snapshot": {
-        "path": "manifests/full-job-ledger-snapshot-20261201T051447Z.json",
-        "sha256": "2033d142ef300baede8b4cc622970e893ade3c82a886bdd475511ececeef6112"
+        "path": "manifests/full-job-ledger-snapshot-20261201T053518Z.json",
+        "sha256": "9ad8e43b805ea5b8fe5f725305e39162b61c4e7f5405ebb579117b6581a4b9b0"
       },
       "accounting_snapshot": {
-        "path": "manifests/full-job-accounting-snapshot-20261201T051447Z.json",
-        "sha256": "61ba548dc9488bc41252f4755851a8ec6a64356e68f0ee72b96b811cbe947c26"
+        "path": "manifests/full-job-accounting-snapshot-20261201T053518Z.json",
+        "sha256": "2c72884bec8c60d6ccdcfb24481668780be9d9f0416c83fd544ebb2b6447dd74"
       },
       "running": [
         {
-          "batch_size": 2,
+          "batch_size": 1,
+          "method": "eagle3",
+          "job_id": "14202635",
+          "state": "RUNNING",
+          "elapsed": "00:19:43",
+          "node": "ins091"
+        },
+        {
+          "batch_size": 1,
           "method": "lookahead",
-          "job_id": "14201788",
+          "job_id": "14205095",
           "state": "RUNNING",
-          "elapsed": "00:48:49",
-          "node": "ins084"
-        },
-        {
-          "batch_size": 2,
-          "method": "recycling",
-          "job_id": "14201791",
-          "state": "RUNNING",
-          "elapsed": "00:48:01",
-          "node": "ins089"
-        },
-        {
-          "batch_size": 8,
-          "method": "eagle2",
-          "job_id": "14202411",
-          "state": "RUNNING",
-          "elapsed": "00:30:04",
+          "elapsed": "00:06:28",
           "node": "ins083"
+        },
+        {
+          "batch_size": 1,
+          "method": "pld",
+          "job_id": "14203588",
+          "state": "RUNNING",
+          "elapsed": "00:19:43",
+          "node": "ins094"
+        },
+        {
+          "batch_size": 1,
+          "method": "sam",
+          "job_id": "14203589",
+          "state": "RUNNING",
+          "elapsed": "00:19:08",
+          "node": "ins089"
         },
         {
           "batch_size": 8,
           "method": "eagle3",
           "job_id": "14202581",
           "state": "RUNNING",
-          "elapsed": "00:03:27",
+          "elapsed": "00:23:58",
           "node": "ins094"
-        },
-        {
-          "batch_size": 8,
-          "method": "medusa",
-          "job_id": "14202421",
-          "state": "RUNNING",
-          "elapsed": "00:27:17",
-          "node": "ins084"
         },
         {
           "batch_size": 8,
           "method": "msd",
           "job_id": "14202583",
           "state": "RUNNING",
-          "elapsed": "00:01:33",
+          "elapsed": "00:22:04",
           "node": "ins089"
         },
         {
@@ -811,7 +836,7 @@
           "method": "pld",
           "job_id": "14202585",
           "state": "RUNNING",
-          "elapsed": "00:01:33",
+          "elapsed": "00:22:04",
           "node": "ins091"
         },
         {
@@ -819,47 +844,15 @@
           "method": "sam",
           "job_id": "14202587",
           "state": "RUNNING",
-          "elapsed": "00:00:44",
+          "elapsed": "00:21:15",
           "node": "ins094"
         }
       ],
       "queued": [
         {
           "batch_size": 1,
-          "method": "eagle3",
-          "job_id": "14202635",
-          "state": "PENDING",
-          "elapsed": "00:00:00",
-          "node": "None assigned"
-        },
-        {
-          "batch_size": 1,
-          "method": "lookahead",
-          "job_id": "14205095",
-          "state": "PENDING",
-          "elapsed": "00:00:00",
-          "node": "None assigned"
-        },
-        {
-          "batch_size": 1,
           "method": "recycling",
           "job_id": "14205113",
-          "state": "PENDING",
-          "elapsed": "00:00:00",
-          "node": "None assigned"
-        },
-        {
-          "batch_size": 1,
-          "method": "pld",
-          "job_id": "14203588",
-          "state": "PENDING",
-          "elapsed": "00:00:00",
-          "node": "None assigned"
-        },
-        {
-          "batch_size": 1,
-          "method": "sam",
-          "job_id": "14203589",
           "state": "PENDING",
           "elapsed": "00:00:00",
           "node": "None assigned"
@@ -887,21 +880,61 @@
           "state": "PENDING",
           "elapsed": "00:00:00",
           "node": "None assigned"
+        },
+        {
+          "batch_size": 16,
+          "method": "eagle3",
+          "job_id": "14206363",
+          "state": "PENDING",
+          "elapsed": "00:00:00",
+          "node": "None assigned"
+        },
+        {
+          "batch_size": 16,
+          "method": "medusa",
+          "job_id": "14206345",
+          "state": "PENDING",
+          "elapsed": "00:00:00",
+          "node": "None assigned"
+        },
+        {
+          "batch_size": 16,
+          "method": "msd",
+          "job_id": "14206348",
+          "state": "PENDING",
+          "elapsed": "00:00:00",
+          "node": "None assigned"
+        },
+        {
+          "batch_size": 16,
+          "method": "pld",
+          "job_id": "14206351",
+          "state": "PENDING",
+          "elapsed": "00:00:00",
+          "node": "None assigned"
+        },
+        {
+          "batch_size": 16,
+          "method": "sam",
+          "job_id": "14206354",
+          "state": "PENDING",
+          "elapsed": "00:00:00",
+          "node": "None assigned"
         }
       ],
       "terminal_awaiting_verification": [
         {
-          "batch_size": 1,
-          "method": "medusa",
-          "job_id": "14201639",
+          "batch_size": 2,
+          "method": "lookahead",
+          "job_id": "14201788",
           "state": "COMPLETED",
-          "elapsed": "01:05:55",
-          "node": "ins091"
+          "elapsed": "01:07:49",
+          "node": "ins084"
         }
       ]
     },
     "historical_pilot_fields_scope": "completed_unique_pilots_by_batch, higher_batch_fp32_witnesses, and top-level completed_gpu_pilot_cells preserve an earlier pilot snapshot; consult the campaign ledger and per-cell gates for later pilot/witness completions."
   },
-  "completed_batch1_anchor_cells": 5,
-  "completed_full_stage_cells_total": 29
+  "completed_batch1_anchor_cells": 6,
+  "completed_full_stage_cells_total": 33
 }
