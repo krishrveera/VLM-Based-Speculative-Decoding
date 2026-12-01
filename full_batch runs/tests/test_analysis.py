@@ -1,5 +1,7 @@
 import json
 import csv
+from pathlib import Path
+import tempfile
 
 import pytest
 
@@ -47,6 +49,135 @@ def test_comparison_requires_same_hardware_and_uses_workload_time(tmp_path):
     assert matched["exact_token_match_turn_fraction"] == 1
     other = next(r for r in rows if r["hardware_config_id"] == "different")
     assert other["speedup_vs_same_batch_greedy"] is None
+
+
+def test_completed_lookahead_waits_for_full_ancestry_even_with_smoke_and_mini(tmp_path):
+    root = tmp_path / "results"
+    directory = write_run(root, "lookahead", 2)
+    write_run(root, "lookahead", 0.1, stage="smoke")
+    write_run(root, "lookahead", 0.2, stage="testmini")
+    with pytest.raises(ValueError, match="independent full Lookahead ancestry"):
+        collect(root)
+    row = _canonical_cell(build_coverage(root), "lookahead")
+    assert row["status"] == "blocked" and row["tokens_per_second"] is None
+    assert row["stage_gate_evidence"]["full"]["raw_status"] == "completed"
+    assert row["stage_gate_evidence"]["smoke"]["status"] == "completed"
+    assert json.loads((directory / "status.json").read_text())["status"] == "completed"
+    canonical = _canonical_cell(build_performance_coverage(root), "lookahead")
+    assert canonical["status"] == "blocked" and canonical["completed_run_count"] == 0
+
+
+def test_unbound_lookahead_proof_cannot_admit_timing(tmp_path):
+    root = tmp_path / "results"
+    write_run(root, "lookahead", 2)
+    proof = root / "analysis/lookahead_ancestry/same/batch_2/full.json"
+    atomic_json(proof, {"schema_version": 1, "diagnostic_only": True,
+                        "status": "completed", "passed": True})
+    row = _canonical_cell(build_coverage(root), "lookahead")
+    assert row["status"] == "blocked" and row["tokens_per_second"] is None
+    assert row["stage_gate_evidence"]["full"]["lookahead_ancestry"]["passed"] is False
+
+
+@pytest.fixture
+def lookahead_campaign():
+    # Windows sandbox temp roots can exceed MAX_PATH with canonical proof paths.
+    parent = Path(__file__).resolve().parents[2] / "third_party"
+    parent.mkdir(exist_ok=True)
+    with tempfile.TemporaryDirectory(prefix="la-analysis-", dir=parent) as directory:
+        yield Path(directory)
+
+
+def _lookahead_with_bound_proof(campaign):
+    from test_lookahead_full_replay import valid_proof
+    root = campaign / "results"
+    directory = write_run(root, "lookahead", 2)
+    proof = valid_proof(directory, campaign)
+    identity = json.loads((directory / "plan.json").read_text())["identity"]
+    for stage in ("smoke", "testmini"):
+        gate = write_run(root, "lookahead", 0.1, stage=stage)
+        plan = json.loads((gate / "plan.json").read_text())
+        plan["identity"] = {**identity, "stage": stage}
+        atomic_json(gate / "plan.json", plan)
+        record = json.loads((gate / "cohort_0000.json").read_text())
+        record["identity_hash"] = digest(plan["identity"])
+        atomic_json(gate / "cohort_0000.json", record)
+    return root, directory, proof
+
+
+def test_bound_full_lookahead_replay_admits_only_its_verified_measurement(lookahead_campaign):
+    root, directory, proof = _lookahead_with_bound_proof(lookahead_campaign)
+    row = _canonical_cell(build_coverage(root), "lookahead")
+    assert row["status"] == "completed" and row["tokens_per_second"] == 4
+    assert row["lookahead_ancestry_proof"]["passed"] is True
+    assert row["lookahead_ancestry_proof"]["proof"] == str(proof)
+    assert _canonical_cell(build_performance_coverage(root), "lookahead")["status"] == "completed"
+    assert collect(root)[0]["lookahead_ancestry_proof"]["replay"]["checked_turns"] == 2
+
+
+@pytest.mark.parametrize("change", ["raw_timing", "calibration", "checker", "rehashed_sibling", "missing_turn"])
+def test_stale_or_tampered_lookahead_proof_excludes_performance(lookahead_campaign, change):
+    root, directory, proof_path = _lookahead_with_bound_proof(lookahead_campaign)
+    proof = json.loads(proof_path.read_text())
+    if change == "raw_timing":
+        path = directory / "cohort_0000.json"
+        record = json.loads(path.read_text())
+        record["elapsed_s"] += 1
+        atomic_json(path, record)
+    elif change == "calibration":
+        atomic_json(lookahead_campaign / proof["calibration"][0]["inputs"][0]["path"], {"changed": True})
+    elif change == "checker":
+        proof["checker_sha256"] = "0" * 64
+    else:
+        record = proof["records"][0]
+        if change == "missing_turn":
+            record["turn_proofs"].pop()
+        else:
+            turn = record["turn_proofs"][0]
+            turn["round_proofs"][0]["ancestor_bits"][2] = 5
+            turn["proposal_chain_sha256"] = digest(turn["round_proofs"])
+        record["turns_sha256"] = digest(record["turn_proofs"])
+    atomic_json(proof_path, proof)
+    row = _canonical_cell(build_coverage(root), "lookahead")
+    assert row["status"] == "blocked" and row["tokens_per_second"] is None
+    assert row["stage_gate_evidence"]["full"]["raw_status"] == "completed"
+    canonical = _canonical_cell(build_performance_coverage(root), "lookahead")
+    assert canonical["status"] == "blocked" and canonical["completed_run_count"] == 0
+
+
+def test_bound_lookahead_sibling_failure_is_a_correctness_failure(lookahead_campaign):
+    from test_lookahead_full_replay import BranchCache, turn
+    from lookahead_full_replay import AncestryFailure, replay_turn, reference
+    root, directory, proof_path = _lookahead_with_bound_proof(lookahead_campaign)
+    path = directory / "cohort_0000.json"
+    record = json.loads(path.read_text())
+    bad = turn((10, 11, 12, 13, 99), (3,))
+    bad["request_id"] = record["questions"][0]["question_id"]
+    record["questions"][0]["turns"] = [bad]
+    atomic_json(path, record)
+    with pytest.raises(AncestryFailure) as raised:
+        replay_turn(BranchCache, [1, 2], bad, {99}, 1024)
+    proof = json.loads(proof_path.read_text())
+    proof.update(status="correctness_failure", passed=False, records=[], checked_questions=0,
+                 checked_turns=0, checked_rounds=0, failing_cohort=reference(path, lookahead_campaign),
+                 failure=raised.value.witness, error=str(raised.value))
+    atomic_json(proof_path, proof)
+    row = _canonical_cell(build_coverage(root), "lookahead")
+    assert row["status"] == "correctness_failure" and row["tokens_per_second"] is None
+    assert "does not follow its actual tree ancestry" in row["reason"]
+    assert _canonical_cell(build_performance_coverage(root), "lookahead")["status"] == "correctness_failure"
+
+
+def test_plot_identifies_model_precision_gpu_and_measured_workload(tmp_path):
+    row = {"status": "completed", "method": "greedy", "batch_size": 2,
+           "performance_configuration_id": "family123", "target_model": "Qwen/Qwen2.5-VL-7B-Instruct",
+           "parameter_dtypes": ["torch.bfloat16"], "gpu_name": "NVIDIA RTX A6000",
+           "completed_questions": 600, "completed_turns": 723, "tokens_per_second": 40}
+    paths = make_plots([row], tmp_path / "plots")
+    assert len(paths) == 1
+    svg = (tmp_path / "plots/family123-tokens_per_second.svg").read_text(encoding="utf-8")
+    for label in ("Qwen2.5-VL-7B-Instruct", "BF16", "NVIDIA RTX A6000", "600 questions / 723 turns",
+                  "Performance family family123", "Aggregate output tokens / second"):
+        assert label in svg
 
 
 def _execution_metadata(directory, verifier, engine="e" * 64, cpu_threads=4):

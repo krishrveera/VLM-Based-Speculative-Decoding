@@ -1,6 +1,7 @@
 """Recount full-test performance and report every requested hardware-specific cell."""
 import argparse
 import csv
+import hashlib
 import json
 from pathlib import Path
 
@@ -143,6 +144,35 @@ def _complete(directory):
     return plan, summary, turns
 
 
+def lookahead_full_evidence(directory):
+    """Require a separate, content-bound replay of this full Lookahead cell."""
+    directory = Path(directory)
+    evidence_root = directory.parents[4]
+    proof = (evidence_root / "results" / "analysis" / "lookahead_ancestry"
+             / directory.parents[1].name / directory.parents[2].name / "full.json")
+    result = {"passed": False, "status": "blocked", "proof": str(proof),
+              "reason": "Awaiting bound independent full Lookahead ancestry replay"}
+    if not proof.is_file():
+        return result
+    try:
+        from lookahead_full_replay import validate_proof
+        checked = validate_proof(directory, proof, evidence_root)
+        result.update(proof_sha256=hashlib.sha256(proof.read_bytes()).hexdigest(),
+                      replay=checked)
+        if checked.get("passed") is True and checked.get("status") == "completed":
+            result.update(passed=True, status="completed",
+                          reason="Independent full Lookahead ancestry replay and content bindings verified")
+        elif checked.get("passed") is False and checked.get("status") == "correctness_failure":
+            result.update(status="correctness_failure",
+                          reason="Independent full Lookahead ancestry replay found a bound correctness failure: "
+                          + "; ".join(checked.get("reasons", [])))
+        else:
+            result["reason"] += ": " + "; ".join(checked.get("reasons", []) or ["Replay is incomplete or invalid"])
+    except (ImportError, OSError, ValueError, KeyError, TypeError) as error:
+        result["reason"] += f": Invalid or unavailable replay proof: {error}"
+    return result
+
+
 def _collect(root, errors=None):
     root = Path(root)
     output = []
@@ -167,6 +197,10 @@ def _collect(root, errors=None):
                 reference_dataset = identity.get("dataset_sha256") if identity["batch_size"] > 60 else mini["identity"].get("dataset_sha256")
                 if smoke["identity"].get("dataset_sha256") != reference_dataset:
                     raise ValueError("Smoke prerequisite dataset does not match the required split")
+            if identity["method"] == "lookahead":
+                ancestry = lookahead_full_evidence(directory)
+                if not ancestry["passed"]:
+                    raise ValueError(ancestry["reason"])
         except (ValueError, KeyError, OSError, TypeError) as error:
             if errors is None:
                 raise
@@ -177,11 +211,17 @@ def _collect(root, errors=None):
         # Both dataset fingerprint and exact cohort plan must match.
         compare_key = digest({"identity": comparable, "cohorts": plan["cohorts"]})
         execution_id = performance_family_id(performance_family_identity(identity), identity["dataset_sha256"])
+        hardware = identity.get("environment", {}).get("hardware", identity.get("hardware"))
         output.append({"method": identity["method"], "batch_size": identity["batch_size"],
                        "hardware_config_id": directory.parents[1].name,
                        "performance_configuration_id": execution_id,
                        "full_dataset_sha256": identity["dataset_sha256"],
                        "validation_source_sha256": identity.get("source", {}).get("numerical_evidence.py"),
+                       "target_model": identity.get("config", {}).get("target_model"),
+                       "parameter_dtypes": identity.get("parameter_dtypes", []),
+                       "configured_dtype": identity.get("config", {}).get("dtype"),
+                       "gpu_name": hardware.get("name") if isinstance(hardware, dict) else hardware,
+                       "lookahead_ancestry_proof": ancestry if identity["method"] == "lookahead" else None,
                        "source": str(directory.relative_to(root)), "comparison_key": compare_key,
                        **{field: smoke.get(field) for field in VALIDATION_FIELDS},
                        **summary, "_turns": turns})
@@ -253,6 +293,9 @@ def _stage_evidence(directory):
             evidence.update(status="completed", reason="Raw terminal cohorts and counts verified",
                             completed_questions=summary["completed_questions"], completed_turns=summary["completed_turns"],
                             identity=plan["identity"])
+            if directory.parent.name == "full" and plan["identity"]["method"] == "lookahead":
+                ancestry = lookahead_full_evidence(directory)
+                evidence.update(lookahead_ancestry=ancestry, status=ancestry["status"], reason=ancestry["reason"])
         elif status.get("status") == "running":
             evidence.update(status="running", reason=message or "Stage is running; no completed result")
         elif status:
@@ -551,6 +594,16 @@ def make_plots(rows, directory):
     paths = []
     for hardware in sorted({group_key(row) for row in rows}):
         group = [row for row in rows if group_key(row) == hardware]
+        def values(field):
+            return sorted({str(row[field]) for row in group if row.get(field) is not None})
+        model = ", ".join(name.rsplit("/", 1)[-1] for name in values("target_model")) or "Target model unspecified"
+        gpu = ", ".join(values("gpu_name")) or "GPU unspecified"
+        dtypes = sorted({dtype.removeprefix("torch.") for row in group for dtype in row.get("parameter_dtypes", [])})
+        dtypes = dtypes or values("configured_dtype")
+        precision = ", ".join({"bfloat16": "BF16", "float16": "FP16", "float32": "FP32"}.get(dtype, dtype)
+                              for dtype in dtypes) or "Precision unspecified"
+        questions, turns = values("completed_questions"), values("completed_turns")
+        workload = f"{', '.join(questions) or '?'} questions / {', '.join(turns) or '?'} turns"
         for field, label, divisor in metrics:
             if not any(row.get(field) is not None for row in group):
                 continue
@@ -564,7 +617,8 @@ def make_plots(rows, directory):
             axis.set_xticks(BATCHES, [str(size) for size in BATCHES])
             axis.set_xlabel("Requested batch size")
             axis.set_ylabel(label)
-            axis.set_title(f"Full MMSpec test • performance family {hardware}")
+            axis.set_title(f"{model} • {precision}\n{gpu} • MMSpec test: {workload}", fontsize=10)
+            figure.supxlabel(f"Performance family {hardware}", fontsize=8, color="0.35")
             axis.grid(True, alpha=0.25)
             if field == "speedup_vs_same_batch_greedy":
                 axis.axhline(1, color="black", linestyle="--", linewidth=0.8)
