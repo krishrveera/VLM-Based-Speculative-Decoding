@@ -1,0 +1,547 @@
+{
+  "schema_version": 1,
+  "kind": "verified_full_workload_capacity_snapshot",
+  "snapshot_utc": "2026-12-01T17:53:47.273304+00:00",
+  "campaign": "specvlm-20261130T072137Z",
+  "evidence_root_local": "D:\\SpecVLM-experiments\\specvlm-20261130T072137Z",
+  "requested_batch_size": 32,
+  "dtype": "bfloat16",
+  "dataset": {
+    "split": "test",
+    "fingerprint_sha256": "92125389a997e21305b214ee58fad7809f4b8812b35731be77753f49324d5093",
+    "expected_questions": 600,
+    "expected_turns": 723,
+    "questions": {
+      "path": "manifests/evidence-snapshots/440028aaa95325919659675b1f7239a55fe348492b8ca4b691882bef56895c35/mmspec.jsonl",
+      "sha256": "440028aaa95325919659675b1f7239a55fe348492b8ca4b691882bef56895c35"
+    }
+  },
+  "hardware": {
+    "name": "NVIDIA RTX A6000",
+    "memory_bytes": 50897289216,
+    "compute_capability": [
+      8,
+      6
+    ],
+    "driver": "575.57.08"
+  },
+  "source": {
+    "canonical_project_sha": "b9d2b76099f123f6a1623f8d78d53fc312f8062b",
+    "capacity_project_sha": "6dfb7b987c43e2f146918efa84815cb4d6eb57ea",
+    "canonical_archive": {
+      "path": "manifests/evidence-snapshots/7fcf7467094f845a4fd03bfd48024d7b1d5777b033f3e3ee24b2910335acd2d9/source-r15.tgz",
+      "sha256": "7fcf7467094f845a4fd03bfd48024d7b1d5777b033f3e3ee24b2910335acd2d9"
+    },
+    "capacity_archive": {
+      "path": "manifests/evidence-snapshots/f6cb50d1770b0cdc1e7535ddbfae305fa40b612ab0a431ced07e68a2843bb4c0/capacity-r1.tgz",
+      "sha256": "f6cb50d1770b0cdc1e7535ddbfae305fa40b612ab0a431ced07e68a2843bb4c0"
+    },
+    "checker_path": "full_batch runs/tools/full_capacity_evidence.py",
+    "checker_project_sha": "cb80ea2",
+    "checker_sha256": "719f04dc2e3fb755e76c44a0dd69cc9287a81d98945fa1bcf74574aa3b8cd70e",
+    "upstream_sha": "290486861eabd746075ca776adb66175636c1fc0"
+  },
+  "workload": {
+    "sample_order": "original dataset order",
+    "batch_policy": "fixed cohort without replacement",
+    "warmup_count": 3,
+    "warmup_max_new_tokens": 16,
+    "max_new_tokens": 1024,
+    "failed_question_ids": [
+      "mmspec_097",
+      "mmspec_098",
+      "mmspec_099",
+      "mmspec_100",
+      "mmspec_101",
+      "mmspec_102",
+      "mmspec_103",
+      "mmspec_104",
+      "mmspec_105",
+      "mmspec_106",
+      "mmspec_107",
+      "mmspec_108",
+      "mmspec_109",
+      "mmspec_110",
+      "mmspec_111",
+      "mmspec_112",
+      "mmspec_113",
+      "mmspec_114",
+      "mmspec_115",
+      "mmspec_116",
+      "mmspec_117",
+      "mmspec_118",
+      "mmspec_119",
+      "mmspec_120",
+      "mmspec_121",
+      "mmspec_122",
+      "mmspec_123",
+      "mmspec_124",
+      "mmspec_125",
+      "mmspec_126",
+      "mmspec_127",
+      "mmspec_128"
+    ],
+    "common_failed_cohort_index": 3,
+    "partial_decode_trace_available": false,
+    "full_prefill_and_failing_forward_hooks_available": true
+  },
+  "scope": {
+    "methods_attempted": [
+      "greedy",
+      "vispec",
+      "eagle",
+      "eagle2",
+      "eagle3",
+      "medusa",
+      "msd",
+      "pld",
+      "sam",
+      "recycling"
+    ],
+    "observed_oom_count": 10,
+    "lookahead": "Not executed here; separate reproduced ancestry correctness failure remains the reason for blocking."
+  },
+  "interpretation": "Each row is independently observed BF16 full-order capacity exhaustion. No diagnostic timing enters performance tables; this is distinct from the earlier FP32 validation-reference OOMs. Reserved minus allocated is reserved-unallocated memory, not a measured inactive-split statistic.",
+  "rows": [
+    {
+      "method": "greedy",
+      "requested_batch_size": 32,
+      "status": "OOM",
+      "job_id": "14215737",
+      "proof": {
+        "path": "results/analysis/full_capacity/greedy/batch_32.json",
+        "sha256": "705fc7d47e6229968f3f028977fdf7a00eab639b6c489e43efe1806e5a4f290a"
+      },
+      "report": {
+        "path": "results/diagnostics/full-capacity-job-14215737-greedy-1796145844244518594/report.json",
+        "sha256": "553aec7c50ac4b3e703ed76621fbc48568d52650426c4781d81622c288280800"
+      },
+      "accounting": {
+        "path": "manifests/evidence-snapshots/9d1ee3579cdc2f7593b113d60dd96c8b7710a7925bebf0d3a124d5d1f0b081c9/20261201T174751Z-14215737-1796147271273081847.json",
+        "sha256": "9d1ee3579cdc2f7593b113d60dd96c8b7710a7925bebf0d3a124d5d1f0b081c9"
+      },
+      "job_state": "FAILED",
+      "job_exit_code": "1:0",
+      "job_elapsed": "00:02:20",
+      "gpu_uuid": "GPU-486dead2-0849-96f5-3f15-171451256fee",
+      "failed_cohort_index": 3,
+      "completed_questions": 96,
+      "completed_turns": 96,
+      "phase": "target_prefill_vision_sdpa",
+      "input_shape": [
+        32,
+        1279
+      ],
+      "pixel_values_shape": [
+        118296,
+        1176
+      ],
+      "attempted_allocation_gib": 26.07,
+      "free_at_failure_gib": 12.1,
+      "cuda_memory_bytes": {
+        "allocated_bytes": 33969487872,
+        "reserved_bytes": 37553700864,
+        "peak_allocated_bytes": 33969488896,
+        "peak_reserved_bytes": 38830866432
+      },
+      "performance_eligible": false,
+      "correctness_validated": false
+    },
+    {
+      "method": "vispec",
+      "requested_batch_size": 32,
+      "status": "OOM",
+      "job_id": "14215762",
+      "proof": {
+        "path": "results/analysis/full_capacity/vispec/batch_32.json",
+        "sha256": "1a2e987027c7d0aa4623785ab6b422def51dbe06c9593c493c8130930be25025"
+      },
+      "report": {
+        "path": "results/diagnostics/full-capacity-job-14215762-vispec-1796146195658760108/report.json",
+        "sha256": "773f44ed654755eb5d4a105bd8e900ec66479bb6428fd40d8dee88a8567e484a"
+      },
+      "accounting": {
+        "path": "manifests/evidence-snapshots/a1732c11c5791bab4c9662e6ea7271c5f9e082c2578232f5e4a34377f98d89de/20261201T174751Z-14215762-1796147271285626684.json",
+        "sha256": "a1732c11c5791bab4c9662e6ea7271c5f9e082c2578232f5e4a34377f98d89de"
+      },
+      "job_state": "FAILED",
+      "job_exit_code": "1:0",
+      "job_elapsed": "00:02:58",
+      "gpu_uuid": "GPU-240842a3-e124-87ed-b318-8cf518f664eb",
+      "failed_cohort_index": 3,
+      "completed_questions": 96,
+      "completed_turns": 96,
+      "phase": "target_prefill_vision_sdpa",
+      "input_shape": [
+        32,
+        1279
+      ],
+      "pixel_values_shape": [
+        118296,
+        1176
+      ],
+      "attempted_allocation_gib": 26.07,
+      "free_at_failure_gib": 10.41,
+      "cuda_memory_bytes": {
+        "allocated_bytes": 35757907456,
+        "reserved_bytes": 39369834496,
+        "peak_allocated_bytes": 35757908480,
+        "peak_reserved_bytes": 40653291520
+      },
+      "performance_eligible": false,
+      "correctness_validated": false
+    },
+    {
+      "method": "eagle",
+      "requested_batch_size": 32,
+      "status": "OOM",
+      "job_id": "14215763",
+      "proof": {
+        "path": "results/analysis/full_capacity/eagle/batch_32.json",
+        "sha256": "e46f3aeb4900c8265171c16f4b745765327f33af38cf132ec09842ede2571271"
+      },
+      "report": {
+        "path": "results/diagnostics/full-capacity-job-14215763-eagle-1796146267222216300/report.json",
+        "sha256": "242ab38bf19dd93cfd9ee91b13a1a1a46f8671e938ff48bf89965a846454b852"
+      },
+      "accounting": {
+        "path": "manifests/evidence-snapshots/e614b8ff2a39625a80237823a177642a7cce7acd65ba744a00e2dd7ebd36405b/20261201T174751Z-14215763-1796147271315961853.json",
+        "sha256": "e614b8ff2a39625a80237823a177642a7cce7acd65ba744a00e2dd7ebd36405b"
+      },
+      "job_state": "FAILED",
+      "job_exit_code": "1:0",
+      "job_elapsed": "00:02:48",
+      "gpu_uuid": "GPU-486dead2-0849-96f5-3f15-171451256fee",
+      "failed_cohort_index": 3,
+      "completed_questions": 96,
+      "completed_turns": 96,
+      "phase": "target_prefill_vision_sdpa",
+      "input_shape": [
+        32,
+        1279
+      ],
+      "pixel_values_shape": [
+        118296,
+        1176
+      ],
+      "attempted_allocation_gib": 26.07,
+      "free_at_failure_gib": 10.58,
+      "cuda_memory_bytes": {
+        "allocated_bytes": 35582283264,
+        "reserved_bytes": 39183187968,
+        "peak_allocated_bytes": 35582284288,
+        "peak_reserved_bytes": 40464547840
+      },
+      "performance_eligible": false,
+      "correctness_validated": false
+    },
+    {
+      "method": "eagle2",
+      "requested_batch_size": 32,
+      "status": "OOM",
+      "job_id": "14215764",
+      "proof": {
+        "path": "results/analysis/full_capacity/eagle2/batch_32.json",
+        "sha256": "1b50d29aafd7d2962a5fac60ba2c40834899052b83fc6c60453e26195051588e"
+      },
+      "report": {
+        "path": "results/diagnostics/full-capacity-job-14215764-eagle2-1796146443496154218/report.json",
+        "sha256": "37cdfdbbc6524e61b585078072b741530a51f701eb4f4d4efa8072a44fe36f3e"
+      },
+      "accounting": {
+        "path": "manifests/evidence-snapshots/d0d0256657beb24e142fc4c3ff55dae27070da370f0105547be984b7505208a5/20261201T174751Z-14215764-1796147271330006706.json",
+        "sha256": "d0d0256657beb24e142fc4c3ff55dae27070da370f0105547be984b7505208a5"
+      },
+      "job_state": "FAILED",
+      "job_exit_code": "1:0",
+      "job_elapsed": "00:02:39",
+      "gpu_uuid": "GPU-486dead2-0849-96f5-3f15-171451256fee",
+      "failed_cohort_index": 3,
+      "completed_questions": 96,
+      "completed_turns": 96,
+      "phase": "target_prefill_vision_sdpa",
+      "input_shape": [
+        32,
+        1279
+      ],
+      "pixel_values_shape": [
+        118296,
+        1176
+      ],
+      "attempted_allocation_gib": 26.07,
+      "free_at_failure_gib": 10.58,
+      "cuda_memory_bytes": {
+        "allocated_bytes": 35582283264,
+        "reserved_bytes": 39183187968,
+        "peak_allocated_bytes": 35582284288,
+        "peak_reserved_bytes": 40460353536
+      },
+      "performance_eligible": false,
+      "correctness_validated": false
+    },
+    {
+      "method": "eagle3",
+      "requested_batch_size": 32,
+      "status": "OOM",
+      "job_id": "14215765",
+      "proof": {
+        "path": "results/analysis/full_capacity/eagle3/batch_32.json",
+        "sha256": "b68c22bd38e4314278ac8e0ab41c7667386f4e382369d790089fcd44446e2866"
+      },
+      "report": {
+        "path": "results/diagnostics/full-capacity-job-14215765-eagle3-1796146593559306900/report.json",
+        "sha256": "39fcadd8b289186ec066a264f9658406b86b74c041f38569c467a666cba2e5d6"
+      },
+      "accounting": {
+        "path": "manifests/evidence-snapshots/78733a824d57a6acfa93fedde23c092309ee17069078fa281bd53813b53cff09/20261201T174751Z-14215765-1796147271350287946.json",
+        "sha256": "78733a824d57a6acfa93fedde23c092309ee17069078fa281bd53813b53cff09"
+      },
+      "job_state": "FAILED",
+      "job_exit_code": "1:0",
+      "job_elapsed": "00:03:56",
+      "gpu_uuid": "GPU-240842a3-e124-87ed-b318-8cf518f664eb",
+      "failed_cohort_index": 3,
+      "completed_questions": 96,
+      "completed_turns": 96,
+      "phase": "target_prefill_vision_sdpa",
+      "input_shape": [
+        32,
+        1279
+      ],
+      "pixel_values_shape": [
+        118296,
+        1176
+      ],
+      "attempted_allocation_gib": 26.07,
+      "free_at_failure_gib": 11.32,
+      "cuda_memory_bytes": {
+        "allocated_bytes": 34795417600,
+        "reserved_bytes": 38392561664,
+        "peak_allocated_bytes": 34795418624,
+        "peak_reserved_bytes": 39688601600
+      },
+      "performance_eligible": false,
+      "correctness_validated": false
+    },
+    {
+      "method": "medusa",
+      "requested_batch_size": 32,
+      "status": "OOM",
+      "job_id": "14215766",
+      "proof": {
+        "path": "results/analysis/full_capacity/medusa/batch_32.json",
+        "sha256": "3f143b0f064904aaa861fe7d9f69486481311491095410a39d893104646cb18a"
+      },
+      "report": {
+        "path": "results/diagnostics/full-capacity-job-14215766-medusa-1796146849426592510/report.json",
+        "sha256": "b9b0f86b322c55a14c141cbbf6fc4782a3e931c4b90ac482f626234fb5c61ec7"
+      },
+      "accounting": {
+        "path": "manifests/evidence-snapshots/08ff4af2ab562341e2d6af26714e09da3123a7fd45b8eada02611a3df5892110/20261201T174751Z-14215766-1796147271360862456.json",
+        "sha256": "08ff4af2ab562341e2d6af26714e09da3123a7fd45b8eada02611a3df5892110"
+      },
+      "job_state": "FAILED",
+      "job_exit_code": "1:0",
+      "job_elapsed": "00:03:09",
+      "gpu_uuid": "GPU-8d59c20e-811b-9336-c483-cb4a882b7920",
+      "failed_cohort_index": 3,
+      "completed_questions": 96,
+      "completed_turns": 96,
+      "phase": "target_prefill_vision_sdpa",
+      "input_shape": [
+        32,
+        1279
+      ],
+      "pixel_values_shape": [
+        118296,
+        1176
+      ],
+      "attempted_allocation_gib": 26.07,
+      "free_at_failure_gib": 11.01,
+      "cuda_memory_bytes": {
+        "allocated_bytes": 35137099776,
+        "reserved_bytes": 38726008832,
+        "peak_allocated_bytes": 35137100800,
+        "peak_reserved_bytes": 39994785792
+      },
+      "performance_eligible": false,
+      "correctness_validated": false
+    },
+    {
+      "method": "msd",
+      "requested_batch_size": 32,
+      "status": "OOM",
+      "job_id": "14215767",
+      "proof": {
+        "path": "results/analysis/full_capacity/msd/batch_32.json",
+        "sha256": "e25a8f8b555c1604566959f7e5e93ad5489c541eec70a45d36c28d9e2a9be44c"
+      },
+      "report": {
+        "path": "results/diagnostics/full-capacity-job-14215767-msd-1796146849426636640/report.json",
+        "sha256": "857b09556c194fb897d6b1c7835b14b47341b6c114a9d865cb8b4a742c135b7f"
+      },
+      "accounting": {
+        "path": "manifests/evidence-snapshots/2798bf2c640346be22a286bb0735dab860106ff490773cda965cbf2d82d75499/20261201T174751Z-14215767-1796147271378938409.json",
+        "sha256": "2798bf2c640346be22a286bb0735dab860106ff490773cda965cbf2d82d75499"
+      },
+      "job_state": "FAILED",
+      "job_exit_code": "1:0",
+      "job_elapsed": "00:03:12",
+      "gpu_uuid": "GPU-240842a3-e124-87ed-b318-8cf518f664eb",
+      "failed_cohort_index": 3,
+      "completed_questions": 96,
+      "completed_turns": 96,
+      "phase": "target_prefill_vision_sdpa",
+      "input_shape": [
+        32,
+        1279
+      ],
+      "pixel_values_shape": [
+        118296,
+        1176
+      ],
+      "attempted_allocation_gib": 26.07,
+      "free_at_failure_gib": 10.59,
+      "cuda_memory_bytes": {
+        "allocated_bytes": 35580203008,
+        "reserved_bytes": 39181090816,
+        "peak_allocated_bytes": 35580204032,
+        "peak_reserved_bytes": 40458256384
+      },
+      "performance_eligible": false,
+      "correctness_validated": false
+    },
+    {
+      "method": "pld",
+      "requested_batch_size": 32,
+      "status": "OOM",
+      "job_id": "14215768",
+      "proof": {
+        "path": "results/analysis/full_capacity/pld/batch_32.json",
+        "sha256": "8ff8e076b007c09c4bf640f4c517ffb635259ff2943102b7c2228f42b8d331b2"
+      },
+      "report": {
+        "path": "results/diagnostics/full-capacity-job-14215768-pld-1796147070272480639/report.json",
+        "sha256": "fdad4e8b973031c9c08197c91327cc1da05188945ea4e87336a84555d8388ba8"
+      },
+      "accounting": {
+        "path": "manifests/evidence-snapshots/2d18aaa75dfa4dad49d05deb0c4a5df6f76cc1db9c960e5118ea977781438518/20261201T174751Z-14215768-1796147271390416445.json",
+        "sha256": "2d18aaa75dfa4dad49d05deb0c4a5df6f76cc1db9c960e5118ea977781438518"
+      },
+      "job_state": "FAILED",
+      "job_exit_code": "1:0",
+      "job_elapsed": "00:02:33",
+      "gpu_uuid": "GPU-8d59c20e-811b-9336-c483-cb4a882b7920",
+      "failed_cohort_index": 3,
+      "completed_questions": 96,
+      "completed_turns": 96,
+      "phase": "target_prefill_vision_sdpa",
+      "input_shape": [
+        32,
+        1279
+      ],
+      "pixel_values_shape": [
+        118296,
+        1176
+      ],
+      "attempted_allocation_gib": 26.07,
+      "free_at_failure_gib": 12.1,
+      "cuda_memory_bytes": {
+        "allocated_bytes": 33969487872,
+        "reserved_bytes": 37553700864,
+        "peak_allocated_bytes": 33969488896,
+        "peak_reserved_bytes": 38814089216
+      },
+      "performance_eligible": false,
+      "correctness_validated": false
+    },
+    {
+      "method": "sam",
+      "requested_batch_size": 32,
+      "status": "OOM",
+      "job_id": "14215769",
+      "proof": {
+        "path": "results/analysis/full_capacity/sam/batch_32.json",
+        "sha256": "6dd090768d6212f175fde827c40753b48e8308528ed50f05a3686d0c170172cc"
+      },
+      "report": {
+        "path": "results/diagnostics/full-capacity-job-14215769-sam-1796147070272561279/report.json",
+        "sha256": "8f659604f2a88a0177bbd7ea29381313a78ae8964a5defd67f94e1ef70d2b648"
+      },
+      "accounting": {
+        "path": "manifests/evidence-snapshots/9b743280b303c58df319e72e91425dbc48e44ffa89e8d59807d1db510fe488cd/20261201T174751Z-14215769-1796147271405691618.json",
+        "sha256": "9b743280b303c58df319e72e91425dbc48e44ffa89e8d59807d1db510fe488cd"
+      },
+      "job_state": "FAILED",
+      "job_exit_code": "1:0",
+      "job_elapsed": "00:02:35",
+      "gpu_uuid": "GPU-240842a3-e124-87ed-b318-8cf518f664eb",
+      "failed_cohort_index": 3,
+      "completed_questions": 96,
+      "completed_turns": 96,
+      "phase": "target_prefill_vision_sdpa",
+      "input_shape": [
+        32,
+        1279
+      ],
+      "pixel_values_shape": [
+        118296,
+        1176
+      ],
+      "attempted_allocation_gib": 26.07,
+      "free_at_failure_gib": 12.1,
+      "cuda_memory_bytes": {
+        "allocated_bytes": 33969487872,
+        "reserved_bytes": 37553700864,
+        "peak_allocated_bytes": 33969488896,
+        "peak_reserved_bytes": 38807797760
+      },
+      "performance_eligible": false,
+      "correctness_validated": false
+    },
+    {
+      "method": "recycling",
+      "requested_batch_size": 32,
+      "status": "OOM",
+      "job_id": "14215770",
+      "proof": {
+        "path": "results/analysis/full_capacity/recycling/batch_32.json",
+        "sha256": "4c7f50082649bca652a2dcc39691c1179426276374f4e9a50d24b3bea6a54945"
+      },
+      "report": {
+        "path": "results/diagnostics/full-capacity-job-14215770-recycling-1796147260512121014/report.json",
+        "sha256": "e85310e4ecbacb42e5a86642b6c7bbeb4ca017c3be0e8ad972faa466a4f2e118"
+      },
+      "accounting": {
+        "path": "manifests/evidence-snapshots/d281aa2a7da1fb4f53ded4641622c4a1e1a4499bbbd28bcbc4e7df9b13914bcb/20261201T175140Z-14215770-1796147500872005364.json",
+        "sha256": "d281aa2a7da1fb4f53ded4641622c4a1e1a4499bbbd28bcbc4e7df9b13914bcb"
+      },
+      "job_state": "FAILED",
+      "job_exit_code": "1:0",
+      "job_elapsed": "00:02:34",
+      "gpu_uuid": "GPU-8d59c20e-811b-9336-c483-cb4a882b7920",
+      "failed_cohort_index": 3,
+      "completed_questions": 96,
+      "completed_turns": 96,
+      "phase": "target_prefill_vision_sdpa",
+      "input_shape": [
+        32,
+        1279
+      ],
+      "pixel_values_shape": [
+        118296,
+        1176
+      ],
+      "attempted_allocation_gib": 26.07,
+      "free_at_failure_gib": 12.07,
+      "cuda_memory_bytes": {
+        "allocated_bytes": 33969487872,
+        "reserved_bytes": 37591449600,
+        "peak_allocated_bytes": 33969488896,
+        "peak_reserved_bytes": 50361008128
+      },
+      "performance_eligible": false,
+      "correctness_validated": false
+    }
+  ]
+}
