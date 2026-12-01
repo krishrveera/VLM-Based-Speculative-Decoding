@@ -1,0 +1,95 @@
+{
+  "kind": "exact_final_plot_copies",
+  "source_analysis_receipt": {
+    "path": "manifests/independent_verification/analysis-invocation-20261201T201624Z.json",
+    "sha256": "4216a620c2490185db4ad64841bfeff5a66e6b6054e111e381af30aa4ae19271",
+    "bytes": 4038
+  },
+  "source_bundle": {
+    "path": "manifests/independent_verification/final-analysis-668f644-20261201T1847Z/sources.json",
+    "sha256": "4e085d5adfbde1dfd8fbc987eb2f67701daeba5c4712680392ca230bb4fe84ef",
+    "bytes": 7814
+  },
+  "files": [
+    {
+      "path": "full_batch runs/campaigns/insomnia-20261130/plots-20261201T201735Z/febc7101e0f1e045-accepted_draft_tokens_per_round.png",
+      "sha256": "e69e23976992e09f10aa08febff2be3781389491f9d206a3c606eafee8c2fae4",
+      "bytes": 101992,
+      "source": {
+        "path": "results/analysis/snapshots/main-20261201T201735Z/febc7101e0f1e045-accepted_draft_tokens_per_round.png",
+        "sha256": "e69e23976992e09f10aa08febff2be3781389491f9d206a3c606eafee8c2fae4",
+        "bytes": 101992
+      }
+    },
+    {
+      "path": "full_batch runs/campaigns/insomnia-20261130/plots-20261201T201735Z/febc7101e0f1e045-accepted_draft_tokens_per_round.svg",
+      "sha256": "9575f701a330ac7d83de44ab6646b93e03e85b1b458e22831ac28707d60c4b90",
+      "bytes": 69043,
+      "source": {
+        "path": "results/analysis/snapshots/main-20261201T201735Z/febc7101e0f1e045-accepted_draft_tokens_per_round.svg",
+        "sha256": "9575f701a330ac7d83de44ab6646b93e03e85b1b458e22831ac28707d60c4b90",
+        "bytes": 69043
+      }
+    },
+    {
+      "path": "full_batch runs/campaigns/insomnia-20261130/plots-20261201T201735Z/febc7101e0f1e045-peak_gpu_allocated_bytes.png",
+      "sha256": "16e2b8b4c5ffbb3861073aa5b6db37e831ebd1632f7c531fb32f20e550e7b59d",
+      "bytes": 135238,
+      "source": {
+        "path": "results/analysis/snapshots/main-20261201T201735Z/febc7101e0f1e045-peak_gpu_allocated_bytes.png",
+        "sha256": "16e2b8b4c5ffbb3861073aa5b6db37e831ebd1632f7c531fb32f20e550e7b59d",
+        "bytes": 135238
+      }
+    },
+    {
+      "path": "full_batch runs/campaigns/insomnia-20261130/plots-20261201T201735Z/febc7101e0f1e045-peak_gpu_allocated_bytes.svg",
+      "sha256": "fb8da293f97039bcf7761c1f80c4d64efb0f55175bea38e4d27bd2ae0df4e0a7",
+      "bytes": 68919,
+      "source": {
+        "path": "results/analysis/snapshots/main-20261201T201735Z/febc7101e0f1e045-peak_gpu_allocated_bytes.svg",
+        "sha256": "fb8da293f97039bcf7761c1f80c4d64efb0f55175bea38e4d27bd2ae0df4e0a7",
+        "bytes": 68919
+      }
+    },
+    {
+      "path": "full_batch runs/campaigns/insomnia-20261130/plots-20261201T201735Z/febc7101e0f1e045-speedup_vs_same_batch_greedy.png",
+      "sha256": "ffaaa84557be68cd42fbc2e2715e30e11b1ad7f7baa09a56a2d02e9032fddb1a",
+      "bytes": 162450,
+      "source": {
+        "path": "results/analysis/snapshots/main-20261201T201735Z/febc7101e0f1e045-speedup_vs_same_batch_greedy.png",
+        "sha256": "ffaaa84557be68cd42fbc2e2715e30e11b1ad7f7baa09a56a2d02e9032fddb1a",
+        "bytes": 162450
+      }
+    },
+    {
+      "path": "full_batch runs/campaigns/insomnia-20261130/plots-20261201T201735Z/febc7101e0f1e045-speedup_vs_same_batch_greedy.svg",
+      "sha256": "c36f424b07b4fa06ad5d602d06096032023f66fbc03691defedc080342b6f070",
+      "bytes": 69117,
+      "source": {
+        "path": "results/analysis/snapshots/main-20261201T201735Z/febc7101e0f1e045-speedup_vs_same_batch_greedy.svg",
+        "sha256": "c36f424b07b4fa06ad5d602d06096032023f66fbc03691defedc080342b6f070",
+        "bytes": 69117
+      }
+    },
+    {
+      "path": "full_batch runs/campaigns/insomnia-20261130/plots-20261201T201735Z/febc7101e0f1e045-tokens_per_second.png",
+      "sha256": "b9d70792bfb8999fd156ca2095caf5c83193d7e305e942070e562cf7ac2fbd0e",
+      "bytes": 177808,
+      "source": {
+        "path": "results/analysis/snapshots/main-20261201T201735Z/febc7101e0f1e045-tokens_per_second.png",
+        "sha256": "b9d70792bfb8999fd156ca2095caf5c83193d7e305e942070e562cf7ac2fbd0e",
+        "bytes": 177808
+      }
+    },
+    {
+      "path": "full_batch runs/campaigns/insomnia-20261130/plots-20261201T201735Z/febc7101e0f1e045-tokens_per_second.svg",
+      "sha256": "fe8694be5baefa08c53d1c379d276bbb7319da8a9f29e6a8c09c567ddd5e4edb",
+      "bytes": 68138,
+      "source": {
+        "path": "results/analysis/snapshots/main-20261201T201735Z/febc7101e0f1e045-tokens_per_second.svg",
+        "sha256": "fe8694be5baefa08c53d1c379d276bbb7319da8a9f29e6a8c09c567ddd5e4edb",
+        "bytes": 68138
+      }
+    }
+  ]
+}

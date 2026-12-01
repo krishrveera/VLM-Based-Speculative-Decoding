@@ -1,3 +1,5 @@
 *.sh text eol=lf
 *.sbatch text eol=lf
 "full_batch runs/campaigns/**" text eol=lf
+"full_batch runs/campaigns/**/*.png" -text
+"full_batch runs/campaigns/**/*.svg" -text
