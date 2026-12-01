@@ -1,0 +1,32 @@
+{
+  "kind": "final_post_sync_backup_verification",
+  "created_at_utc": "2026-12-01T20:24:43.540439+00:00",
+  "passed": true,
+  "raw_results_logs_manifests_rsync_exit_code": 0,
+  "verified_bound_artifacts": 145,
+  "publication_git_bytes_identical": true,
+  "owned_jobs_terminal": 327,
+  "active_jobs": 0,
+  "coverage_rows": 66,
+  "verified_measurements": 50,
+  "historical_mmspec_repro_unchanged": true,
+  "input_manifests": [
+    {
+      "path": "results/analysis/publication-20261201T201735Z/publication-manifest.json",
+      "sha256": "0810b2c47b162931771bb34bf1959ee43dda333a606ab3b36208f8db4981ed68"
+    },
+    {
+      "path": "manifests/source-archive-backup-20261201T1953Z.json",
+      "sha256": "1342e16c3d863fdc8de7b739f1314c21895a778e2f51063ea9d9ae8d09e33375"
+    },
+    {
+      "path": "manifests/slurm-accounting-20261201T195520.401156Z-30289f7bd8e14e8e85fad8d80cfcadf7.json",
+      "sha256": "2549f97a32efa3745246fbfc90450e0affbb315eb9b302ec424fde0c5b698c09"
+    },
+    {
+      "path": "manifests/independent_verification/csv-audit-20261201T2018Z.json",
+      "sha256": "8b17aea38bbdddcce31f5e808afc3d28eb4e36a6bfb9cb0646e0078a59486616"
+    }
+  ],
+  "scope": "Checks frozen publication bytes against Git HEAD, execution archives/controllers and all terminal accounting input files after full remote-to-local synchronization; admitted raw cohort coverage and correctness remain bound by the independent full proofs."
+}

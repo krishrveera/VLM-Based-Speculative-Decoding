@@ -2154,8 +2154,13 @@
         64
       ]
     },
-    "delivery_backup": "in_progress",
-    "final_git_push": "in_progress",
-    "scope": "Execution and result analysis are complete with the recorded capacity and correctness limits. Final delivery backup and Git publication are separate pending closure steps; no backup-complete claim is made here."
+    "delivery_backup": "complete_verified",
+    "final_git_push": "complete",
+    "scope": "Campaign execution, independent analysis, artifact publication and verified local backup are complete with the recorded capacity and correctness limits. No campaign jobs remain active. Exact runtime snapshots and raw failed attempts are retained.",
+    "delivery_closed_at_utc": "2026-12-01T20:25:06.618364+00:00",
+    "delivery_backup_evidence": {
+      "path": "full_batch runs/campaigns/insomnia-20261130/delivery-backup-20261201T2025Z.json",
+      "sha256": "933c9607223aa0496c8a9cf42e735ce12498ab038b40d81bd5b9147685bbddcf"
+    }
   }
 }
