@@ -77,16 +77,22 @@ def _checkpoint_state(path: Path):
 def _strict_load(layer, state, method):
     """Never allow the upstream loader's silent random/mismatched parameters."""
     ignored = []
+    expected = layer.state_dict()
     if method in {"eagle", "eagle2"} and "weight" in state:
-        # The published EAGLE snapshot includes this extra embedding tensor.
-        # Pinned spec_model.py discards it unconditionally. Accept that documented
-        # exception only after proving it duplicates the named embedding exactly.
-        if "embed_tokens.weight" not in state or not torch.equal(state["weight"], state["embed_tokens.weight"]):
-            raise ValueError("EAGLE bare weight is not an exact duplicate of embed_tokens.weight")
+        # Pinned eagle/spec_model.py:231-233 and eagle2/spec_model.py:228-230
+        # discard this unused key before loading. It need not equal embeddings:
+        # training separately registers a frozen output head with Accelerator,
+        # whose state dict has a bare weight when training exports are merged.
+        # Validate only this known extra tensor's format, then strictly validate
+        # every real model key below. Never substitute it for a missing embedding.
+        bare = state["weight"]
+        embedding = expected.get("embed_tokens.weight")
+        if (embedding is None or bare.shape != embedding.shape
+                or not torch.is_floating_point(bare)):
+            raise ValueError("EAGLE unused bare weight must have vocabulary-by-hidden shape and floating dtype")
         state = dict(state)
         del state["weight"]
-        ignored.append("weight: verified duplicate of embed_tokens.weight")
-    expected = layer.state_dict()
+        ignored.append("weight: unused bare weight discarded per pinned upstream")
     missing = sorted(expected.keys() - state.keys())
     unexpected = sorted(state.keys() - expected.keys())
     shapes = {
@@ -111,8 +117,8 @@ class UpstreamDrafterAdapter:
     ``checkpoint_path`` is a local directory or weight file. ``config_path`` may
     explicitly identify a separately staged, pinned config; otherwise the
     checkpoint's config.json is mandatory. There are no missing-key exceptions;
-    the documented EAGLE bare ``weight`` key is allowed only when verified to be
-    an exact duplicate of ``embed_tokens.weight``.
+    the documented unused EAGLE bare ``weight`` key is discarded as in pinned
+    upstream after checking its vocabulary-by-hidden shape and floating dtype.
 
     The topK algorithm is called unchanged. The mutable fields audited at the
     pinned revision are stable_kv, last_img_hidden (ViSpec), and tree_mask. The
@@ -195,7 +201,7 @@ class UpstreamDrafterAdapter:
             "total_tokens": total_tokens, "depth": depth, "top_k": top_k,
             "threshold": threshold, "num_q": num_q if method == "vispec" else None,
             "drafting_policy": "sequential_per_request_shared_weights",
-            "checkpoint_loading": "strict_except_verified_duplicate_embedding",
+            "checkpoint_loading": "strict_except_documented_upstream_unused_keys",
             "ignored_checkpoint_keys": ignored_keys,
             "request_state": ["stable_kv", "last_img_hidden", "rotary_buffers"],
         }

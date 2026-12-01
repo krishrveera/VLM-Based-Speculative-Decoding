@@ -131,11 +131,45 @@ def test_eagle3_is_not_silently_loaded_as_eagle1(make_adapter):
 
 
 @pytest.mark.parametrize("method", ["eagle", "eagle2"])
-def test_known_duplicate_embedding_requires_identical_values(make_adapter, method):
-    adapter = make_adapter(method, mutate=lambda state: state.update({"weight": state["embed_tokens.weight"].clone()}))
-    assert adapter.metadata["ignored_checkpoint_keys"] == ["weight: verified duplicate of embed_tokens.weight"]
-    with pytest.raises(ValueError, match="not an exact duplicate"):
-        make_adapter(method, mutate=lambda state: state.update({"weight": state["embed_tokens.weight"] + 1}))
+def test_unused_bare_weight_does_not_change_eagle_proposals(make_adapter, method):
+    seed = torch.random.get_rng_state()
+    baseline = make_adapter(method)
+    torch.random.set_rng_state(seed)
+    adapter = make_adapter(method, mutate=lambda state: state.update({
+        "weight": (state["embed_tokens.weight"] + 100).to(torch.bfloat16),
+    }))
+    assert adapter.metadata["ignored_checkpoint_keys"] == [
+        "weight: unused bare weight discarded per pinned upstream",
+    ]
+    assert_tensors_equal(adapter.spec_layer.state_dict().values(), baseline.spec_layer.state_dict().values())
+    assert_tensors_equal([adapter.head.weight], [baseline.head.weight])
+    hidden, ids, embeds, mask = request(8)
+    for count in (None, 2):
+        if count is not None:
+            hidden = torch.randn(1, count, 16)
+            ids = torch.cat((ids, torch.randint(1, 29, (1, count))), dim=1)
+            embeds, mask = None, None
+        actual = adapter.propose("a", hidden, ids, inputs_embeds=embeds, image_mask=mask)
+        expected = baseline.propose("a", hidden, ids, inputs_embeds=embeds, image_mask=mask)
+        assert_tensors_equal(actual, expected)
+
+
+@pytest.mark.parametrize("method", ["eagle", "eagle2"])
+@pytest.mark.parametrize("fault", ["shape", "integer", "missing_embedding", "unexpected"])
+def test_unused_bare_weight_exception_keeps_checkpoint_validation_strict(make_adapter, method, fault):
+    def mutate(state):
+        state["weight"] = state["embed_tokens.weight"] + 100
+        if fault == "shape":
+            state["weight"] = torch.zeros(1)
+        elif fault == "integer":
+            state["weight"] = state["weight"].long()
+        elif fault == "missing_embedding":
+            del state["embed_tokens.weight"]
+        else:
+            state["unrecognized.weight"] = torch.zeros(1)
+    message = "unused bare weight" if fault in {"shape", "integer"} else "checkpoint architecture mismatch"
+    with pytest.raises(ValueError, match=message):
+        make_adapter(method, mutate=mutate)
 
 
 def test_eagle2_uses_published_threshold_and_dynamic_tree(make_adapter):
