@@ -1,0 +1,122 @@
+{
+  "job_id": "14197014",
+  "attempts": [
+    {
+      "key": "tests:all:preflight:B2",
+      "kind": "tests",
+      "method": "all",
+      "stage": "preflight",
+      "batch_size": 2,
+      "attempt": 4,
+      "command": [
+        "/insomnia001/depts/edu/users/srk2211/specvlm-20261130T072137Z/env/bin/python",
+        "-m",
+        "pytest",
+        "/insomnia001/depts/edu/users/srk2211/specvlm-20261130T072137Z/source-r8/full_batch runs/tests",
+        "-q",
+        "--junitxml=/insomnia001/depts/edu/users/srk2211/specvlm-20261130T072137Z/manifests/pilot-tests-14197014.xml"
+      ],
+      "log": "/insomnia001/depts/edu/users/srk2211/specvlm-20261130T072137Z/logs/pilot-14197014-all-preflight-tests-a4.log",
+      "status": "completed",
+      "intent_at": 1796085781.4710367,
+      "exit_code": 0,
+      "cell_directory": null,
+      "pid": 2918292,
+      "started_at": 1796085781.6023865,
+      "finished_at": 1796085800.185645
+    },
+    {
+      "key": "gpu_preflight:all:preflight:B2",
+      "kind": "gpu_preflight",
+      "method": "all",
+      "stage": "preflight",
+      "batch_size": 2,
+      "attempt": 4,
+      "command": [
+        "/insomnia001/depts/edu/users/srk2211/specvlm-20261130T072137Z/env/bin/python",
+        "/insomnia001/depts/edu/users/srk2211/specvlm-20261130T072137Z/source-r8/full_batch runs/tools/preflight_gpu.py",
+        "/insomnia001/depts/edu/users/srk2211/specvlm-20261130T072137Z",
+        "/insomnia001/depts/edu/users/srk2211/specvlm-20261130T072137Z/source-r8"
+      ],
+      "log": "/insomnia001/depts/edu/users/srk2211/specvlm-20261130T072137Z/logs/pilot-14197014-all-preflight-gpu_preflight-a4.log",
+      "status": "completed",
+      "intent_at": 1796085800.4805255,
+      "exit_code": 0,
+      "cell_directory": null,
+      "pid": 2921735,
+      "started_at": 1796085801.256921,
+      "finished_at": 1796085808.9118505
+    },
+    {
+      "key": "stage_assets:eagle:staging:B2",
+      "kind": "stage_assets",
+      "method": "eagle",
+      "stage": "staging",
+      "batch_size": 2,
+      "attempt": 3,
+      "command": [
+        "/insomnia001/depts/edu/users/srk2211/specvlm-20261130T072137Z/env/bin/python",
+        "/insomnia001/depts/edu/users/srk2211/specvlm-20261130T072137Z/source-r8/full_batch runs/tools/stage_assets.py",
+        "/insomnia001/depts/edu/users/srk2211/specvlm-20261130T072137Z",
+        "--methods",
+        "eagle"
+      ],
+      "log": "/insomnia001/depts/edu/users/srk2211/specvlm-20261130T072137Z/logs/pilot-14197014-eagle-staging-stage_assets-a3.log",
+      "status": "completed",
+      "intent_at": 1796085811.1172016,
+      "exit_code": 0,
+      "cell_directory": null,
+      "pid": 2922129,
+      "started_at": 1796085811.1193228,
+      "finished_at": 1796085811.9363256
+    },
+    {
+      "key": "cell:eagle:smoke:B2",
+      "kind": "cell",
+      "method": "eagle",
+      "stage": "smoke",
+      "batch_size": 2,
+      "attempt": 3,
+      "command": [
+        "/insomnia001/depts/edu/users/srk2211/specvlm-20261130T072137Z/env/bin/python",
+        "-u",
+        "/insomnia001/depts/edu/users/srk2211/specvlm-20261130T072137Z/source-r8/full_batch runs/tools/run_cell.py",
+        "--dataset-root",
+        "/insomnia001/depts/edu/users/srk2211/specvlm-20261130T072137Z/assets/MMSpec/dataset/MMSpec",
+        "--revision",
+        "cc594898137f460bfe9f0759e9844b3ce807cfb5",
+        "--method",
+        "eagle",
+        "--batch-size",
+        "2",
+        "--stage",
+        "smoke",
+        "--checkpoint-manifest",
+        "/insomnia001/depts/edu/users/srk2211/specvlm-20261130T072137Z/manifests/checkpoints.json",
+        "--upstream-root",
+        "/insomnia001/depts/edu/users/srk2211/specvlm-20261130T072137Z/assets/MMSpec"
+      ],
+      "log": "/insomnia001/depts/edu/users/srk2211/specvlm-20261130T072137Z/logs/pilot-14197014-eagle-smoke-cell-a3.log",
+      "status": "failed",
+      "intent_at": 1796085811.941394,
+      "exit_code": 1,
+      "cell_directory": "/insomnia001/depts/edu/users/srk2211/specvlm-20261130T072137Z/results/batch_2/e8b8ee6a751aa351/smoke/eagle",
+      "pid": 2922424,
+      "started_at": 1796085811.9462144,
+      "reason": "Child command exited nonzero",
+      "finished_at": 1796086050.4387167
+    }
+  ],
+  "created_at": 1796085781.2498338,
+  "source": "/insomnia001/depts/edu/users/srk2211/specvlm-20261130T072137Z/source-r8",
+  "methods": [
+    "eagle"
+  ],
+  "batch_size": 2,
+  "target_revision": "cc594898137f460bfe9f0759e9844b3ce807cfb5",
+  "status": "incomplete",
+  "updated_at": 1796086050.441638,
+  "smoke_passed": [],
+  "testmini_completed": [],
+  "signal": null
+}

@@ -1,0 +1,36 @@
+{
+  "kind": "setup",
+  "command": [
+    "sbatch",
+    "--parsable",
+    "--account=edu",
+    "--partition=burst",
+    "--qos=burst",
+    "--gres=gpu:A6000:1",
+    "--cpus-per-task=8",
+    "--mem=48G",
+    "--time=02:00:00",
+    "--output=/insomnia001/depts/edu/users/srk2211/specvlm-20261130T072137Z/logs/setup-%j.out",
+    "--error=/insomnia001/depts/edu/users/srk2211/specvlm-20261130T072137Z/logs/setup-%j.err",
+    "/insomnia001/depts/edu/users/srk2211/specvlm-20261130T072137Z/source-r2/full_batch runs/slurm/setup.sbatch",
+    "/insomnia001/depts/edu/users/srk2211/specvlm-20261130T072137Z",
+    "/insomnia001/depts/edu/users/srk2211/specvlm-20261130T072137Z/source-r2"
+  ],
+  "status": "submitted",
+  "attempt": 2,
+  "submitted_at": 1796078880.894088,
+  "stdout": "14193072\n",
+  "stderr": "",
+  "returncode": 0,
+  "job_id": "14193072",
+  "accounting": {
+    "job_id": "14193072",
+    "state": "CANCELLED by 563926",
+    "exit_code": "0:0",
+    "elapsed": "00:00:00",
+    "allocated_resources": "",
+    "end": "2026-11-30T17:51:59",
+    "nodes": "None assigned"
+  },
+  "last_polled_at": 1796140698.4391167
+}

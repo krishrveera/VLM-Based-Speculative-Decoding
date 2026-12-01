@@ -1,0 +1,376 @@
+{
+  "schema_version": 1,
+  "attempts": [
+    {
+      "audit": {
+        "producer_cell": "results/batch_2/fdb79e62ea78c449/full/lookahead",
+        "producer_plan_sha256": "fc6894f61fc76e0a709edb65af67289a10deb858b6d4e9cc09cc5401162b66e1",
+        "analysis_project_sha": "e7923f8a180b3705927e27c6325767e174b0319e",
+        "analysis_archive_sha256": "96e834b5de0869c71a039a6caf2d62438044cb5877c44954f5b6403b0fa3ed94"
+      },
+      "attempt": 1,
+      "submission_status": "submitted",
+      "submitted_at": 1796099895.483181,
+      "command": [
+        "sbatch",
+        "--parsable",
+        "--job-name=specvlm-lookahead-cpu-b2",
+        "--account=edu",
+        "--partition=burst",
+        "--qos=burst",
+        "--cpus-per-task=4",
+        "--mem=16G",
+        "--time=03:00:00",
+        "--output=/insomnia001/depts/edu/users/srk2211/specvlm-20261130T072137Z/logs/%j-lookahead-replay.out",
+        "--error=/insomnia001/depts/edu/users/srk2211/specvlm-20261130T072137Z/logs/%j-lookahead-replay.err",
+        "--dependency=afterok:14201788",
+        "/insomnia001/depts/edu/users/srk2211/specvlm-20261130T072137Z/analysis-e7923f8/full_batch runs/slurm/lookahead_replay.sbatch",
+        "/insomnia001/depts/edu/users/srk2211/specvlm-20261130T072137Z",
+        "/insomnia001/depts/edu/users/srk2211/specvlm-20261130T072137Z/analysis-e7923f8",
+        "/insomnia001/depts/edu/users/srk2211/specvlm-20261130T072137Z/env/bin/python",
+        "/insomnia001/depts/edu/users/srk2211/specvlm-20261130T072137Z/results/batch_2/fdb79e62ea78c449/full/lookahead",
+        "fc6894f61fc76e0a709edb65af67289a10deb858b6d4e9cc09cc5401162b66e1",
+        "/insomnia001/shared/apps/anaconda/2023.09/bin/python3.11",
+        "911088ce8db21cbaf42c09515e86740b9e8d28d7fd9f8b616b1fe3a097c9e5da",
+        "--runtime-source",
+        "/insomnia001/depts/edu/users/srk2211/specvlm-20261130T072137Z/source-r15",
+        "--dataset-root",
+        "/insomnia001/depts/edu/users/srk2211/specvlm-20261130T072137Z/assets/MMSpec/dataset/MMSpec",
+        "--processor-path",
+        "/insomnia001/depts/edu/users/srk2211/specvlm-20261130T072137Z/assets/processor-cc594898137f460bfe9f0759e9844b3ce807cfb5",
+        "--upstream-root",
+        "/insomnia001/depts/edu/users/srk2211/specvlm-20261130T072137Z/assets/MMSpec",
+        "--observer-reports",
+        "/insomnia001/depts/edu/users/srk2211/specvlm-20261130T072137Z/results/diagnostics/methods-job-14201017-bfloat16-1796090281233342487/report.json",
+        "/insomnia001/depts/edu/users/srk2211/specvlm-20261130T072137Z/results/diagnostics/methods-job-14201018-float32-1796090281909807173/report.json",
+        "--output",
+        "/insomnia001/depts/edu/users/srk2211/specvlm-20261130T072137Z/results/analysis/lookahead_ancestry/fdb79e62ea78c449/batch_2/full.json"
+      ],
+      "dependencies": {
+        "requested_afterok": [
+          "14201788"
+        ],
+        "submitted_afterok": [
+          "14201788"
+        ],
+        "satisfied_afterok": [],
+        "accounting": [
+          {
+            "job_id": "14201788",
+            "command": [
+              "sacct",
+              "-X",
+              "-nP",
+              "-j",
+              "14201788",
+              "--format=JobID,State%40,ExitCode,End"
+            ],
+            "checked_at": 1796099895.4735157,
+            "stdout": "14201788|RUNNING|0:0|Unknown\n",
+            "stderr": "",
+            "returncode": 0,
+            "state": "RUNNING",
+            "exit_code": "0:0",
+            "end": "Unknown",
+            "disposition": "retain_afterok"
+          }
+        ]
+      },
+      "prior_attempts_accounting": [],
+      "analysis_source": {
+        "project_sha": "e7923f8a180b3705927e27c6325767e174b0319e",
+        "upstream_sha": "290486861eabd746075ca776adb66175636c1fc0",
+        "source_directory": "/insomnia001/depts/edu/users/srk2211/specvlm-20261130T072137Z/analysis-e7923f8",
+        "source_archive": "lookahead-analysis-e7923f8.tgz",
+        "archive_sha256": "96e834b5de0869c71a039a6caf2d62438044cb5877c44954f5b6403b0fa3ed94",
+        "staged_at": 1796099864.802536,
+        "purpose": "CPU-only independent Lookahead ancestry analysis; frozen measured source-r15 unchanged"
+      },
+      "runtime_source": {
+        "project_sha": "b9d2b76099f123f6a1623f8d78d53fc312f8062b",
+        "upstream_sha": "290486861eabd746075ca776adb66175636c1fc0",
+        "source_directory": "/insomnia001/depts/edu/users/srk2211/specvlm-20261130T072137Z/source-r15",
+        "source_archive": "source-r15.tgz",
+        "archive_sha256": "7fcf7467094f845a4fd03bfd48024d7b1d5777b033f3e3ee24b2910335acd2d9",
+        "staged_at": 1796091436.067261
+      },
+      "interpreter": {
+        "invocation_path": "/insomnia001/depts/edu/users/srk2211/specvlm-20261130T072137Z/env/bin/python",
+        "resolved_target": "/insomnia001/shared/apps/anaconda/2023.09/bin/python3.11",
+        "target_sha256": "911088ce8db21cbaf42c09515e86740b9e8d28d7fd9f8b616b1fe3a097c9e5da",
+        "is_symlink": true
+      },
+      "producer_identity_sha256": "22bf6479e8b3cb9528cd22cef4c15937e7037e2a88f64dc508140b6ad43bf8a2",
+      "processor_manifest_sha256": "139cd4fe07ef0a5111c879108768ce55f7a717fcb2408e83f815f1d59b66f45f",
+      "observer_reports": [
+        {
+          "path": "/insomnia001/depts/edu/users/srk2211/specvlm-20261130T072137Z/results/diagnostics/methods-job-14201017-bfloat16-1796090281233342487/report.json",
+          "sha256": "1bad8f0c817babed3bea4d8a2549e528fa6fa263521548b70ccd64f4045853cc"
+        },
+        {
+          "path": "/insomnia001/depts/edu/users/srk2211/specvlm-20261130T072137Z/results/diagnostics/methods-job-14201018-float32-1796090281909807173/report.json",
+          "sha256": "b6754a8ad70d2d3e8f8a5467a10ef21a53c126a14b3f4e3dbfbf42b5d8ddc427"
+        }
+      ],
+      "output": "/insomnia001/depts/edu/users/srk2211/specvlm-20261130T072137Z/results/analysis/lookahead_ancestry/fdb79e62ea78c449/batch_2/full.json",
+      "resume_policy": "rerun_only_analysis; original performance outputs/timings remain read-only",
+      "resources": {
+        "cpus": 4,
+        "memory": "16G",
+        "wall_time": "03:00:00",
+        "gpus": 0
+      },
+      "stdout": "14205096\n",
+      "stderr": "",
+      "returncode": 0,
+      "job_id": "14205096"
+    },
+    {
+      "audit": {
+        "producer_cell": "results/batch_1/fdb79e62ea78c449/full/lookahead",
+        "producer_plan_sha256": "8475c98e2f72b501f2364724885dfb6fc61c1389c6df1f37bd29ec18445c1b4b",
+        "analysis_project_sha": "e7923f8a180b3705927e27c6325767e174b0319e",
+        "analysis_archive_sha256": "96e834b5de0869c71a039a6caf2d62438044cb5877c44954f5b6403b0fa3ed94"
+      },
+      "attempt": 1,
+      "submission_status": "submitted",
+      "submitted_at": 1796103013.1095073,
+      "command": [
+        "sbatch",
+        "--parsable",
+        "--job-name=specvlm-lookahead-cpu-b1",
+        "--account=edu",
+        "--partition=burst",
+        "--qos=burst",
+        "--cpus-per-task=4",
+        "--mem=16G",
+        "--time=03:00:00",
+        "--output=/insomnia001/depts/edu/users/srk2211/specvlm-20261130T072137Z/logs/%j-lookahead-replay.out",
+        "--error=/insomnia001/depts/edu/users/srk2211/specvlm-20261130T072137Z/logs/%j-lookahead-replay.err",
+        "--dependency=afterok:14205095",
+        "/insomnia001/depts/edu/users/srk2211/specvlm-20261130T072137Z/analysis-e7923f8/full_batch runs/slurm/lookahead_replay.sbatch",
+        "/insomnia001/depts/edu/users/srk2211/specvlm-20261130T072137Z",
+        "/insomnia001/depts/edu/users/srk2211/specvlm-20261130T072137Z/analysis-e7923f8",
+        "/insomnia001/depts/edu/users/srk2211/specvlm-20261130T072137Z/env/bin/python",
+        "/insomnia001/depts/edu/users/srk2211/specvlm-20261130T072137Z/results/batch_1/fdb79e62ea78c449/full/lookahead",
+        "8475c98e2f72b501f2364724885dfb6fc61c1389c6df1f37bd29ec18445c1b4b",
+        "/insomnia001/shared/apps/anaconda/2023.09/bin/python3.11",
+        "911088ce8db21cbaf42c09515e86740b9e8d28d7fd9f8b616b1fe3a097c9e5da",
+        "--runtime-source",
+        "/insomnia001/depts/edu/users/srk2211/specvlm-20261130T072137Z/source-r15",
+        "--dataset-root",
+        "/insomnia001/depts/edu/users/srk2211/specvlm-20261130T072137Z/assets/MMSpec/dataset/MMSpec",
+        "--processor-path",
+        "/insomnia001/depts/edu/users/srk2211/specvlm-20261130T072137Z/assets/processor-cc594898137f460bfe9f0759e9844b3ce807cfb5",
+        "--upstream-root",
+        "/insomnia001/depts/edu/users/srk2211/specvlm-20261130T072137Z/assets/MMSpec",
+        "--observer-reports",
+        "/insomnia001/depts/edu/users/srk2211/specvlm-20261130T072137Z/results/diagnostics/methods-job-14201017-bfloat16-1796090281233342487/report.json",
+        "/insomnia001/depts/edu/users/srk2211/specvlm-20261130T072137Z/results/diagnostics/methods-job-14201018-float32-1796090281909807173/report.json",
+        "--output",
+        "/insomnia001/depts/edu/users/srk2211/specvlm-20261130T072137Z/results/analysis/lookahead_ancestry/fdb79e62ea78c449/batch_1/full.json"
+      ],
+      "dependencies": {
+        "requested_afterok": [
+          "14205095"
+        ],
+        "submitted_afterok": [
+          "14205095"
+        ],
+        "satisfied_afterok": [],
+        "accounting": [
+          {
+            "job_id": "14205095",
+            "command": [
+              "sacct",
+              "-X",
+              "-nP",
+              "-j",
+              "14205095",
+              "--format=JobID,State%40,ExitCode,End"
+            ],
+            "checked_at": 1796103013.0996623,
+            "stdout": "14205095|RUNNING|0:0|Unknown\n",
+            "stderr": "",
+            "returncode": 0,
+            "state": "RUNNING",
+            "exit_code": "0:0",
+            "end": "Unknown",
+            "disposition": "retain_afterok"
+          }
+        ]
+      },
+      "prior_attempts_accounting": [],
+      "analysis_source": {
+        "project_sha": "e7923f8a180b3705927e27c6325767e174b0319e",
+        "upstream_sha": "290486861eabd746075ca776adb66175636c1fc0",
+        "source_directory": "/insomnia001/depts/edu/users/srk2211/specvlm-20261130T072137Z/analysis-e7923f8",
+        "source_archive": "lookahead-analysis-e7923f8.tgz",
+        "archive_sha256": "96e834b5de0869c71a039a6caf2d62438044cb5877c44954f5b6403b0fa3ed94",
+        "staged_at": 1796099864.802536,
+        "purpose": "CPU-only independent Lookahead ancestry analysis; frozen measured source-r15 unchanged"
+      },
+      "runtime_source": {
+        "project_sha": "b9d2b76099f123f6a1623f8d78d53fc312f8062b",
+        "upstream_sha": "290486861eabd746075ca776adb66175636c1fc0",
+        "source_directory": "/insomnia001/depts/edu/users/srk2211/specvlm-20261130T072137Z/source-r15",
+        "source_archive": "source-r15.tgz",
+        "archive_sha256": "7fcf7467094f845a4fd03bfd48024d7b1d5777b033f3e3ee24b2910335acd2d9",
+        "staged_at": 1796091436.067261
+      },
+      "interpreter": {
+        "invocation_path": "/insomnia001/depts/edu/users/srk2211/specvlm-20261130T072137Z/env/bin/python",
+        "resolved_target": "/insomnia001/shared/apps/anaconda/2023.09/bin/python3.11",
+        "target_sha256": "911088ce8db21cbaf42c09515e86740b9e8d28d7fd9f8b616b1fe3a097c9e5da",
+        "is_symlink": true
+      },
+      "producer_identity_sha256": "dd7777268a2914e6e0c6ae0ef24f4fbb8ed95391cceb56008a2b20b3efd38e95",
+      "processor_manifest_sha256": "139cd4fe07ef0a5111c879108768ce55f7a717fcb2408e83f815f1d59b66f45f",
+      "observer_reports": [
+        {
+          "path": "/insomnia001/depts/edu/users/srk2211/specvlm-20261130T072137Z/results/diagnostics/methods-job-14201017-bfloat16-1796090281233342487/report.json",
+          "sha256": "1bad8f0c817babed3bea4d8a2549e528fa6fa263521548b70ccd64f4045853cc"
+        },
+        {
+          "path": "/insomnia001/depts/edu/users/srk2211/specvlm-20261130T072137Z/results/diagnostics/methods-job-14201018-float32-1796090281909807173/report.json",
+          "sha256": "b6754a8ad70d2d3e8f8a5467a10ef21a53c126a14b3f4e3dbfbf42b5d8ddc427"
+        }
+      ],
+      "output": "/insomnia001/depts/edu/users/srk2211/specvlm-20261130T072137Z/results/analysis/lookahead_ancestry/fdb79e62ea78c449/batch_1/full.json",
+      "resume_policy": "rerun_only_analysis; original performance outputs/timings remain read-only",
+      "resources": {
+        "cpus": 4,
+        "memory": "16G",
+        "wall_time": "03:00:00",
+        "gpus": 0
+      },
+      "stdout": "14206397\n",
+      "stderr": "",
+      "returncode": 0,
+      "job_id": "14206397"
+    },
+    {
+      "audit": {
+        "producer_cell": "results/batch_4/fdb79e62ea78c449/full/lookahead",
+        "producer_plan_sha256": "c97b605ee8e01d4dd8db8b3fe5117022d7aaa3f9cb7035b64d788e687c5887fe",
+        "analysis_project_sha": "e7923f8a180b3705927e27c6325767e174b0319e",
+        "analysis_archive_sha256": "96e834b5de0869c71a039a6caf2d62438044cb5877c44954f5b6403b0fa3ed94"
+      },
+      "attempt": 1,
+      "submission_status": "submitted",
+      "submitted_at": 1796140817.8917487,
+      "command": [
+        "sbatch",
+        "--parsable",
+        "--job-name=specvlm-lookahead-cpu-b4",
+        "--account=edu",
+        "--partition=burst",
+        "--qos=burst",
+        "--cpus-per-task=4",
+        "--mem=16G",
+        "--time=03:00:00",
+        "--output=/insomnia001/depts/edu/users/srk2211/specvlm-20261130T072137Z/logs/%j-lookahead-replay.out",
+        "--error=/insomnia001/depts/edu/users/srk2211/specvlm-20261130T072137Z/logs/%j-lookahead-replay.err",
+        "/insomnia001/depts/edu/users/srk2211/specvlm-20261130T072137Z/analysis-e7923f8/full_batch runs/slurm/lookahead_replay.sbatch",
+        "/insomnia001/depts/edu/users/srk2211/specvlm-20261130T072137Z",
+        "/insomnia001/depts/edu/users/srk2211/specvlm-20261130T072137Z/analysis-e7923f8",
+        "/insomnia001/depts/edu/users/srk2211/specvlm-20261130T072137Z/env/bin/python",
+        "/insomnia001/depts/edu/users/srk2211/specvlm-20261130T072137Z/results/batch_4/fdb79e62ea78c449/full/lookahead",
+        "c97b605ee8e01d4dd8db8b3fe5117022d7aaa3f9cb7035b64d788e687c5887fe",
+        "/insomnia001/shared/apps/anaconda/2023.09/bin/python3.11",
+        "911088ce8db21cbaf42c09515e86740b9e8d28d7fd9f8b616b1fe3a097c9e5da",
+        "--runtime-source",
+        "/insomnia001/depts/edu/users/srk2211/specvlm-20261130T072137Z/source-r15",
+        "--dataset-root",
+        "/insomnia001/depts/edu/users/srk2211/specvlm-20261130T072137Z/assets/MMSpec/dataset/MMSpec",
+        "--processor-path",
+        "/insomnia001/depts/edu/users/srk2211/specvlm-20261130T072137Z/assets/processor-cc594898137f460bfe9f0759e9844b3ce807cfb5",
+        "--upstream-root",
+        "/insomnia001/depts/edu/users/srk2211/specvlm-20261130T072137Z/assets/MMSpec",
+        "--observer-reports",
+        "/insomnia001/depts/edu/users/srk2211/specvlm-20261130T072137Z/results/diagnostics/methods-job-14201017-bfloat16-1796090281233342487/report.json",
+        "/insomnia001/depts/edu/users/srk2211/specvlm-20261130T072137Z/results/diagnostics/methods-job-14201018-float32-1796090281909807173/report.json",
+        "--output",
+        "/insomnia001/depts/edu/users/srk2211/specvlm-20261130T072137Z/results/analysis/lookahead_ancestry/fdb79e62ea78c449/batch_4/full.json"
+      ],
+      "dependencies": {
+        "requested_afterok": [
+          "14205119"
+        ],
+        "submitted_afterok": [],
+        "satisfied_afterok": [
+          "14205119"
+        ],
+        "accounting": [
+          {
+            "job_id": "14205119",
+            "command": [
+              "sacct",
+              "-X",
+              "-nP",
+              "-j",
+              "14205119",
+              "--format=JobID,State%40,ExitCode,End"
+            ],
+            "checked_at": 1796140817.882834,
+            "stdout": "14205119|COMPLETED|0:0|2026-12-01T01:41:37\n",
+            "stderr": "",
+            "returncode": 0,
+            "state": "COMPLETED",
+            "exit_code": "0:0",
+            "end": "2026-12-01T01:41:37",
+            "disposition": "satisfied"
+          }
+        ]
+      },
+      "prior_attempts_accounting": [],
+      "analysis_source": {
+        "project_sha": "e7923f8a180b3705927e27c6325767e174b0319e",
+        "upstream_sha": "290486861eabd746075ca776adb66175636c1fc0",
+        "source_directory": "/insomnia001/depts/edu/users/srk2211/specvlm-20261130T072137Z/analysis-e7923f8",
+        "source_archive": "lookahead-analysis-e7923f8.tgz",
+        "archive_sha256": "96e834b5de0869c71a039a6caf2d62438044cb5877c44954f5b6403b0fa3ed94",
+        "staged_at": 1796099864.802536,
+        "purpose": "CPU-only independent Lookahead ancestry analysis; frozen measured source-r15 unchanged"
+      },
+      "runtime_source": {
+        "project_sha": "b9d2b76099f123f6a1623f8d78d53fc312f8062b",
+        "upstream_sha": "290486861eabd746075ca776adb66175636c1fc0",
+        "source_directory": "/insomnia001/depts/edu/users/srk2211/specvlm-20261130T072137Z/source-r15",
+        "source_archive": "source-r15.tgz",
+        "archive_sha256": "7fcf7467094f845a4fd03bfd48024d7b1d5777b033f3e3ee24b2910335acd2d9",
+        "staged_at": 1796091436.067261
+      },
+      "interpreter": {
+        "invocation_path": "/insomnia001/depts/edu/users/srk2211/specvlm-20261130T072137Z/env/bin/python",
+        "resolved_target": "/insomnia001/shared/apps/anaconda/2023.09/bin/python3.11",
+        "target_sha256": "911088ce8db21cbaf42c09515e86740b9e8d28d7fd9f8b616b1fe3a097c9e5da",
+        "is_symlink": true
+      },
+      "producer_identity_sha256": "3c1d4e718426dd63f9a9f68bfd436237f19acbb5f422684c17770344375159c5",
+      "processor_manifest_sha256": "139cd4fe07ef0a5111c879108768ce55f7a717fcb2408e83f815f1d59b66f45f",
+      "observer_reports": [
+        {
+          "path": "/insomnia001/depts/edu/users/srk2211/specvlm-20261130T072137Z/results/diagnostics/methods-job-14201017-bfloat16-1796090281233342487/report.json",
+          "sha256": "1bad8f0c817babed3bea4d8a2549e528fa6fa263521548b70ccd64f4045853cc"
+        },
+        {
+          "path": "/insomnia001/depts/edu/users/srk2211/specvlm-20261130T072137Z/results/diagnostics/methods-job-14201018-float32-1796090281909807173/report.json",
+          "sha256": "b6754a8ad70d2d3e8f8a5467a10ef21a53c126a14b3f4e3dbfbf42b5d8ddc427"
+        }
+      ],
+      "output": "/insomnia001/depts/edu/users/srk2211/specvlm-20261130T072137Z/results/analysis/lookahead_ancestry/fdb79e62ea78c449/batch_4/full.json",
+      "resume_policy": "rerun_only_analysis; original performance outputs/timings remain read-only",
+      "resources": {
+        "cpus": 4,
+        "memory": "16G",
+        "wall_time": "03:00:00",
+        "gpus": 0
+      },
+      "stdout": "14214721\n",
+      "stderr": "",
+      "returncode": 0,
+      "job_id": "14214721"
+    }
+  ]
+}

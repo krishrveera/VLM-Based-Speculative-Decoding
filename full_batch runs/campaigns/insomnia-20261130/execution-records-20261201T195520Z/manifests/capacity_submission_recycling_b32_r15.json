@@ -1,0 +1,54 @@
+{
+  "diagnostic_only": true,
+  "reason": "Progressive BF16 capacity smoke following complete B16 shared-target run; numerical correctness remains unapproved.",
+  "previous_capacity_job": "14214743",
+  "capacity_proof": "manifests/requested-batch-checks/r15-fdb79e62ea78c449-batch_16-recycling.json",
+  "capacity_proof_sha256": "008dee2dc9f45c151905df01cf130d66281e2e4161166f1a33eaffece6fdba82",
+  "submission": {
+    "cell": {
+      "method": "recycling",
+      "batch_size": 32,
+      "stage": "smoke",
+      "gres": "gpu:A6000:1",
+      "revision": "cc594898137f460bfe9f0759e9844b3ce807cfb5",
+      "project_sha": "b9d2b76099f123f6a1623f8d78d53fc312f8062b"
+    },
+    "attempt": 1,
+    "command": [
+      "sbatch",
+      "--parsable",
+      "--job-name=specvlm-b32-recycling-smoke",
+      "--account=edu",
+      "--partition=burst",
+      "--qos=burst",
+      "--gres=gpu:A6000:1",
+      "--time=01:00:00",
+      "--cpus-per-task=4",
+      "--mem=16G",
+      "--output=/insomnia001/depts/edu/users/srk2211/specvlm-20261130T072137Z/logs/%j.out",
+      "--error=/insomnia001/depts/edu/users/srk2211/specvlm-20261130T072137Z/logs/%j.err",
+      "/insomnia001/depts/edu/users/srk2211/specvlm-20261130T072137Z/source-r15/full_batch runs/slurm/cell.sbatch",
+      "/insomnia001/depts/edu/users/srk2211/specvlm-20261130T072137Z/source-r15",
+      "/insomnia001/depts/edu/users/srk2211/specvlm-20261130T072137Z/env/bin/python",
+      "/insomnia001/depts/edu/users/srk2211/specvlm-20261130T072137Z/assets/MMSpec/dataset/MMSpec",
+      "cc594898137f460bfe9f0759e9844b3ce807cfb5",
+      "recycling",
+      "32",
+      "smoke",
+      "/insomnia001/depts/edu/users/srk2211/specvlm-20261130T072137Z"
+    ],
+    "dependencies": {
+      "requested_afterok": [],
+      "submitted_afterok": [],
+      "satisfied_afterok": [],
+      "accounting": []
+    },
+    "submission_status": "submitted",
+    "submitted_at": 1796143971.0249546,
+    "stdout": "14215392\n",
+    "stderr": "",
+    "returncode": 0,
+    "job_id": "14215392"
+  },
+  "recorded_at": 1796143971.064235
+}

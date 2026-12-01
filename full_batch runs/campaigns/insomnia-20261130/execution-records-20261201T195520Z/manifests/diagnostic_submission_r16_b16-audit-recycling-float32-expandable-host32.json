@@ -1,0 +1,87 @@
+{
+  "attempt": 3,
+  "diagnostic_only": true,
+  "source": {
+    "project_sha": "0bbc960fd330dc44bd105fa5b3a2d77aec5bb5a8",
+    "upstream_sha": "290486861eabd746075ca776adb66175636c1fc0",
+    "source_directory": "/insomnia001/depts/edu/users/srk2211/specvlm-20261130T072137Z/source-r16",
+    "source_archive": "source-r16.tgz",
+    "archive_sha256": "ec0e5d8dbcba4f0de8c48afac5904d12d974b5e7482bb78778ce0d60f35e6b34",
+    "staged_at": 1796141721.8149865,
+    "scope": "Separate bounded Recycling observer and explicit reviewed-observer validator; measured engine files byte-identical to source-r15.",
+    "unchanged_execution_modules": [
+      "run_cell.py",
+      "engine.py",
+      "core.py",
+      "artifacts.py",
+      "tree_engine.py",
+      "drafter_adapter.py",
+      "medusa_adapter.py",
+      "sam_adapter.py",
+      "eagle3_adapter.py",
+      "msd_adapter.py",
+      "lookahead_adapter.py",
+      "recycling_adapter.py",
+      "target_forward.py",
+      "runtime.py"
+    ]
+  },
+  "command": [
+    "sbatch",
+    "--parsable",
+    "--export=ALL,PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True",
+    "--job-name=specvlm-r16-b16-recycling-fp32-host32",
+    "--account=edu",
+    "--partition=burst",
+    "--qos=burst",
+    "--gres=gpu:A6000:1",
+    "--cpus-per-task=8",
+    "--mem=32G",
+    "--time=01:30:00",
+    "--output=/insomnia001/depts/edu/users/srk2211/specvlm-20261130T072137Z/logs/%j.out",
+    "--error=/insomnia001/depts/edu/users/srk2211/specvlm-20261130T072137Z/logs/%j.err",
+    "/insomnia001/depts/edu/users/srk2211/specvlm-20261130T072137Z/memory-wrapper-r1/full_batch runs/slurm/memory_diagnostic.sbatch",
+    "/insomnia001/depts/edu/users/srk2211/specvlm-20261130T072137Z",
+    "/insomnia001/depts/edu/users/srk2211/specvlm-20261130T072137Z/source-r16",
+    "--dtype",
+    "float32",
+    "--smoke-cohorts",
+    "--batch-size",
+    "16",
+    "--max-new-tokens",
+    "1024",
+    "--methods",
+    "recycling",
+    "--audit-recycling"
+  ],
+  "output_directory": "/insomnia001/depts/edu/users/srk2211/specvlm-20261130T072137Z/results/diagnostics",
+  "submitted_at": 1796147213.4314075,
+  "submission_status": "submitted",
+  "purpose": "Recover actual16G host/cgroup OOM while hashing fullFP32prompt logits. Reserve32G hostRAM and actual4CPU Slurmstep; same frozenr16 source, native expandable allocator,16Q19turn/1024 workload, GPU and arithmetic. No performance admission.",
+  "requested_environment": {
+    "PYTORCH_CUDA_ALLOC_CONF": "expandable_segments:True"
+  },
+  "wrapper_source": {
+    "project_sha": "d37a1aa52a1dc995b9b0736caffd661d8c356744",
+    "source_directory": "/insomnia001/depts/edu/users/srk2211/specvlm-20261130T072137Z/memory-wrapper-r1",
+    "source_archive": "memory-wrapper-r1.tgz",
+    "archive_sha256": "5c8234292f3ae3b4cda279a88d3bd8a78cb1ab86ab7a6bf9a324680b9491d910",
+    "wrapper_sha256": "73261f67badea1232c1795cbe7323d06211ef66ec7f2a6cc61430a5aa6ce0498",
+    "scope": "Resource-only wrapper; canonical diagnostic remains immutable source-r16, actual srun step4CPUs.",
+    "staged_at": 1796147213.4291902
+  },
+  "previous_failed_jobs": [
+    "14215438",
+    "14215753"
+  ],
+  "resources": {
+    "job_cpus": 8,
+    "step_cpus": 4,
+    "host_memory": "32G",
+    "gpus": 1
+  },
+  "stdout": "14215865\n",
+  "stderr": "",
+  "returncode": 0,
+  "job_id": "14215865"
+}

@@ -1,0 +1,50 @@
+{
+  "kind": "pilot",
+  "attempt": 1,
+  "project_sha": "587cd8d9f1815958297ea1affda805f4148456db",
+  "command": [
+    "sbatch",
+    "--parsable",
+    "--account=edu",
+    "--partition=burst",
+    "--qos=burst",
+    "--gres=gpu:A6000:1",
+    "--cpus-per-task=4",
+    "--mem=24G",
+    "--time=04:00:00",
+    "--output=/insomnia001/depts/edu/users/srk2211/specvlm-20261130T072137Z/logs/pilot-%j.out",
+    "--error=/insomnia001/depts/edu/users/srk2211/specvlm-20261130T072137Z/logs/pilot-%j.err",
+    "/insomnia001/depts/edu/users/srk2211/specvlm-20261130T072137Z/source-r3/full_batch runs/slurm/pilot.sbatch",
+    "/insomnia001/depts/edu/users/srk2211/specvlm-20261130T072137Z",
+    "/insomnia001/depts/edu/users/srk2211/specvlm-20261130T072137Z/source-r3",
+    "--methods",
+    "greedy",
+    "vispec",
+    "eagle",
+    "--batch-size",
+    "2"
+  ],
+  "status": "submitted",
+  "submitted_at": 1796081384.3453543,
+  "batch_size": 2,
+  "methods": [
+    "greedy",
+    "vispec",
+    "eagle"
+  ],
+  "output_directory": "/insomnia001/depts/edu/users/srk2211/specvlm-20261130T072137Z/results",
+  "returncode": 0,
+  "stdout": "14193678\n",
+  "stderr": "",
+  "job_id": "14193678",
+  "accounting": {
+    "job_id": "14193678",
+    "state": "FAILED",
+    "exit_code": "1:0",
+    "elapsed": "00:01:23",
+    "allocated_resources": "billing=4,cpu=4,gres/gpu:a6000=1,gres/gpu=1,mem=24G,node=1",
+    "end": "2026-11-30T18:31:29",
+    "nodes": "ins090"
+  },
+  "last_polled_at": 1796140698.4343908
+}

@@ -1,0 +1,67 @@
+{
+  "job_id": "14193678",
+  "attempts": [
+    {
+      "key": "tests:all:preflight:B2",
+      "kind": "tests",
+      "method": "all",
+      "stage": "preflight",
+      "batch_size": 2,
+      "attempt": 1,
+      "command": [
+        "/insomnia001/depts/edu/users/srk2211/specvlm-20261130T072137Z/env/bin/python",
+        "-m",
+        "pytest",
+        "/insomnia001/depts/edu/users/srk2211/specvlm-20261130T072137Z/source-r3/full_batch runs/tests",
+        "-q",
+        "--junitxml=/insomnia001/depts/edu/users/srk2211/specvlm-20261130T072137Z/manifests/pilot-tests-14193678.xml"
+      ],
+      "log": "/insomnia001/depts/edu/users/srk2211/specvlm-20261130T072137Z/logs/pilot-14193678-all-preflight-tests-a1.log",
+      "status": "completed",
+      "intent_at": 1796081410.885321,
+      "exit_code": 0,
+      "cell_directory": null,
+      "pid": 1366784,
+      "started_at": 1796081410.8880844,
+      "finished_at": 1796081484.7298393
+    },
+    {
+      "key": "gpu_preflight:all:preflight:B2",
+      "kind": "gpu_preflight",
+      "method": "all",
+      "stage": "preflight",
+      "batch_size": 2,
+      "attempt": 1,
+      "command": [
+        "/insomnia001/depts/edu/users/srk2211/specvlm-20261130T072137Z/env/bin/python",
+        "/insomnia001/depts/edu/users/srk2211/specvlm-20261130T072137Z/source-r3/full_batch runs/tools/preflight_gpu.py",
+        "/insomnia001/depts/edu/users/srk2211/specvlm-20261130T072137Z",
+        "/insomnia001/depts/edu/users/srk2211/specvlm-20261130T072137Z/source-r3"
+      ],
+      "log": "/insomnia001/depts/edu/users/srk2211/specvlm-20261130T072137Z/logs/pilot-14193678-all-preflight-gpu_preflight-a1.log",
+      "status": "failed",
+      "intent_at": 1796081484.733027,
+      "exit_code": 1,
+      "cell_directory": null,
+      "pid": 1371227,
+      "started_at": 1796081484.737272,
+      "reason": "Child command exited nonzero",
+      "finished_at": 1796081489.1557388
+    }
+  ],
+  "created_at": 1796081410.8832967,
+  "source": "/insomnia001/depts/edu/users/srk2211/specvlm-20261130T072137Z/source-r3",
+  "methods": [
+    "greedy",
+    "vispec",
+    "eagle"
+  ],
+  "batch_size": 2,
+  "target_revision": "cc594898137f460bfe9f0759e9844b3ce807cfb5",
+  "status": "incomplete",
+  "updated_at": 1796081489.1579173,
+  "reason": "Allocated GPU/processor preflight did not pass",
+  "smoke_passed": [],
+  "testmini_completed": [],
+  "signal": null
+}

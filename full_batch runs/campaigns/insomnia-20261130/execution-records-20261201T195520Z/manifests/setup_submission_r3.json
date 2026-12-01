@@ -1,0 +1,38 @@
+{
+  "kind": "setup",
+  "attempt": 3,
+  "command": [
+    "sbatch",
+    "--parsable",
+    "--account=edu",
+    "--partition=burst",
+    "--qos=burst",
+    "--gres=gpu:A6000:1",
+    "--cpus-per-task=2",
+    "--mem=8G",
+    "--time=02:00:00",
+    "--output=/insomnia001/depts/edu/users/srk2211/specvlm-20261130T072137Z/logs/setup-%j.out",
+    "--error=/insomnia001/depts/edu/users/srk2211/specvlm-20261130T072137Z/logs/setup-%j.err",
+    "/insomnia001/depts/edu/users/srk2211/specvlm-20261130T072137Z/source-r2/full_batch runs/slurm/setup.sbatch",
+    "/insomnia001/depts/edu/users/srk2211/specvlm-20261130T072137Z",
+    "/insomnia001/depts/edu/users/srk2211/specvlm-20261130T072137Z/source-r2"
+  ],
+  "status": "submitted",
+  "replaces_job_id": "14193072",
+  "reason": "Setup does not load 7B weights; reduce CPU memory from 48G to 8G to fit available allocation",
+  "submitted_at": 1796079119.5364883,
+  "returncode": 0,
+  "stdout": "14193099\n",
+  "stderr": "",
+  "job_id": "14193099",
+  "accounting": {
+    "job_id": "14193099",
+    "state": "COMPLETED",
+    "exit_code": "0:0",
+    "elapsed": "00:32:41",
+    "allocated_resources": "billing=2,cpu=2,gres/gpu:a6000=1,gres/gpu=1,mem=8G,node=1",
+    "end": "2026-11-30T18:24:57",
+    "nodes": "ins083"
+  },
+  "last_polled_at": 1796140698.441611
+}

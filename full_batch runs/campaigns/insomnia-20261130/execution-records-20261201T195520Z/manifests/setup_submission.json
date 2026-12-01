@@ -1,0 +1,26 @@
+{
+  "kind": "setup",
+  "command": [
+    "sbatch",
+    "--parsable",
+    "--account=edu",
+    "--partition=burst",
+    "--qos=burst",
+    "--gres=gpu:A6000:1",
+    "--cpus-per-task=8",
+    "--mem=48G",
+    "--time=02:00:00",
+    "--output=/insomnia001/depts/edu/users/srk2211/specvlm-20261130T072137Z/logs/setup-%j.out",
+    "--error=/insomnia001/depts/edu/users/srk2211/specvlm-20261130T072137Z/logs/setup-%j.err",
+    "/insomnia001/depts/edu/users/srk2211/specvlm-20261130T072137Z/source/full_batch runs/slurm/setup.sbatch",
+    "/insomnia001/depts/edu/users/srk2211/specvlm-20261130T072137Z",
+    "/insomnia001/depts/edu/users/srk2211/specvlm-20261130T072137Z/source"
+  ],
+  "status": "rejected",
+  "submitted_at": 1796023445.3524923,
+  "attempt": 1,
+  "returncode": 1,
+  "stdout": "",
+  "stderr": "sbatch: error: Batch script contains DOS line breaks (\\r\\n)\nsbatch: error: instead of expected UNIX line breaks (\\n).\n",
+  "last_polled_at": 1796140698.4365375
+}
