@@ -48,6 +48,12 @@ Once the smoke result passes, submit `testmini`, then `full`. `--afterok JOB_ID`
 
 The core runner writes to `$campaign/results/batch_<B>/<hardware-config-id>/<stage>/<method>/`. Results from different GPU types remain separate. GPU UUID and Slurm node/job are recorded as provenance but do not prevent matching runs across identical GPU types and environments.
 
+## Separate memory diagnostics
+
+`full_capacity.sbatch CAMPAIGN DIAGNOSTIC_SOURCE CANONICAL_SOURCE --method METHOD --batch-size 32` runs the exact full workload as a capacity diagnostic on one A6000 with four allocated CPUs. Both source directories are immutable committed snapshots; `manifests/<canonical-directory-name>.json` identifies and hashes the benchmark archive. It preserves original full cohorts, warmups and output limits. Its separate diagnostic outputs never enter the throughput table. The attended campaign records exact submissions in `manifests/full_capacity_ledger.json` and `full_capacity_submission_<method>_b32_r1.json`; a nonzero Slurm exit alone does not prove OOM.
+
+`offload_reference.sbatch CAMPAIGN REFERENCE_SOURCE CANONICAL_SOURCE` runs the separate FP32 decoder-weight reference. Reserve one A6000 and sufficient host memory; the wrapper records job resources and runs an actual four-CPU Slurm step. Start with `--calibrate --batch-size 2 --methods vispec eagle --offload-layers 24 25 26 27`, then independently build/replay its proof with the verifier from that same frozen reference snapshot. Later references require `--calibration-proof` and matching source, hardware, method group and layer policy. New method groups need their own complete calibration. Record the exact command, source archive, requested environment, job ID and attempt before retrying. Diagnostic reference OOMs and production BF16 capacity OOMs are different outcomes.
+
 ## Monitor and recover
 
 ```bash
