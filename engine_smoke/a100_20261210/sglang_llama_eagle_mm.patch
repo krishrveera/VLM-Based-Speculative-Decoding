@@ -1,0 +1,26 @@
+--- /home/krishrveera/venv-sgl/lib/python3.12/site-packages/sglang/srt/models/llama_eagle.py.orig	2026-12-10 23:10:58.503706396 +0000
++++ /home/krishrveera/venv-sgl/lib/python3.12/site-packages/sglang/srt/models/llama_eagle.py	2026-12-10 23:10:58.503842014 +0000
+@@ -99,7 +99,22 @@
+         pp_proxy_tensors: Optional[PPProxyTensors] = None,
+     ) -> torch.Tensor:
+         if input_embeds is None:
+-            hidden_states = self.embed_tokens(input_ids)
++            # Multimodal targets: use the target model's image-aware input
++            # embeddings, as llama_eagle3.py does. Image placeholder ids are
++            # hashed pad values outside the vocabulary.
++            hidden_states = forward_batch.mm_input_embeds
++            if (
++                forward_batch.forward_mode.is_extend()
++                and forward_batch.contains_mm_inputs()
++                and not forward_batch.forward_mode.is_draft_extend_v2()
++            ):
++                assert hidden_states is not None
++                last_indices = (
++                    forward_batch.extend_start_loc + forward_batch.extend_seq_lens - 1
++                ).long()
++                hidden_states[last_indices] = self.embed_tokens(input_ids[last_indices])
++            if hidden_states is None:
++                hidden_states = self.embed_tokens(input_ids)
+         else:
+             hidden_states = input_embeds
+ 

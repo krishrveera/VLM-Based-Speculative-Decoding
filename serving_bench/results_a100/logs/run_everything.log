@@ -1,0 +1,247 @@
+01:11:58 SKIP A-vllm-baseline-q1: no history.json yet
+01:11:58 ALL_DONE
+01:11:58 SKIP B-vllm-eagle3-q1: no history.json yet
+01:11:58 SKIP B-vllm-ngram-q1: no history.json yet
+01:11:58 SKIP B-vllm-suffix-q1: no history.json yet
+01:11:58 SKIP B-vllm-draft_text-q1: no history.json yet
+01:11:58 ALL_DONE
+01:11:58 SKIP C-vllm-baseline-q2: no history.json yet
+01:11:58 SKIP C-vllm-eagle3-q2: no history.json yet
+01:11:58 SKIP C-vllm-ngram-q2: no history.json yet
+01:11:58 SKIP C-vllm-suffix-q2: no history.json yet
+01:11:58 SKIP C-vllm-draft_text-q2: no history.json yet
+01:11:58 ALL_DONE
+01:12:39 BLOCK A-vllm-baseline-q1: 5 cells, starting server
+01:14:59 SERVER_READY A-vllm-baseline-q1
+01:45:02 vllm/baseline/default/closed_c1_all_r1 rc=0 1803s
+01:53:21 vllm/baseline/default/closed_c4_all_r1 rc=0 499s
+01:58:09 vllm/baseline/default/closed_c8_all_r1 rc=0 288s
+02:01:13 vllm/baseline/default/closed_c16_all_r1 rc=0 184s
+02:03:24 vllm/baseline/default/closed_c32_all_r1 rc=0 131s
+02:03:27 END A-vllm-baseline-q1
+02:03:27 ALL_DONE
+02:03:28 BLOCK B-vllm-eagle3-q1: 5 cells, starting server
+02:05:38 SERVER_READY B-vllm-eagle3-q1
+02:28:03 vllm/eagle3/default/closed_c1_all_r1 rc=0 1346s
+02:34:56 vllm/eagle3/default/closed_c4_all_r1 rc=0 412s
+02:39:05 vllm/eagle3/default/closed_c8_all_r1 rc=0 249s
+02:41:53 vllm/eagle3/default/closed_c16_all_r1 rc=0 168s
+02:44:02 vllm/eagle3/default/closed_c32_all_r1 rc=0 129s
+02:44:03 END B-vllm-eagle3-q1
+02:44:03 BLOCK B-vllm-ngram-q1: 5 cells, starting server
+02:45:53 SERVER_READY B-vllm-ngram-q1
+03:11:17 vllm/ngram/default/closed_c1_all_r1 rc=0 1524s
+03:19:11 vllm/ngram/default/closed_c4_all_r1 rc=0 474s
+03:24:00 vllm/ngram/default/closed_c8_all_r1 rc=0 289s
+03:27:13 vllm/ngram/default/closed_c16_all_r1 rc=0 193s
+03:29:42 vllm/ngram/default/closed_c32_all_r1 rc=0 148s
+03:29:43 END B-vllm-ngram-q1
+03:29:43 BLOCK B-vllm-suffix-q1: 5 cells, starting server
+03:31:33 SERVER_READY B-vllm-suffix-q1
+03:53:56 vllm/suffix/default/closed_c1_all_r1 rc=0 1344s
+03:58:09 vllm/suffix/default/closed_c4_all_r1 rc=0 253s
+04:00:56 ALL_DONE
+04:00:57 BLOCK B-vllm-suffix-q1: 5 cells, starting server
+04:01:57 SERVER_READY B-vllm-suffix-q1
+04:24:19 vllm/suffix/default/closed_c1_all_r1 rc=0 1342s
+04:25:20 SERVER_FRESH B-vllm-suffix-q1
+04:32:33 vllm/suffix/default/closed_c4_all_r1 rc=0 433s
+04:33:34 SERVER_FRESH B-vllm-suffix-q1
+04:37:54 vllm/suffix/default/closed_c8_all_r1 rc=0 260s
+04:38:55 SERVER_FRESH B-vllm-suffix-q1
+04:42:03 vllm/suffix/default/closed_c16_all_r1 rc=0 188s
+04:43:34 SERVER_FRESH B-vllm-suffix-q1
+04:46:13 vllm/suffix/default/closed_c32_all_r1 rc=0 159s
+04:46:14 END B-vllm-suffix-q1
+04:46:14 BLOCK B-vllm-draft_text-q1: 5 cells, starting server
+04:46:34 SERVER_FAILED B-vllm-draft_text-q1 attempt 1
+04:46:54 SERVER_FAILED B-vllm-draft_text-q1 attempt 2
+04:46:55 END B-vllm-draft_text-q1
+04:46:55 ALL_DONE
+04:46:55 BLOCK C-vllm-baseline-q2: 15 cells, starting server
+04:47:55 SERVER_READY C-vllm-baseline-q2
+05:04:56 vllm/baseline/low/closed_c1_half_r1 rc=0 1021s
+05:05:21 ALL_DONE
+05:05:21 BLOCK B-vllm-draft_text-q1: 5 cells, starting server
+05:07:41 SERVER_READY B-vllm-draft_text-q1
+05:29:34 vllm/draft_text/default/closed_c1_all_r1 rc=0 1313s
+05:36:19 vllm/draft_text/default/closed_c4_all_r1 rc=0 405s
+05:40:20 vllm/draft_text/default/closed_c8_all_r1 rc=0 241s
+05:43:02 vllm/draft_text/default/closed_c16_all_r1 rc=0 161s
+05:45:09 vllm/draft_text/default/closed_c32_all_r1 rc=0 127s
+05:45:10 END B-vllm-draft_text-q1
+05:45:10 ALL_DONE
+05:45:10 BLOCK C-vllm-baseline-q2: 14 cells, starting server
+05:46:20 SERVER_READY C-vllm-baseline-q2
+05:47:27 vllm/baseline/low/closed_c32_half_r1 rc=0 67s
+06:05:19 vllm/baseline/high/closed_c1_half_r1 rc=0 1072s
+06:06:59 vllm/baseline/high/closed_c32_half_r1 rc=0 100s
+06:27:53 vllm/baseline/xhigh/closed_c1_half_r1 rc=0 1254s
+06:31:41 vllm/baseline/xhigh/closed_c32_half_r1 rc=0 228s
+06:35:40 ALL_DONE
+06:35:40 ALL_DONE
+06:35:40 BLOCK C-vllm-baseline-q2: 9 cells, starting server
+06:37:50 SERVER_READY C-vllm-baseline-q2
+06:50:52 vllm/baseline/default/open_rate0.5_open400_r1 rc=0 782s
+06:57:27 vllm/baseline/default/open_rate1.0_open400_r1 rc=0 395s
+07:00:50 vllm/baseline/default/open_rate2.0_open400_r1 rc=0 203s
+07:03:09 vllm/baseline/default/open_rate3.0_open400_r1 rc=0 139s
+07:04:56 vllm/baseline/default/open_rate4.0_open400_r1 rc=0 107s
+07:07:55 vllm/baseline/default/closed_c16_all_r2 rc=0 180s
+07:10:05 vllm/baseline/default/closed_c32_all_r2 rc=0 130s
+07:13:05 vllm/baseline/default/closed_c16_all_r3 rc=0 179s
+07:15:12 vllm/baseline/default/closed_c32_all_r3 rc=0 127s
+07:15:15 END C-vllm-baseline-q2
+07:15:15 BLOCK C-vllm-eagle3-q2: 15 cells, starting server
+07:16:25 SERVER_READY C-vllm-eagle3-q2
+07:28:44 vllm/eagle3/low/closed_c1_half_r1 rc=0 739s
+07:29:43 vllm/eagle3/low/closed_c32_half_r1 rc=0 59s
+07:43:19 vllm/eagle3/high/closed_c1_half_r1 rc=0 816s
+07:45:00 vllm/eagle3/high/closed_c32_half_r1 rc=0 101s
+08:03:03 vllm/eagle3/xhigh/closed_c1_half_r1 rc=0 1083s
+08:07:05 vllm/eagle3/xhigh/closed_c32_half_r1 rc=0 242s
+08:20:07 vllm/eagle3/default/open_rate0.5_open400_r1 rc=0 782s
+08:26:41 vllm/eagle3/default/open_rate1.0_open400_r1 rc=0 393s
+08:30:01 vllm/eagle3/default/open_rate2.0_open400_r1 rc=0 201s
+08:32:18 vllm/eagle3/default/open_rate3.0_open400_r1 rc=0 136s
+08:34:02 vllm/eagle3/default/open_rate4.0_open400_r1 rc=0 105s
+08:36:49 vllm/eagle3/default/closed_c16_all_r2 rc=0 167s
+08:38:56 vllm/eagle3/default/closed_c32_all_r2 rc=0 127s
+08:41:41 vllm/eagle3/default/closed_c16_all_r3 rc=0 165s
+08:43:47 vllm/eagle3/default/closed_c32_all_r3 rc=0 126s
+08:43:48 END C-vllm-eagle3-q2
+08:43:48 BLOCK C-vllm-ngram-q2: 15 cells, starting server
+08:44:48 SERVER_READY C-vllm-ngram-q2
+08:58:43 vllm/ngram/low/closed_c1_half_r1 rc=0 834s
+08:59:55 vllm/ngram/low/closed_c32_half_r1 rc=0 72s
+09:02:15 ALL_DONE
+09:02:15 ALL_DONE
+09:02:15 BLOCK C-vllm-baseline-q2: 2 cells, starting server
+09:04:25 SERVER_READY C-vllm-baseline-q2
+09:05:44 vllm/baseline/default/open_rate6.0_open400_r1 rc=0 79s
+09:06:46 vllm/baseline/default/open_rate8.0_open400_r1 rc=0 61s
+09:06:49 END C-vllm-baseline-q2
+09:06:49 BLOCK C-vllm-eagle3-q2: 2 cells, starting server
+09:07:59 SERVER_READY C-vllm-eagle3-q2
+09:09:14 vllm/eagle3/default/open_rate6.0_open400_r1 rc=0 75s
+09:10:18 vllm/eagle3/default/open_rate8.0_open400_r1 rc=0 65s
+09:10:19 END C-vllm-eagle3-q2
+09:10:19 BLOCK C-vllm-ngram-q2: 15 cells, starting server
+09:11:19 SERVER_READY C-vllm-ngram-q2
+09:26:47 vllm/ngram/high/closed_c1_half_r1 rc=0 928s
+09:28:45 vllm/ngram/high/closed_c32_half_r1 rc=0 117s
+09:48:51 vllm/ngram/xhigh/closed_c1_half_r1 rc=0 1207s
+09:53:16 vllm/ngram/xhigh/closed_c32_half_r1 rc=0 265s
+10:06:20 vllm/ngram/default/open_rate0.5_open400_r1 rc=0 784s
+10:12:56 vllm/ngram/default/open_rate1.0_open400_r1 rc=0 396s
+10:16:18 vllm/ngram/default/open_rate2.0_open400_r1 rc=0 203s
+10:18:36 vllm/ngram/default/open_rate3.0_open400_r1 rc=0 137s
+10:20:21 vllm/ngram/default/open_rate4.0_open400_r1 rc=0 105s
+10:21:39 vllm/ngram/default/open_rate6.0_open400_r1 rc=0 79s
+10:22:56 vllm/ngram/default/open_rate8.0_open400_r1 rc=0 77s
+10:26:09 vllm/ngram/default/closed_c16_all_r2 rc=0 193s
+10:28:39 vllm/ngram/default/closed_c32_all_r2 rc=0 150s
+10:31:50 vllm/ngram/default/closed_c16_all_r3 rc=0 191s
+10:34:20 vllm/ngram/default/closed_c32_all_r3 rc=0 149s
+10:34:21 END C-vllm-ngram-q2
+10:34:21 BLOCK C-vllm-suffix-q2: 17 cells, starting server
+10:35:21 SERVER_READY C-vllm-suffix-q2
+10:47:31 vllm/suffix/low/closed_c1_half_r1 rc=0 730s
+10:48:32 SERVER_FRESH C-vllm-suffix-q2
+10:49:50 vllm/suffix/low/closed_c32_half_r1 rc=0 79s
+10:50:51 SERVER_FRESH C-vllm-suffix-q2
+11:06:08 ALL_DONE
+11:06:08 ALL_DONE
+11:06:08 BLOCK C-vllm-suffix-q2: 15 cells, starting server
+11:08:48 SERVER_READY C-vllm-suffix-q2
+11:22:36 vllm/suffix/high/closed_c1_half_r1 rc=0 828s
+11:23:39 SERVER_FRESH C-vllm-suffix-q2
+11:25:44 vllm/suffix/high/closed_c32_half_r1 rc=0 125s
+11:26:45 SERVER_FRESH C-vllm-suffix-q2
+11:44:57 vllm/suffix/xhigh/closed_c1_half_r1 rc=0 1092s
+11:45:58 SERVER_FRESH C-vllm-suffix-q2
+11:50:26 vllm/suffix/xhigh/closed_c32_half_r1 rc=0 267s
+11:51:27 SERVER_FRESH C-vllm-suffix-q2
+12:04:30 vllm/suffix/default/open_rate0.5_open400_r1 rc=0 783s
+12:05:31 SERVER_FRESH C-vllm-suffix-q2
+12:12:05 vllm/suffix/default/open_rate1.0_open400_r1 rc=0 395s
+12:13:06 SERVER_FRESH C-vllm-suffix-q2
+12:16:28 vllm/suffix/default/open_rate2.0_open400_r1 rc=0 202s
+12:17:29 SERVER_FRESH C-vllm-suffix-q2
+12:19:46 vllm/suffix/default/open_rate3.0_open400_r1 rc=0 136s
+12:20:46 SERVER_FRESH C-vllm-suffix-q2
+12:22:31 vllm/suffix/default/open_rate4.0_open400_r1 rc=0 104s
+12:23:32 SERVER_FRESH C-vllm-suffix-q2
+12:24:55 vllm/suffix/default/open_rate6.0_open400_r1 rc=0 84s
+12:25:56 SERVER_FRESH C-vllm-suffix-q2
+12:27:18 vllm/suffix/default/open_rate8.0_open400_r1 rc=0 82s
+12:28:19 SERVER_FRESH C-vllm-suffix-q2
+12:31:26 vllm/suffix/default/closed_c16_all_r2 rc=0 187s
+12:32:27 SERVER_FRESH C-vllm-suffix-q2
+12:35:06 vllm/suffix/default/closed_c32_all_r2 rc=0 159s
+12:36:07 SERVER_FRESH C-vllm-suffix-q2
+12:39:14 vllm/suffix/default/closed_c16_all_r3 rc=0 187s
+12:40:15 SERVER_FRESH C-vllm-suffix-q2
+12:42:54 vllm/suffix/default/closed_c32_all_r3 rc=0 159s
+12:42:55 END C-vllm-suffix-q2
+12:42:55 BLOCK C-vllm-draft_text-q2: 17 cells, starting server
+12:44:25 SERVER_READY C-vllm-draft_text-q2
+12:56:09 vllm/draft_text/low/closed_c1_half_r1 rc=0 704s
+12:57:07 vllm/draft_text/low/closed_c32_half_r1 rc=0 57s
+13:10:13 vllm/draft_text/high/closed_c1_half_r1 rc=0 787s
+13:11:56 vllm/draft_text/high/closed_c32_half_r1 rc=0 102s
+13:29:14 vllm/draft_text/xhigh/closed_c1_half_r1 rc=0 1038s
+13:33:17 vllm/draft_text/xhigh/closed_c32_half_r1 rc=0 243s
+13:46:19 vllm/draft_text/default/open_rate0.5_open400_r1 rc=0 782s
+13:52:52 vllm/draft_text/default/open_rate1.0_open400_r1 rc=0 394s
+13:56:12 vllm/draft_text/default/open_rate2.0_open400_r1 rc=0 200s
+13:58:27 vllm/draft_text/default/open_rate3.0_open400_r1 rc=0 134s
+14:00:09 vllm/draft_text/default/open_rate4.0_open400_r1 rc=0 103s
+14:01:21 vllm/draft_text/default/open_rate6.0_open400_r1 rc=0 72s
+14:02:26 vllm/draft_text/default/open_rate8.0_open400_r1 rc=0 65s
+14:05:09 vllm/draft_text/default/closed_c16_all_r2 rc=0 163s
+14:07:15 vllm/draft_text/default/closed_c32_all_r2 rc=0 126s
+14:09:55 vllm/draft_text/default/closed_c16_all_r3 rc=0 160s
+14:12:01 vllm/draft_text/default/closed_c32_all_r3 rc=0 126s
+14:12:03 END C-vllm-draft_text-q2
+14:12:03 ALL_DONE
+15:35:02 ALL_DONE
+15:35:02 ALL_DONE
+15:35:02 ALL_DONE
+21:21:48 BLOCK D-sglang-baseline: 5 cells, starting server
+21:23:09 SERVER_READY D-sglang-baseline
+21:52:57 sglang/baseline/default/closed_c1_all_r1 rc=0 1789s
+22:01:27 sglang/baseline/default/closed_c4_all_r1 rc=0 510s
+22:06:34 sglang/baseline/default/closed_c8_all_r1 rc=0 307s
+22:09:57 sglang/baseline/default/closed_c16_all_r1 rc=0 203s
+22:12:28 sglang/baseline/default/closed_c32_all_r1 rc=0 151s
+22:12:35 END D-sglang-baseline
+22:12:35 BLOCK D-sglang-eagle1: 5 cells, starting server
+22:13:56 SERVER_READY D-sglang-eagle1
+22:35:42 sglang/eagle1/default/closed_c1_all_r1 rc=0 1306s
+22:42:31 sglang/eagle1/default/closed_c4_all_r1 rc=0 409s
+22:46:48 sglang/eagle1/default/closed_c8_all_r1 rc=0 257s
+22:49:51 sglang/eagle1/default/closed_c16_all_r1 rc=0 183s
+22:52:12 sglang/eagle1/default/closed_c32_all_r1 rc=0 141s
+22:52:18 END D-sglang-eagle1
+22:52:18 BLOCK D-sglang-eagle3_tree: 5 cells, starting server
+22:53:39 SERVER_READY D-sglang-eagle3_tree
+23:16:38 sglang/eagle3_tree/default/closed_c1_all_r1 rc=0 1380s
+23:24:24 sglang/eagle3_tree/default/closed_c4_all_r1 rc=0 466s
+23:29:41 sglang/eagle3_tree/default/closed_c8_all_r1 rc=0 317s
+23:34:01 sglang/eagle3_tree/default/closed_c16_all_r1 rc=0 260s
+23:37:52 sglang/eagle3_tree/default/closed_c32_all_r1 rc=0 230s
+23:37:57 END D-sglang-eagle3_tree
+23:37:57 BLOCK D-sglang-ngram: 5 cells, starting server
+23:38:59 SERVER_READY D-sglang-ngram
+00:05:14 sglang/ngram/default/closed_c1_all_r1 rc=0 1575s
+00:06:20 SERVER_FRESH D-sglang-ngram
+00:14:52 sglang/ngram/default/closed_c4_all_r1 rc=0 511s
+00:15:58 SERVER_FRESH D-sglang-ngram
+00:21:16 sglang/ngram/default/closed_c8_all_r1 rc=0 318s
+00:22:33 SERVER_FRESH D-sglang-ngram
+00:26:31 sglang/ngram/default/closed_c16_all_r1 rc=0 238s
+00:27:48 SERVER_FRESH D-sglang-ngram
+00:31:10 sglang/ngram/default/closed_c32_all_r1 rc=0 202s
+00:31:16 END D-sglang-ngram
+00:31:16 ALL_DONE

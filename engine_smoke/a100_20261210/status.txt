@@ -1,0 +1,12 @@
+vllm greedy skipped (done)
+vllm eagle3 skipped (done)
+vllm ngram skipped (done)
+vllm suffix skipped (done)
+vllm eagle1 skipped (done)
+sgl greedy skipped (done)
+sgl eagle3 skipped (done)
+sgl eagle3_tree skipped (done)
+sgl ngram skipped (done)
+23:10:58 sgl eagle1 start
+23:13:27 sgl eagle1 exit=0
+ALL_DONE 23:13:32

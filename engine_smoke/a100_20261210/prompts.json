@@ -1,0 +1,602 @@
+[
+ {
+  "id": "mmspec_313",
+  "category": "chart reasoning",
+  "num_turns": 1,
+  "prompt": "<|im_start|>system\nA chat between a curious human and an artificial intelligence assistant. The assistant gives helpful, detailed, and polite answers to the human's questions.<|im_end|>\n<|im_start|>user\n<|vision_start|><|image_pad|><|vision_end|>How many data points are there in the Continuum subplot?<|im_end|>\n<|im_start|>assistant\n",
+  "image": "/home/krishrveera/smoke/images/mmspec_313.png",
+  "height": 1036,
+  "width": 616,
+  "hf_prompt_tokens": 869
+ },
+ {
+  "id": "mmspec_327",
+  "category": "chart reasoning",
+  "num_turns": 1,
+  "prompt": "<|im_start|>system\nA chat between a curious human and an artificial intelligence assistant. The assistant gives helpful, detailed, and polite answers to the human's questions.<|im_end|>\n<|im_start|>user\n<|vision_start|><|image_pad|><|vision_end|>Which algorithm increases the second most from 0 to 1000 clients<|im_end|>\n<|im_start|>assistant\n",
+  "image": "/home/krishrveera/smoke/images/mmspec_327.png",
+  "height": 672,
+  "width": 1036,
+  "hf_prompt_tokens": 947
+ },
+ {
+  "id": "mmspec_328",
+  "category": "chart reasoning",
+  "num_turns": 1,
+  "prompt": "<|im_start|>system\nA chat between a curious human and an artificial intelligence assistant. The assistant gives helpful, detailed, and polite answers to the human's questions.<|im_end|>\n<|im_start|>user\n<|vision_start|><|image_pad|><|vision_end|>How many groups in plot A have a 95% CI including zero?<|im_end|>\n<|im_start|>assistant\n",
+  "image": "/home/krishrveera/smoke/images/mmspec_328.png",
+  "height": 784,
+  "width": 1036,
+  "hf_prompt_tokens": 1095
+ },
+ {
+  "id": "mmspec_337",
+  "category": "chart reasoning",
+  "num_turns": 1,
+  "prompt": "<|im_start|>system\nA chat between a curious human and an artificial intelligence assistant. The assistant gives helpful, detailed, and polite answers to the human's questions.<|im_end|>\n<|im_start|>user\n<|vision_start|><|image_pad|><|vision_end|>What is the average k_3' value of the black dot across subplots A, B, C, and D?<|im_end|>\n<|im_start|>assistant\n",
+  "image": "/home/krishrveera/smoke/images/mmspec_337.png",
+  "height": 532,
+  "width": 1036,
+  "hf_prompt_tokens": 771
+ },
+ {
+  "id": "mmspec_340",
+  "category": "chart reasoning",
+  "num_turns": 1,
+  "prompt": "<|im_start|>system\nA chat between a curious human and an artificial intelligence assistant. The assistant gives helpful, detailed, and polite answers to the human's questions.<|im_end|>\n<|im_start|>user\n<|vision_start|><|image_pad|><|vision_end|>What is the name of the curve that is closest to Non-IID (50%) at aggregation round 361?<|im_end|>\n<|im_start|>assistant\n",
+  "image": "/home/krishrveera/smoke/images/mmspec_340.png",
+  "height": 532,
+  "width": 1036,
+  "hf_prompt_tokens": 772
+ },
+ {
+  "id": "mmspec_341",
+  "category": "chart reasoning",
+  "num_turns": 1,
+  "prompt": "<|im_start|>system\nA chat between a curious human and an artificial intelligence assistant. The assistant gives helpful, detailed, and polite answers to the human's questions.<|im_end|>\n<|im_start|>user\n<|vision_start|><|image_pad|><|vision_end|>What is the smallest joint coverage probability approximately observed for the \\(P_t = 10 \\, \\text{dB}\\) scenario irrespective of \\( \\tau \\) constraint type?<|im_end|>\n<|im_start|>assistant\n",
+  "image": "/home/krishrveera/smoke/images/mmspec_341.png",
+  "height": 812,
+  "width": 1036,
+  "hf_prompt_tokens": 1153
+ },
+ {
+  "id": "mmspec_343",
+  "category": "chart reasoning",
+  "num_turns": 1,
+  "prompt": "<|im_start|>system\nA chat between a curious human and an artificial intelligence assistant. The assistant gives helpful, detailed, and polite answers to the human's questions.<|im_end|>\n<|im_start|>user\n<|vision_start|><|image_pad|><|vision_end|>Which setting has the lowest discrepancy between the baseline and the other two settings? <|im_end|>\n<|im_start|>assistant\n",
+  "image": "/home/krishrveera/smoke/images/mmspec_343.png",
+  "height": 532,
+  "width": 1036,
+  "hf_prompt_tokens": 762
+ },
+ {
+  "id": "mmspec_357",
+  "category": "chart reasoning",
+  "num_turns": 1,
+  "prompt": "<|im_start|>system\nA chat between a curious human and an artificial intelligence assistant. The assistant gives helpful, detailed, and polite answers to the human's questions.<|im_end|>\n<|im_start|>user\n<|vision_start|><|image_pad|><|vision_end|>How many times do the plots of U and V intersect when plotting U,V against T(K)?<|im_end|>\n<|im_start|>assistant\n",
+  "image": "/home/krishrveera/smoke/images/mmspec_357.png",
+  "height": 532,
+  "width": 1036,
+  "hf_prompt_tokens": 765
+ },
+ {
+  "id": "mmspec_361",
+  "category": "chart reasoning",
+  "num_turns": 1,
+  "prompt": "<|im_start|>system\nA chat between a curious human and an artificial intelligence assistant. The assistant gives helpful, detailed, and polite answers to the human's questions.<|im_end|>\n<|im_start|>user\n<|vision_start|><|image_pad|><|vision_end|>Which filter shows the narrowest range of values for State X\u2082 at 28 seconds?<|im_end|>\n<|im_start|>assistant\n",
+  "image": "/home/krishrveera/smoke/images/mmspec_361.png",
+  "height": 728,
+  "width": 1036,
+  "hf_prompt_tokens": 1024
+ },
+ {
+  "id": "mmspec_389",
+  "category": "chart reasoning",
+  "num_turns": 1,
+  "prompt": "<|im_start|>system\nA chat between a curious human and an artificial intelligence assistant. The assistant gives helpful, detailed, and polite answers to the human's questions.<|im_end|>\n<|im_start|>user\n<|vision_start|><|image_pad|><|vision_end|> In subplot (c), which \u03bc values span the broadest range of Re(\u03bb)?<|im_end|>\n<|im_start|>assistant\n",
+  "image": "/home/krishrveera/smoke/images/mmspec_389.png",
+  "height": 336,
+  "width": 1036,
+  "hf_prompt_tokens": 505
+ },
+ {
+  "id": "mmspec_401",
+  "category": "Manage",
+  "num_turns": 1,
+  "prompt": "<|im_start|>system\nA chat between a curious human and an artificial intelligence assistant. The assistant gives helpful, detailed, and polite answers to the human's questions.<|im_end|>\n<|im_start|>user\n<|vision_start|><|image_pad|><|vision_end|>The <image 1> shows The usefulness of serious play. In Figure 2.15 (in reverse), the arrow first approaches the game axis, then moves sideways, continuing to cycle in the serious direction as launch day approaches. What should someone working in this environment tell us?\nOptions: ['Their departments rarely communicate', 'Their department is always playful', 'Their department lacks efficiency', 'Their department is sometimes playful and sometimes serious', 'Their department is always serious', 'Their department lacks creativity', 'Their parts are efficient', 'Their departments have low output', ' Their departments have high output', 'Their departments work well together']<|im_end|>\n<|im_start|>assistant\n",
+  "image": "/home/krishrveera/smoke/images/mmspec_401.png",
+  "height": 392,
+  "width": 560,
+  "hf_prompt_tokens": 452
+ },
+ {
+  "id": "mmspec_403",
+  "category": "Computer_Science",
+  "num_turns": 1,
+  "prompt": "<|im_start|>system\nA chat between a curious human and an artificial intelligence assistant. The assistant gives helpful, detailed, and polite answers to the human's questions.<|im_end|>\n<|im_start|>user\n<|vision_start|><|image_pad|><|vision_end|>The fit line and data in the figure exhibits which pattern?<image 1>\nOptions: ['no bias, high variance', 'low bias, moderate variance', 'low bias, low variance', 'high bias, moderate variance', 'moderate bias, low variance', 'no bias, low variance', 'low bias, high variance', 'moderate bias, high variance', 'high bias, high variance', 'high bias, low variance']<|im_end|>\n<|im_start|>assistant\n",
+  "image": "/home/krishrveera/smoke/images/mmspec_403.png",
+  "height": 616,
+  "width": 1008,
+  "hf_prompt_tokens": 925
+ },
+ {
+  "id": "mmspec_413",
+  "category": "Chemistry",
+  "num_turns": 1,
+  "prompt": "<|im_start|>system\nA chat between a curious human and an artificial intelligence assistant. The assistant gives helpful, detailed, and polite answers to the human's questions.<|im_end|>\n<|im_start|>user\n<|vision_start|><|image_pad|><|vision_end|>For the reaction $A \\rightarrow B + C$, the following data were obtained at 30 \u00b0C: <image 1>. What is the rate equation of the reaction with respect to [A]?\nOptions: ['$k[A]^2$', '$k[A]$', '$2k[A]^3$', '$k[A]^4$', '$3k[A]^2$', '$2k[A]^2$', '$k[A]^3$', '$4k[A]^2$', '$k[A]^1$', '$k[A]^0$']<|im_end|>\n<|im_start|>assistant\n",
+  "image": "/home/krishrveera/smoke/images/mmspec_413.png",
+  "height": 224,
+  "width": 952,
+  "hf_prompt_tokens": 424
+ },
+ {
+  "id": "mmspec_414",
+  "category": "Physics",
+  "num_turns": 1,
+  "prompt": "<|im_start|>system\nA chat between a curious human and an artificial intelligence assistant. The assistant gives helpful, detailed, and polite answers to the human's questions.<|im_end|>\n<|im_start|>user\n<|vision_start|><|image_pad|><|vision_end|><image 1>A thin film with index of refraction n_1 separates two materials, each of which has an index of refraction less than nf. A monochromatic beam of light is incident normally on the film, as shown above. If the light has wavelength $\\lambda $ within the film, maximum constructive interference between the incident beam and the reflected beam occurs for which of the following film thicknesses?\nOptions: ['$\\\\lambda $/4', '$\\\\lambda $', '$\\\\lambda $/2', '$\\\\lambda $/3', '2$\\\\lambda $/3', '$\\\\lambda $/5', '2$\\\\lambda $', '4$\\\\lambda $', '5$\\\\lambda $', '3$\\\\lambda $/2']<|im_end|>\n<|im_start|>assistant\n",
+  "image": "/home/krishrveera/smoke/images/mmspec_414.png",
+  "height": 392,
+  "width": 532,
+  "hf_prompt_tokens": 466
+ },
+ {
+  "id": "mmspec_437",
+  "category": "Design",
+  "num_turns": 1,
+  "prompt": "<|im_start|>system\nA chat between a curious human and an artificial intelligence assistant. The assistant gives helpful, detailed, and polite answers to the human's questions.<|im_end|>\n<|im_start|>user\n<|vision_start|><|image_pad|><|vision_end|>Which option best describes the image? (<image 1>) \nOptions: ['made using traditional Eastern Shoshone symbols and patterns', 'worn by an Eastern Shoshone chief or accomplished warrior', 'displayed in a public space as a symbol of Eastern Shoshone culture', 'used in traditional Eastern Shoshone ceremonies and rituals', 'composed of motifs commonly found on traditional Puebloan pottery', 'inspired by the natural landscape of the Eastern Shoshone territory', \"sold to tourists to help support members of the artist's tribe\", 'painted on an animal hide using natural pigments and stencils', 'created as a form of storytelling and historical record keeping', 'crafted as a representation of Eastern Shoshone mythology']<|im_end|>\n<|im_start|>assistant\n",
+  "image": "/home/krishrveera/smoke/images/mmspec_437.png",
+  "height": 756,
+  "width": 840,
+  "hf_prompt_tokens": 1005
+ },
+ {
+  "id": "mmspec_450",
+  "category": "Clinical_Medicine",
+  "num_turns": 1,
+  "prompt": "<|im_start|>system\nA chat between a curious human and an artificial intelligence assistant. The assistant gives helpful, detailed, and polite answers to the human's questions.<|im_end|>\n<|im_start|>user\n<|vision_start|><|image_pad|><|vision_end|>A 37-year-old woman notes a lump in her breast on self-examination. Her physician palpates a 2 cm firm, irregular mass in her right breast. Biopsy of the mass shows cells with the histopathologic features seen here. Flow cytometric analysis is performed on these cells. Flow cytometry is most likely to show a feature from which of the following phases of the cell cycle? <image 1> \nOptions: ['G0', 'Metaphase', 'Prophase', 'Telophase', 'S', 'G2', 'G1', 'Cytokinesis', 'M', 'Anaphase']<|im_end|>\n<|im_start|>assistant\n",
+  "image": "/home/krishrveera/smoke/images/mmspec_450.png",
+  "height": 364,
+  "width": 560,
+  "hf_prompt_tokens": 436
+ },
+ {
+  "id": "mmspec_459",
+  "category": "Electronics",
+  "num_turns": 1,
+  "prompt": "<|im_start|>system\nA chat between a curious human and an artificial intelligence assistant. The assistant gives helpful, detailed, and polite answers to the human's questions.<|im_end|>\n<|im_start|>user\n<|vision_start|><|image_pad|><|vision_end|>Calculate $i_L(t)$ for the circuit in <image 1> using differential equations.\nOptions: ['(1/3) + 2.04e^{-(5/4)t} cos (1.2t - 80.6^{\\\\circ})', '(1/2) + 2.04e^{-(5/4)t} cos (1.2t - 90.0^{\\\\circ})', '(1/2) + 2.04e^{-(5/4)t} cos (1.2t - 80.6^{\\\\circ})', '(1/3) + 2.04e^{-(5/4)t} cos (1.2t - 65.0^{\\\\circ})', '(2/3) + 2.04e^{-(5/4)t} cos (1.2t - 90.0^{\\\\circ})', '(1/3) + 2.04e^{-(5/4)t} cos (1.2t - 90.0^{\\\\circ})', '(2/3) + 2.04e^{-(5/4)t} cos (1.5t - 80.6^{\\\\circ})', '(1/2) + 2.04e^{-(5/4)t} cos (1.2t - 65.0^{\\\\circ})', '(2/3) + 2.04e^{-(5/4)t} cos (1.2t - 65.0^{\\\\circ})', '(2/3) + 2.04e^{-(5/4)t} cos (1.2t - 80.6^{\\\\circ})']<|im_end|>\n<|im_start|>assistant\n",
+  "image": "/home/krishrveera/smoke/images/mmspec_459.png",
+  "height": 308,
+  "width": 700,
+  "hf_prompt_tokens": 700
+ },
+ {
+  "id": "mmspec_465",
+  "category": "History",
+  "num_turns": 1,
+  "prompt": "<|im_start|>system\nA chat between a curious human and an artificial intelligence assistant. The assistant gives helpful, detailed, and polite answers to the human's questions.<|im_end|>\n<|im_start|>user\n<|vision_start|><|image_pad|><|vision_end|><image 1> Which event in Native American history is LEAST similar to the migration depicted in the map above?\nOptions: ['The Pueblo Revolt', 'The French and Indian War', 'The Seminole Wars', \"King Philip's War\", 'The Wounded Knee Massacre', 'The Battle of Tippecanoe', 'Creek War of 1836', 'The Trail of Tears', 'The Battle of Little Big Horn', 'The Dakota War of 1862']<|im_end|>\n<|im_start|>assistant\n",
+  "image": "/home/krishrveera/smoke/images/mmspec_465.png",
+  "height": 644,
+  "width": 1092,
+  "hf_prompt_tokens": 1046
+ },
+ {
+  "id": "mmspec_469",
+  "category": "Music",
+  "num_turns": 1,
+  "prompt": "<|im_start|>system\nA chat between a curious human and an artificial intelligence assistant. The assistant gives helpful, detailed, and polite answers to the human's questions.<|im_end|>\n<|im_start|>user\n<|vision_start|><|image_pad|><|vision_end|><image 1> Choose one clef to form minor scale.\nOptions: ['second clef', 'eighth clef', 'fourth clef', 'sixth clef', 'seventh clef', 'first clef', 'ninth clef', 'tenth clef', 'fifth clef', 'third clef']<|im_end|>\n<|im_start|>assistant\n",
+  "image": "/home/krishrveera/smoke/images/mmspec_469.png",
+  "height": 196,
+  "width": 1540,
+  "hf_prompt_tokens": 501
+ },
+ {
+  "id": "mmspec_479",
+  "category": "Basic_Medical_Science",
+  "num_turns": 1,
+  "prompt": "<|im_start|>system\nA chat between a curious human and an artificial intelligence assistant. The assistant gives helpful, detailed, and polite answers to the human's questions.<|im_end|>\n<|im_start|>user\n<|vision_start|><|image_pad|><|vision_end|>What kind of tissue does this image depict? <image 1> \nOptions: ['Pseudostratified Columnar', 'Stratified Cuboidal', 'Stratified Squamous', 'Simple Squamous', 'Simple Columnar', 'Transitional', 'Keratinized Stratified Squamous', 'Non-keratinized Stratified Squamous', 'Simple Cuboidal', 'Stratified Columnar']<|im_end|>\n<|im_start|>assistant\n",
+  "image": "/home/krishrveera/smoke/images/mmspec_479.png",
+  "height": 336,
+  "width": 644,
+  "hf_prompt_tokens": 406
+ },
+ {
+  "id": "mmspec_006",
+  "category": "default",
+  "num_turns": 1,
+  "prompt": "<|im_start|>system\nA chat between a curious human and an artificial intelligence assistant. The assistant gives helpful, detailed, and polite answers to the human's questions.<|im_end|>\n<|im_start|>user\n<|vision_start|><|image_pad|><|vision_end|>Are the short shorts orange or black?<|im_end|>\n<|im_start|>assistant\n",
+  "image": "/home/krishrveera/smoke/images/mmspec_006.png",
+  "height": 532,
+  "width": 392,
+  "hf_prompt_tokens": 317
+ },
+ {
+  "id": "mmspec_031",
+  "category": "default",
+  "num_turns": 1,
+  "prompt": "<|im_start|>system\nA chat between a curious human and an artificial intelligence assistant. The assistant gives helpful, detailed, and polite answers to the human's questions.<|im_end|>\n<|im_start|>user\n<|vision_start|><|image_pad|><|vision_end|>What is the food inside the serving dish?<|im_end|>\n<|im_start|>assistant\n",
+  "image": "/home/krishrveera/smoke/images/mmspec_031.png",
+  "height": 616,
+  "width": 616,
+  "hf_prompt_tokens": 536
+ },
+ {
+  "id": "mmspec_039",
+  "category": "default",
+  "num_turns": 1,
+  "prompt": "<|im_start|>system\nA chat between a curious human and an artificial intelligence assistant. The assistant gives helpful, detailed, and polite answers to the human's questions.<|im_end|>\n<|im_start|>user\n<|vision_start|><|image_pad|><|vision_end|>Do you see a deer there that is not beautiful?<|im_end|>\n<|im_start|>assistant\n",
+  "image": "/home/krishrveera/smoke/images/mmspec_039.png",
+  "height": 476,
+  "width": 644,
+  "hf_prompt_tokens": 445
+ },
+ {
+  "id": "mmspec_048",
+  "category": "default",
+  "num_turns": 1,
+  "prompt": "<|im_start|>system\nA chat between a curious human and an artificial intelligence assistant. The assistant gives helpful, detailed, and polite answers to the human's questions.<|im_end|>\n<|im_start|>user\n<|vision_start|><|image_pad|><|vision_end|>Is the hat wet?<|im_end|>\n<|im_start|>assistant\n",
+  "image": "/home/krishrveera/smoke/images/mmspec_048.png",
+  "height": 644,
+  "width": 420,
+  "hf_prompt_tokens": 393
+ },
+ {
+  "id": "mmspec_050",
+  "category": "default",
+  "num_turns": 1,
+  "prompt": "<|im_start|>system\nA chat between a curious human and an artificial intelligence assistant. The assistant gives helpful, detailed, and polite answers to the human's questions.<|im_end|>\n<|im_start|>user\n<|vision_start|><|image_pad|><|vision_end|>Is the person that is looking down wearing a headband?<|im_end|>\n<|im_start|>assistant\n",
+  "image": "/home/krishrveera/smoke/images/mmspec_050.png",
+  "height": 420,
+  "width": 644,
+  "hf_prompt_tokens": 400
+ },
+ {
+  "id": "mmspec_084",
+  "category": "default",
+  "num_turns": 1,
+  "prompt": "<|im_start|>system\nA chat between a curious human and an artificial intelligence assistant. The assistant gives helpful, detailed, and polite answers to the human's questions.<|im_end|>\n<|im_start|>user\n<|vision_start|><|image_pad|><|vision_end|>What's under the sink?<|im_end|>\n<|im_start|>assistant\n",
+  "image": "/home/krishrveera/smoke/images/mmspec_084.png",
+  "height": 644,
+  "width": 476,
+  "hf_prompt_tokens": 440
+ },
+ {
+  "id": "mmspec_090",
+  "category": "default",
+  "num_turns": 1,
+  "prompt": "<|im_start|>system\nA chat between a curious human and an artificial intelligence assistant. The assistant gives helpful, detailed, and polite answers to the human's questions.<|im_end|>\n<|im_start|>user\n<|vision_start|><|image_pad|><|vision_end|>What kind of furniture is to the right of the router?<|im_end|>\n<|im_start|>assistant\n",
+  "image": "/home/krishrveera/smoke/images/mmspec_090.png",
+  "height": 392,
+  "width": 532,
+  "hf_prompt_tokens": 321
+ },
+ {
+  "id": "mmspec_096",
+  "category": "default",
+  "num_turns": 1,
+  "prompt": "<|im_start|>system\nA chat between a curious human and an artificial intelligence assistant. The assistant gives helpful, detailed, and polite answers to the human's questions.<|im_end|>\n<|im_start|>user\n<|vision_start|><|image_pad|><|vision_end|>What is the color of the animals that the window is over?<|im_end|>\n<|im_start|>assistant\n",
+  "image": "/home/krishrveera/smoke/images/mmspec_096.png",
+  "height": 364,
+  "width": 560,
+  "hf_prompt_tokens": 316
+ },
+ {
+  "id": "mmspec_097",
+  "category": "default",
+  "num_turns": 1,
+  "prompt": "<|im_start|>system\nA chat between a curious human and an artificial intelligence assistant. The assistant gives helpful, detailed, and polite answers to the human's questions.<|im_end|>\n<|im_start|>user\n<|vision_start|><|image_pad|><|vision_end|>Is there any red umbrella in this picture?<|im_end|>\n<|im_start|>assistant\n",
+  "image": "/home/krishrveera/smoke/images/mmspec_097.png",
+  "height": 476,
+  "width": 644,
+  "hf_prompt_tokens": 443
+ },
+ {
+  "id": "mmspec_098",
+  "category": "default",
+  "num_turns": 1,
+  "prompt": "<|im_start|>system\nA chat between a curious human and an artificial intelligence assistant. The assistant gives helpful, detailed, and polite answers to the human's questions.<|im_end|>\n<|im_start|>user\n<|vision_start|><|image_pad|><|vision_end|>What are the animals in front of the brush that is not tall?<|im_end|>\n<|im_start|>assistant\n",
+  "image": "/home/krishrveera/smoke/images/mmspec_098.png",
+  "height": 420,
+  "width": 644,
+  "hf_prompt_tokens": 402
+ },
+ {
+  "id": "mmspec_201",
+  "category": "image captioning",
+  "num_turns": 1,
+  "prompt": "<|im_start|>system\nA chat between a curious human and an artificial intelligence assistant. The assistant gives helpful, detailed, and polite answers to the human's questions.<|im_end|>\n<|im_start|>user\n<|vision_start|><|image_pad|><|vision_end|>Describe this image in detail.<|im_end|>\n<|im_start|>assistant\n",
+  "image": "/home/krishrveera/smoke/images/mmspec_201.png",
+  "height": 476,
+  "width": 644,
+  "hf_prompt_tokens": 440
+ },
+ {
+  "id": "mmspec_220",
+  "category": "image captioning",
+  "num_turns": 1,
+  "prompt": "<|im_start|>system\nA chat between a curious human and an artificial intelligence assistant. The assistant gives helpful, detailed, and polite answers to the human's questions.<|im_end|>\n<|im_start|>user\n<|vision_start|><|image_pad|><|vision_end|>Describe this image in detail.<|im_end|>\n<|im_start|>assistant\n",
+  "image": "/home/krishrveera/smoke/images/mmspec_220.png",
+  "height": 392,
+  "width": 532,
+  "hf_prompt_tokens": 315
+ },
+ {
+  "id": "mmspec_236",
+  "category": "image captioning",
+  "num_turns": 1,
+  "prompt": "<|im_start|>system\nA chat between a curious human and an artificial intelligence assistant. The assistant gives helpful, detailed, and polite answers to the human's questions.<|im_end|>\n<|im_start|>user\n<|vision_start|><|image_pad|><|vision_end|>Describe this image in detail.<|im_end|>\n<|im_start|>assistant\n",
+  "image": "/home/krishrveera/smoke/images/mmspec_236.png",
+  "height": 364,
+  "width": 588,
+  "hf_prompt_tokens": 322
+ },
+ {
+  "id": "mmspec_241",
+  "category": "image captioning",
+  "num_turns": 1,
+  "prompt": "<|im_start|>system\nA chat between a curious human and an artificial intelligence assistant. The assistant gives helpful, detailed, and polite answers to the human's questions.<|im_end|>\n<|im_start|>user\n<|vision_start|><|image_pad|><|vision_end|>Describe this image in detail.<|im_end|>\n<|im_start|>assistant\n",
+  "image": "/home/krishrveera/smoke/images/mmspec_241.png",
+  "height": 644,
+  "width": 392,
+  "hf_prompt_tokens": 371
+ },
+ {
+  "id": "mmspec_247",
+  "category": "image captioning",
+  "num_turns": 1,
+  "prompt": "<|im_start|>system\nA chat between a curious human and an artificial intelligence assistant. The assistant gives helpful, detailed, and polite answers to the human's questions.<|im_end|>\n<|im_start|>user\n<|vision_start|><|image_pad|><|vision_end|>Describe this image in detail.<|im_end|>\n<|im_start|>assistant\n",
+  "image": "/home/krishrveera/smoke/images/mmspec_247.png",
+  "height": 476,
+  "width": 644,
+  "hf_prompt_tokens": 440
+ },
+ {
+  "id": "mmspec_257",
+  "category": "image captioning",
+  "num_turns": 1,
+  "prompt": "<|im_start|>system\nA chat between a curious human and an artificial intelligence assistant. The assistant gives helpful, detailed, and polite answers to the human's questions.<|im_end|>\n<|im_start|>user\n<|vision_start|><|image_pad|><|vision_end|>Describe this image in detail.<|im_end|>\n<|im_start|>assistant\n",
+  "image": "/home/krishrveera/smoke/images/mmspec_257.png",
+  "height": 476,
+  "width": 644,
+  "hf_prompt_tokens": 440
+ },
+ {
+  "id": "mmspec_266",
+  "category": "image captioning",
+  "num_turns": 1,
+  "prompt": "<|im_start|>system\nA chat between a curious human and an artificial intelligence assistant. The assistant gives helpful, detailed, and polite answers to the human's questions.<|im_end|>\n<|im_start|>user\n<|vision_start|><|image_pad|><|vision_end|>Describe this image in detail.<|im_end|>\n<|im_start|>assistant\n",
+  "image": "/home/krishrveera/smoke/images/mmspec_266.png",
+  "height": 644,
+  "width": 420,
+  "hf_prompt_tokens": 394
+ },
+ {
+  "id": "mmspec_268",
+  "category": "image captioning",
+  "num_turns": 1,
+  "prompt": "<|im_start|>system\nA chat between a curious human and an artificial intelligence assistant. The assistant gives helpful, detailed, and polite answers to the human's questions.<|im_end|>\n<|im_start|>user\n<|vision_start|><|image_pad|><|vision_end|>Describe this image in detail.<|im_end|>\n<|im_start|>assistant\n",
+  "image": "/home/krishrveera/smoke/images/mmspec_268.png",
+  "height": 476,
+  "width": 644,
+  "hf_prompt_tokens": 440
+ },
+ {
+  "id": "mmspec_286",
+  "category": "image captioning",
+  "num_turns": 1,
+  "prompt": "<|im_start|>system\nA chat between a curious human and an artificial intelligence assistant. The assistant gives helpful, detailed, and polite answers to the human's questions.<|im_end|>\n<|im_start|>user\n<|vision_start|><|image_pad|><|vision_end|>Describe this image in detail.<|im_end|>\n<|im_start|>assistant\n",
+  "image": "/home/krishrveera/smoke/images/mmspec_286.png",
+  "height": 476,
+  "width": 644,
+  "hf_prompt_tokens": 440
+ },
+ {
+  "id": "mmspec_292",
+  "category": "image captioning",
+  "num_turns": 1,
+  "prompt": "<|im_start|>system\nA chat between a curious human and an artificial intelligence assistant. The assistant gives helpful, detailed, and polite answers to the human's questions.<|im_end|>\n<|im_start|>user\n<|vision_start|><|image_pad|><|vision_end|>Describe this image in detail.<|im_end|>\n<|im_start|>assistant\n",
+  "image": "/home/krishrveera/smoke/images/mmspec_292.png",
+  "height": 420,
+  "width": 644,
+  "hf_prompt_tokens": 394
+ },
+ {
+  "id": "mmspec_509",
+  "category": "Astronomy",
+  "num_turns": 3,
+  "prompt": "<|im_start|>system\nA chat between a curious human and an artificial intelligence assistant. The assistant gives helpful, detailed, and polite answers to the human's questions.<|im_end|>\n<|im_start|>user\n<|vision_start|><|image_pad|><|vision_end|>What object is shown in the image?<|im_end|>\n<|im_start|>assistant\n",
+  "image": "/home/krishrveera/smoke/images/mmspec_509.png",
+  "height": 644,
+  "width": 1036,
+  "hf_prompt_tokens": 902
+ },
+ {
+  "id": "mmspec_544",
+  "category": "Food Recipe",
+  "num_turns": 3,
+  "prompt": "<|im_start|>system\nA chat between a curious human and an artificial intelligence assistant. The assistant gives helpful, detailed, and polite answers to the human's questions.<|im_end|>\n<|im_start|>user\n<|vision_start|><|image_pad|><|vision_end|>What dish is shown in the image?<|im_end|>\n<|im_start|>assistant\n",
+  "image": "/home/krishrveera/smoke/images/mmspec_544.png",
+  "height": 756,
+  "width": 1036,
+  "hf_prompt_tokens": 1050
+ },
+ {
+  "id": "mmspec_547",
+  "category": "Astronomy",
+  "num_turns": 3,
+  "prompt": "<|im_start|>system\nA chat between a curious human and an artificial intelligence assistant. The assistant gives helpful, detailed, and polite answers to the human's questions.<|im_end|>\n<|im_start|>user\n<|vision_start|><|image_pad|><|vision_end|>What are the bright dots? What is the red hue? Describe the image in detail.<|im_end|>\n<|im_start|>assistant\n",
+  "image": "/home/krishrveera/smoke/images/mmspec_547.png",
+  "height": 672,
+  "width": 1036,
+  "hf_prompt_tokens": 949
+ },
+ {
+  "id": "mmspec_553",
+  "category": "charts",
+  "num_turns": 3,
+  "prompt": "<|im_start|>system\nA chat between a curious human and an artificial intelligence assistant. The assistant gives helpful, detailed, and polite answers to the human's questions.<|im_end|>\n<|im_start|>user\n<|vision_start|><|image_pad|><|vision_end|>What trends are represented in this bar chart?<|im_end|>\n<|im_start|>assistant\n",
+  "image": "/home/krishrveera/smoke/images/mmspec_553.png",
+  "height": 868,
+  "width": 1148,
+  "hf_prompt_tokens": 1323
+ },
+ {
+  "id": "mmspec_565",
+  "category": "tables",
+  "num_turns": 2,
+  "prompt": "<|im_start|>system\nA chat between a curious human and an artificial intelligence assistant. The assistant gives helpful, detailed, and polite answers to the human's questions.<|im_end|>\n<|im_start|>user\n<|vision_start|><|image_pad|><|vision_end|>How's mistral model doing here?<|im_end|>\n<|im_start|>assistant\n",
+  "image": "/home/krishrveera/smoke/images/mmspec_565.png",
+  "height": 840,
+  "width": 1148,
+  "hf_prompt_tokens": 1281
+ },
+ {
+  "id": "mmspec_573",
+  "category": "charts",
+  "num_turns": 1,
+  "prompt": "<|im_start|>system\nA chat between a curious human and an artificial intelligence assistant. The assistant gives helpful, detailed, and polite answers to the human's questions.<|im_end|>\n<|im_start|>user\n<|vision_start|><|image_pad|><|vision_end|>Based on this data, which demographics of brides are most likely to be changing their last name, and how does this contrast with demographics of brides who choose to have their names hyphenated?<|im_end|>\n<|im_start|>assistant\n",
+  "image": "/home/krishrveera/smoke/images/mmspec_573.png",
+  "height": 476,
+  "width": 2072,
+  "hf_prompt_tokens": 1339
+ },
+ {
+  "id": "mmspec_578",
+  "category": "pdf_pages",
+  "num_turns": 1,
+  "prompt": "<|im_start|>system\nA chat between a curious human and an artificial intelligence assistant. The assistant gives helpful, detailed, and polite answers to the human's questions.<|im_end|>\n<|im_start|>user\n<|vision_start|><|image_pad|><|vision_end|>What is under the Share and Update category, and what's the most useful way to leverage this information?<|im_end|>\n<|im_start|>assistant\n",
+  "image": "/home/krishrveera/smoke/images/mmspec_578.png",
+  "height": 1120,
+  "width": 868,
+  "hf_prompt_tokens": 1304
+ },
+ {
+  "id": "mmspec_587",
+  "category": "pdf_pages",
+  "num_turns": 1,
+  "prompt": "<|im_start|>system\nA chat between a curious human and an artificial intelligence assistant. The assistant gives helpful, detailed, and polite answers to the human's questions.<|im_end|>\n<|im_start|>user\n<|vision_start|><|image_pad|><|vision_end|>What is mentioned in this document about responsibility? Give me detail and explain.<|im_end|>\n<|im_start|>assistant\n",
+  "image": "/home/krishrveera/smoke/images/mmspec_587.png",
+  "height": 1148,
+  "width": 840,
+  "hf_prompt_tokens": 1288
+ },
+ {
+  "id": "mmspec_589",
+  "category": "tables",
+  "num_turns": 1,
+  "prompt": "<|im_start|>system\nA chat between a curious human and an artificial intelligence assistant. The assistant gives helpful, detailed, and polite answers to the human's questions.<|im_end|>\n<|im_start|>user\n<|vision_start|><|image_pad|><|vision_end|>can you summarize this table? do you notice any concerning trends in particular?<|im_end|>\n<|im_start|>assistant\n",
+  "image": "/home/krishrveera/smoke/images/mmspec_589.png",
+  "height": 840,
+  "width": 1148,
+  "hf_prompt_tokens": 1288
+ },
+ {
+  "id": "mmspec_598",
+  "category": "pdf_pages",
+  "num_turns": 1,
+  "prompt": "<|im_start|>system\nA chat between a curious human and an artificial intelligence assistant. The assistant gives helpful, detailed, and polite answers to the human's questions.<|im_end|>\n<|im_start|>user\n<|vision_start|><|image_pad|><|vision_end|>What is the purpose of RNA molecules transcribed in this doc?<|im_end|>\n<|im_start|>assistant\n",
+  "image": "/home/krishrveera/smoke/images/mmspec_598.png",
+  "height": 1120,
+  "width": 868,
+  "hf_prompt_tokens": 1296
+ },
+ {
+  "id": "mmspec_105",
+  "category": "text reading",
+  "num_turns": 1,
+  "prompt": "<|im_start|>system\nA chat between a curious human and an artificial intelligence assistant. The assistant gives helpful, detailed, and polite answers to the human's questions.<|im_end|>\n<|im_start|>user\n<|vision_start|><|image_pad|><|vision_end|>where is the f12 key?<|im_end|>\n<|im_start|>assistant\n",
+  "image": "/home/krishrveera/smoke/images/mmspec_105.png",
+  "height": 756,
+  "width": 1036,
+  "hf_prompt_tokens": 1050
+ },
+ {
+  "id": "mmspec_111",
+  "category": "text reading",
+  "num_turns": 1,
+  "prompt": "<|im_start|>system\nA chat between a curious human and an artificial intelligence assistant. The assistant gives helpful, detailed, and polite answers to the human's questions.<|im_end|>\n<|im_start|>user\n<|vision_start|><|image_pad|><|vision_end|>what are the ingredients?<|im_end|>\n<|im_start|>assistant\n",
+  "image": "/home/krishrveera/smoke/images/mmspec_111.png",
+  "height": 756,
+  "width": 1036,
+  "hf_prompt_tokens": 1047
+ },
+ {
+  "id": "mmspec_115",
+  "category": "text reading",
+  "num_turns": 1,
+  "prompt": "<|im_start|>system\nA chat between a curious human and an artificial intelligence assistant. The assistant gives helpful, detailed, and polite answers to the human's questions.<|im_end|>\n<|im_start|>user\n<|vision_start|><|image_pad|><|vision_end|>what word is highlighted on left side of screen?<|im_end|>\n<|im_start|>assistant\n",
+  "image": "/home/krishrveera/smoke/images/mmspec_115.png",
+  "height": 980,
+  "width": 980,
+  "hf_prompt_tokens": 1278
+ },
+ {
+  "id": "mmspec_119",
+  "category": "text reading",
+  "num_turns": 1,
+  "prompt": "<|im_start|>system\nA chat between a curious human and an artificial intelligence assistant. The assistant gives helpful, detailed, and polite answers to the human's questions.<|im_end|>\n<|im_start|>user\n<|vision_start|><|image_pad|><|vision_end|>what is instructed on the sign?<|im_end|>\n<|im_start|>assistant\n",
+  "image": "/home/krishrveera/smoke/images/mmspec_119.png",
+  "height": 1036,
+  "width": 756,
+  "hf_prompt_tokens": 1049
+ },
+ {
+  "id": "mmspec_122",
+  "category": "text reading",
+  "num_turns": 1,
+  "prompt": "<|im_start|>system\nA chat between a curious human and an artificial intelligence assistant. The assistant gives helpful, detailed, and polite answers to the human's questions.<|im_end|>\n<|im_start|>user\n<|vision_start|><|image_pad|><|vision_end|>what does the other text on the diploma say?<|im_end|>\n<|im_start|>assistant\n",
+  "image": "/home/krishrveera/smoke/images/mmspec_122.png",
+  "height": 756,
+  "width": 1036,
+  "hf_prompt_tokens": 1052
+ },
+ {
+  "id": "mmspec_125",
+  "category": "text reading",
+  "num_turns": 1,
+  "prompt": "<|im_start|>system\nA chat between a curious human and an artificial intelligence assistant. The assistant gives helpful, detailed, and polite answers to the human's questions.<|im_end|>\n<|im_start|>user\n<|vision_start|><|image_pad|><|vision_end|>what is the book title?<|im_end|>\n<|im_start|>assistant\n",
+  "image": "/home/krishrveera/smoke/images/mmspec_125.png",
+  "height": 1036,
+  "width": 840,
+  "hf_prompt_tokens": 1159
+ },
+ {
+  "id": "mmspec_142",
+  "category": "text reading",
+  "num_turns": 1,
+  "prompt": "<|im_start|>system\nA chat between a curious human and an artificial intelligence assistant. The assistant gives helpful, detailed, and polite answers to the human's questions.<|im_end|>\n<|im_start|>user\n<|vision_start|><|image_pad|><|vision_end|>what is it far better to do?<|im_end|>\n<|im_start|>assistant\n",
+  "image": "/home/krishrveera/smoke/images/mmspec_142.png",
+  "height": 1036,
+  "width": 700,
+  "hf_prompt_tokens": 976
+ },
+ {
+  "id": "mmspec_167",
+  "category": "text reading",
+  "num_turns": 1,
+  "prompt": "<|im_start|>system\nA chat between a curious human and an artificial intelligence assistant. The assistant gives helpful, detailed, and polite answers to the human's questions.<|im_end|>\n<|im_start|>user\n<|vision_start|><|image_pad|><|vision_end|>is this sign asking for you to be cautious?<|im_end|>\n<|im_start|>assistant\n",
+  "image": "/home/krishrveera/smoke/images/mmspec_167.png",
+  "height": 756,
+  "width": 1036,
+  "hf_prompt_tokens": 1052
+ },
+ {
+  "id": "mmspec_182",
+  "category": "text reading",
+  "num_turns": 1,
+  "prompt": "<|im_start|>system\nA chat between a curious human and an artificial intelligence assistant. The assistant gives helpful, detailed, and polite answers to the human's questions.<|im_end|>\n<|im_start|>user\n<|vision_start|><|image_pad|><|vision_end|>what is the article informing the reader on?<|im_end|>\n<|im_start|>assistant\n",
+  "image": "/home/krishrveera/smoke/images/mmspec_182.png",
+  "height": 1036,
+  "width": 784,
+  "hf_prompt_tokens": 1088
+ },
+ {
+  "id": "mmspec_191",
+  "category": "text reading",
+  "num_turns": 1,
+  "prompt": "<|im_start|>system\nA chat between a curious human and an artificial intelligence assistant. The assistant gives helpful, detailed, and polite answers to the human's questions.<|im_end|>\n<|im_start|>user\n<|vision_start|><|image_pad|><|vision_end|>what does the caption say about the kid?<|im_end|>\n<|im_start|>assistant\n",
+  "image": "/home/krishrveera/smoke/images/mmspec_191.png",
+  "height": 1008,
+  "width": 756,
+  "hf_prompt_tokens": 1024
+ }
+]
