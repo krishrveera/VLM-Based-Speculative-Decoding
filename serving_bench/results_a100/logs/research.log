@@ -1,0 +1,48 @@
+subset 300 questions
+=== research setting, low (256 visual tokens) 15:35:02
+tools/run_mmspec.sh: line 33: pip: command not found
+date: 2026-12-11T15:35:02+00:00
+host: vlmspec-a100.asia-northeast3-b.c.<project>.internal
+commit: 290486861eabd746075ca776adb66175636c1fc0
+CUDA_VISIBLE_DEVICES: 0
+NVIDIA A100-SXM4-40GB, 40960 MiB, 580.196.07
+torch 2.7.0+cu126 cuda 12.6 transformers 4.51.3
+wrote /home/krishrveera/MMSpec_res/evaluation/eval_baseline_greedy_mmspec.py
+wrote /home/krishrveera/MMSpec_res/scripts/Qwen2.5-VL-7B/eval_baseline_greedy_mmspec.sh
+=== baseline_greedy (test_half_low) 15:35:08 ===
+user	0m23.168s
+sys	0m6.643s
+=== vispec (test_half_low) 15:36:35 ===
+user	23m33.661s
+sys	0m11.203s
+=== eagle (test_half_low) 16:09:22 ===
+user	30m2.863s
+sys	0m14.155s
+=== eagle2 (test_half_low) 16:53:25 ===
+user	33m20.531s
+sys	0m12.975s
+No baseline file found; run eval_baseline_mmspec.sh first.
+=== research setting, high (1280 visual tokens) 17:37:05
+tools/run_mmspec.sh: line 33: pip: command not found
+date: 2026-12-11T17:37:05+00:00
+host: vlmspec-a100.asia-northeast3-b.c.<project>.internal
+commit: 290486861eabd746075ca776adb66175636c1fc0
+CUDA_VISIBLE_DEVICES: 0
+NVIDIA A100-SXM4-40GB, 40960 MiB, 580.196.07
+torch 2.7.0+cu126 cuda 12.6 transformers 4.51.3
+wrote /home/krishrveera/MMSpec_res/evaluation/eval_baseline_greedy_mmspec.py
+wrote /home/krishrveera/MMSpec_res/scripts/Qwen2.5-VL-7B/eval_baseline_greedy_mmspec.sh
+=== baseline_greedy (test_half_high) 17:37:08 ===
+user	59m0.368s
+sys	0m18.060s
+=== vispec (test_half_high) 18:46:09 ===
+user	39m9.663s
+sys	0m26.887s
+=== eagle (test_half_high) 19:35:44 ===
+user	41m44.951s
+sys	0m28.867s
+=== eagle2 (test_half_high) 20:27:47 ===
+user	43m47.649s
+sys	0m29.132s
+No baseline file found; run eval_baseline_mmspec.sh first.
+RESEARCH_DONE
