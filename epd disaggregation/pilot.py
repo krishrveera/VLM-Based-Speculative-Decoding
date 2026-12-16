@@ -32,8 +32,29 @@ def hardware():
     if len(inventory.splitlines()) != 3 or any("A100" not in r or "80GB" not in r
                                              for r in inventory.splitlines()):
         raise RuntimeError("Unexpected GPU allocation: " + inventory)
-    return dict(devices=inventory.splitlines(), listing=smi("-L"),
-                visible=os.getenv("CUDA_VISIBLE_DEVICES"), topology=smi("topo", "-m"))
+    info = dict(devices=inventory.splitlines(), listing=smi("-L"),
+                visible=os.getenv("CUDA_VISIBLE_DEVICES"))
+    # Some Modal hosts expose the inventory but deny NVML topology queries.
+    # Keep the error and a separate CUDA capability check. Never infer NVLink.
+    try:
+        matrix = subprocess.run(["nvidia-smi", "topo", "-m"], timeout=10,
+                                capture_output=True, text=True)
+        info.update(topo_exit=matrix.returncode, topology=matrix.stdout.strip(),
+                    topo_stderr=matrix.stderr.strip())
+    except subprocess.TimeoutExpired:
+        info["topology"] = "unavailable (timeout)"
+    import torch
+    if torch.cuda.device_count() != 3:
+        raise RuntimeError("Expected three CUDA-visible devices")
+    try:
+        info["peer_access"] = [
+            [torch.cuda.can_device_access_peer(i, j) if i != j else None for j in range(3)]
+            for i in range(3)
+        ]
+    except RuntimeError as exc:
+        info["peer_error"] = str(exc)
+    print("CUDA inventory", info, flush=True)
+    return info
 
 
 def transfer_probe(features, decoder):

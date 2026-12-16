@@ -1,0 +1,84 @@
+{
+  "run_id": "specepd-1216",
+  "topology": "EPD",
+  "config_hash": "ac05cf4f9bfbe0ace32b70950d952e7c3f43818a8617010a6c6491dbc93bc2b5",
+  "assets": {
+    "image": "lmsysorg/sglang@sha256:02dea624d027bf1ecd8bbab4638b7c8481f8bb90a882c5b187e609c6b7110c97",
+    "manifest_sha256": "64ec1b66d80bb853385c2d4c696a50b66c7f2fa863723080425279ceca9b6d73",
+    "models": {
+      "target": {
+        "repo": "Qwen/Qwen2.5-VL-7B-Instruct",
+        "revision": "cc594898137f460bfe9f0759e9844b3ce807cfb5",
+        "shards": {
+          "model-00001-of-00005.safetensors": 3900233256,
+          "model-00002-of-00005.safetensors": 3864726320,
+          "model-00003-of-00005.safetensors": 3864726424,
+          "model-00004-of-00005.safetensors": 3864733680,
+          "model-00005-of-00005.safetensors": 1089994880
+        },
+        "config_sha256": "77d9ec7321cc572e3579e2c84799c9cadaded63c49ce93b101733349fc330c43"
+      },
+      "draft": {
+        "repo": "Rayzl/qwen2.5-vl-7b-eagle3-sgl",
+        "revision": "38d2bc0a460b6be04a33d489ba647c0fd6f36830",
+        "shards": {
+          "model.safetensors": 1896001640
+        },
+        "config_sha256": "cf01ce53a3dff052ee0d3630f43bccbf95e2848057bc673e128af07c4311f076"
+      }
+    },
+    "tokenizer": "Qwen2Tokenizer",
+    "processor_config": {
+      "min_pixels": 3136,
+      "max_pixels": 12845056,
+      "patch_size": 14,
+      "temporal_patch_size": 2,
+      "merge_size": 2,
+      "image_mean": [
+        0.48145466,
+        0.4578275,
+        0.40821073
+      ],
+      "image_std": [
+        0.26862954,
+        0.26130258,
+        0.27577711
+      ],
+      "image_processor_type": "Qwen2VLImageProcessor",
+      "processor_class": "Qwen2_5_VLProcessor"
+    },
+    "chat_template_sha256": "ad60d90252ed0b0705ba14e2d0ad0fec0beac1ea955642b54059b36052d8bc96",
+    "tokenizer_sha256": "c0382117ea329cdf097041132f6d735924b697924d6f6fc3945713e96ce87539",
+    "elapsed_s": 95.55,
+    "versions": {
+      "sglang": "1.0.0",
+      "torch": "2.14.1+cu130",
+      "transformers": "5.19.0",
+      "sglang-kernel": "0.4.11",
+      "mooncake-transfer-engine-cuda13": "0.3.14",
+      "sglang-router": null,
+      "flashinfer-python": "0.7.4",
+      "huggingface-hub": "1.33.0",
+      "pillow": "13.0.0",
+      "aiohttp": "3.14.5"
+    }
+  },
+  "attempts": [
+    {
+      "app_id": "ap-tiWhoKPPCbhjnb8BkMOnd2",
+      "attempt": 1,
+      "start": "2026-12-16T06:32:57.071128+00:00",
+      "status": "failed",
+      "reserved_s": 1290,
+      "cumulative_estimate_usd": 4.37,
+      "error_type": "CalledProcessError",
+      "end": "2026-12-16T06:32:57.289504+00:00",
+      "duration_s": 37.654,
+      "function_estimate_usd": 0.0984
+    }
+  ],
+  "cells": {},
+  "warmups": {},
+  "started_cells": [],
+  "completed": []
+}

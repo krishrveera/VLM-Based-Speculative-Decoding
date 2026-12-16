@@ -35,9 +35,12 @@ The launcher permits one three-A100 function at a time with automatic retries of
 
 For a disconnected client, inspect `modal container list` and use the fetch command below. The run-specific checkpoint and private worker logs live on `specepd-results-v1`. A completed run with the same configuration returns its checkpoint. If a startup failure needs a fix, verify the earlier container stopped and pass `--retry-fix "description of the fix"` with the full command. Resume the same run ID for an unchanged configuration. A changed configuration requires a fresh ID. The fallback adds `--topology E+PD`, keeping three GPUs reserved and two active. Never compare across topologies.
 
+The original `specepd-1216` launch at `3a3dd61` hit [a topology diagnostic error](runs/specepd-1216/failure.txt). These were the retry command and recovery commands for the revised code. The two reservations for this session are now used. For this session use only the fetch or analysis command.
+
 ```sh
-modal run modal_pilot.py --run-id specepd-1216 --fetch
-python summarize.py runs/specepd-1216
+modal run --detach modal_pilot.py --run-id specepd-1216b --credits 20 --retry-fix "Record unavailable NVML topology and verify CUDA peer access"
+modal run modal_pilot.py --run-id specepd-1216b --fetch
+python summarize.py runs/specepd-1216b
 ```
 
 The loader preserves the [serving workload](../serving_bench/prep_workload.py) image grid and [client](../serving_bench/client.py) system message. The chain follows [the team's SGLang smoke config](../engine_smoke/run_sgl.py). No engine files are modified. [hooks.py](hooks.py) wraps Python calls inside worker processes and collects asynchronous CUDA events. [pilot.py](pilot.py) commits each cell after streaming finishes and exports only compact records. [summarize.py](summarize.py) withholds ratios for incomplete, mismatched or unverified runs.

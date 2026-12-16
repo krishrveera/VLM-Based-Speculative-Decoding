@@ -1,0 +1,16 @@
+Traceback (most recent call last):
+  File "/root/pilot.py", line 139, in execute
+    status["hardware"] = hardware()
+                         ^^^^^^^^^^
+  File "/root/pilot.py", line 36, in hardware
+    visible=os.getenv("CUDA_VISIBLE_DEVICES"), topology=smi("topo", "-m"))
+                                                        ^^^^^^^^^^^^^^^^^
+  File "/root/pilot.py", line 29, in smi
+    return subprocess.check_output(["nvidia-smi", *args], timeout=10, text=True).strip()
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/subprocess.py", line 466, in check_output
+    return run(*popenargs, stdout=PIPE, timeout=timeout, check=True,
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/python/cpython-3.12.16-linux-x86_64-gnu/lib/python3.12/subprocess.py", line 571, in run
+    raise CalledProcessError(retcode, process.args,
+subprocess.CalledProcessError: Command '['nvidia-smi', 'topo', '-m']' returned non-zero exit status 255.

@@ -6,12 +6,29 @@ from pathlib import Path
 import tempfile
 import time
 import unittest
+from types import SimpleNamespace
 from unittest.mock import patch
 
 import pilot
 
 
 class Checkpoints(unittest.TestCase):
+    def test_topology_failure_keeps_verified_inventory(self):
+        inventory = "\n".join(f"{i}, GPU-{i}, NVIDIA A100-SXM4-80GB" for i in range(3))
+        cuda = SimpleNamespace(device_count=lambda: 3, can_device_access_peer=lambda i, j: True)
+        with (patch.dict("sys.modules", {"torch": SimpleNamespace(cuda=cuda)}),
+              patch.object(pilot.subprocess, "check_output", return_value=inventory),
+              patch.object(pilot.subprocess, "run", return_value=SimpleNamespace(
+                  returncode=255, stdout="unavailable", stderr="")),
+              contextlib.redirect_stdout(io.StringIO())):
+            info = pilot.hardware()
+            self.assertEqual(info["topo_exit"], 255)
+            self.assertEqual(info["devices"], inventory.splitlines())
+            self.assertTrue(info["peer_access"][0][1])
+            cuda.device_count = lambda: 2
+            with self.assertRaises(RuntimeError):
+                pilot.hardware()
+
     def test_resume_never_repeats_completed_trace(self):
         calls = []
         commits = []
