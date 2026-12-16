@@ -27,7 +27,7 @@ Published speedups for speculative decoding (SD) on vision-language models (VLMs
 
 | Item | Link |
 | --- | --- |
-| Repository | https://github.com/krishrveera/VLM-Based-Speculative-Decoding |
+| Repository | https://github.com/krishrveera/vlm-speculative-decoding-under-load |
 | Final paper | [`deliverables/T13_SLLM_Final_Paper.pdf`](deliverables/) (LaTeX source in [`paper/`](paper/)) |
 | Final presentation | [`deliverables/T13_SLLM_Final_Presentation.pptx`](deliverables/) (also as `.pdf`) |
 | Experiment tracking | Raw outputs and logs in each setting's folder; Setting C's full event log is [`serving_bench/RUN_LOG.md`](serving_bench/RUN_LOG.md) |
@@ -249,8 +249,8 @@ Each setting's folder has its own README with full commands, and `requirements*.
 **Rebuild the Setting A, C and EPD-prototype tables from the committed raw outputs (CPU, about 2 minutes).** These commands regenerate the tables byte for byte; the figures regenerate with the pinned matplotlib.
 
 ```bash
-git clone https://github.com/krishrveera/VLM-Based-Speculative-Decoding.git
-cd VLM-Based-Speculative-Decoding
+git clone https://github.com/krishrveera/vlm-speculative-decoding-under-load.git
+cd vlm-speculative-decoding-under-load
 python -m venv .venv && source .venv/bin/activate     # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
 export PYTHONUTF8=1                                    # Windows only: write UTF-8 tables
@@ -336,6 +336,6 @@ Released under the MIT License. See [`LICENSE`](LICENSE).
   author = {Thakare, Smit Sameer and Veera, Krish and Kovvuri, Srikar},
   year   = {2026},
   note   = {SLLM Fall 2026 Final Project, Columbia University},
-  url    = {https://github.com/krishrveera/VLM-Based-Speculative-Decoding}
+  url    = {https://github.com/krishrveera/vlm-speculative-decoding-under-load}
 }
 ```
