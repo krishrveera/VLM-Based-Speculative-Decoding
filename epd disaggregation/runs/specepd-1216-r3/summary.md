@@ -39,6 +39,15 @@ Throughput includes partial emissions and spans the first submission to the last
 | busy | output mismatch or unchecked | — | — | — | — |
 | burst | output mismatch or unchecked | — | — | — | — |
 
+## Token IDs and finish reasons
+
+| Trace | Pairs checked | Exact | First changed request | Zero-based index | Length A / B | Finish A / B |
+|---|---|---|---|---|---|---|
+| warmup | 4 | 0 | mmspec_282 | 19 | 128 / 128 | length / length |
+| light | 8 | 0 | mmspec_204 | 11 | 128 / 128 | length / length |
+| busy | 32 | 5 | mmspec_204 | 11 | 128 / 128 | length / length |
+| burst | 16 | 1 | mmspec_204 | 11 | 128 / 128 | length / length |
+
 ## Burst waves
 
 | Cell | Wave | Scheduled ms | OK | Median TTFT ms | Max TTFT ms | Overlapping arrivals |
@@ -103,3 +112,11 @@ Overlap counts submissions during an earlier wave's first-to-last streamed token
 | B-burst | verify | 1 → 32.10 (18), 2 → 30.86 (1), 3 → 31.57 (3), 4 → 30.90 (42), 5 → 32.17 (1), 6 → 30.16 (2), 7 → 31.56 (2), 8 → 29.63 (2), 9 → 28.69 (1), 10 → 34.68 (1), 11 → 27.99 (3), 12 → 28.14 (33), 13 → 27.81 (8), 15 → 27.00 (11), 16 → 26.66 (2) |
 | B-burst | draft_extend | 1 → 2.72 (18), 2 → 2.63 (1), 3 → 2.70 (3), 4 → 2.68 (42), 5 → 2.62 (1), 6 → 2.90 (2), 7 → 2.96 (2), 8 → 2.81 (2), 9 → 2.71 (1), 10 → 2.52 (1), 11 → 2.80 (3), 12 → 2.55 (33), 13 → 2.49 (8), 15 → 2.48 (11), 16 → 2.72 (2) |
 | B-burst | round | 1 → 40.45 (18), 2 → 39.36 (1), 3 → 39.66 (3), 4 → 39.54 (42), 5 → 135.57 (1), 6 → 83.21 (2), 7 → 87.12 (2), 8 → 88.77 (2), 9 → 132.49 (1), 10 → 139.44 (1), 11 → 35.89 (3), 12 → 36.25 (33), 13 → 36.54 (8), 15 → 35.27 (11), 16 → 131.29 (2) |
+
+## One-way copy microbenchmark
+
+| Shape | Type | Bytes | Median µs |
+|---|---|---|---|
+| 4 × 10752 | bfloat16 | 86016 | 23.05 |
+
+Ten synchronized device-to-device copies after one warmup. The payload uses an observed B-light feature shape. This omits RPC, state management, drafting, return and verification.

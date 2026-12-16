@@ -72,5 +72,18 @@
     "gpu_function_entered": true,
     "wait_limit_s": 21600,
     "pilot_status": "completed all six A/B cells on EPD, token mismatches"
+  },
+  {
+    "run": "specepd-1216-check4",
+    "app": "ap-aTILhY7FSApjbTcalmJ4ql",
+    "call": "fc-01M9YX7PB6ASFDB3118P2BRYG2",
+    "task": null,
+    "status": "SUCCESS",
+    "gpu_config": "A100-80GB:3",
+    "assigned": "A100-80GB:3",
+    "reservation": 4,
+    "gpu_function_entered": true,
+    "wait_limit_s": 21600,
+    "pilot_status": "EPD smoke complete, disjoint target ranking diagnostics only"
   }
 ]

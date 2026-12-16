@@ -35,6 +35,11 @@ def gate(a, b):
     if (a.get("topology") != b.get("topology")
             or a.get("profile", {}).get("mapping") != b.get("profile", {}).get("mapping")):
         return "different topologies"
+    left = a.get("profile", {}).get("observed_uuids", {})
+    right = b.get("profile", {}).get("observed_uuids", {})
+    roles = set(a.get("profile", {}).get("mapping", {}))
+    if not roles or set(left) != roles or left != right or len(set(left.values())) != len(roles):
+        return "device placement unmatched or unverified"
     for cell in (a, b):
         s, p = cell["summary"], cell.get("profile", {})
         if s["failed"] or not s["successful"] or s["successful"] != len(cell["requests"]):
@@ -120,6 +125,26 @@ def render(pilot):
                 "token timing resolution. TPOT excludes single-token responses.", ""])
     table(out, "Matched comparisons", ["Trace", "Eligibility", "Throughput B/A", "TTFT B−A ms",
                                       "TPOT B−A ms", "E2E B−A ms"], ratios)
+    comparisons = []
+    for trace in ("warmup", *TRACES):
+        cell = warm.get("B") if trace == "warmup" else cells.get("B-" + trace)
+        comparison = (cell or {}).get("comparison", {})
+        if "changed" not in comparison:
+            continue
+        first = comparison.get("first_divergence") or {}
+        checked = comparison["checked"]
+        comparisons.append([trace, checked, checked - comparison["changed"], first.get("id", "—"),
+                            first.get("index", "—"), " / ".join(map(str, first.get("lengths", []))) or "—",
+                            " / ".join(r["type"] for r in first.get("finish_reasons", [])) or "—"])
+    table(out, "Token IDs and finish reasons", ["Trace", "Pairs checked", "Exact", "First changed request",
+          "Zero-based index", "Length A / B", "Finish A / B"], comparisons)
+    if pilot.get("target_check"):
+        table(out, "Held-out target check", ["Image", "First index", "Emitted argmax A / B",
+              "Same argmax", "Same top two", "Top-two margins A / B", "Same mRoPE position"], [
+            [info["id"], info.get("first_index"), " / ".join(map(str, info.get("argmax_emitted", []))) or NA,
+             info.get("same_target_argmax"), info.get("same_top_two"),
+             " / ".join(f"{m:.5f}" for m in info.get("top_two_margins", [])) or NA, info.get("equal_mrope")]
+            for info in pilot["target_check"]])
     table(out, "Burst waves", ["Cell", "Wave", "Scheduled ms", "OK", "Median TTFT ms",
                               "Max TTFT ms", "Overlapping arrivals"], waves)
     if waves:
@@ -129,6 +154,13 @@ def render(pilot):
                                      "Gap min / median / max ms", "Draft calls", "Verify calls",
                                      "Proposed tokens", "Accepted drafts"], profiles)
     table(out, "Observed timing by phase", ["Cell", "Phase", "Batch size → median ms (samples)"], timings)
+    copy = pilot.get("copy_probe", {})
+    table(out, "One-way copy microbenchmark", ["Shape", "Type", "Bytes", "Median µs"], [
+        [" × ".join(map(str, row["shape"])), row["dtype"], row["bytes"], fmt(1000 * row["median_ms"])]
+        for row in copy.get("samples", [])])
+    if copy.get("samples"):
+        out.extend(["Ten synchronized device-to-device copies after one warmup. The payload uses an observed "
+                    "B-light feature shape. This omits RPC, state management, drafting, return and verification.", ""])
     return "\n".join(out)
 
 

@@ -85,6 +85,13 @@ $env:SPECEPD_GPU='auto'
 modal run --detach modal_pilot.py --run-id specepd-1216-r3 --credits 19 --topology EPD --retry-fix "Disable dummy encoder probes, use CPU tensor backup and deterministic FlashInfer"
 ```
 
+The separate [correctness check](runs/specepd-1216-check4/summary.md) at `470037e` used the same GPU family on another node. With `--smoke` the probe inspects pre-sampling target rankings for the two solo warmups. Its results are excluded from performance tables. Regular runs do not enable the probe.
+
+```powershell
+$env:SPECEPD_GPU='A100-80GB'
+modal run --detach modal_pilot.py --run-id specepd-1216-check4 --credits 19 --topology EPD --smoke --retry-fix "Inspect greedy and verify target rankings on two disjoint warmup images"
+```
+
 Retrieve the compact checkpoints without starting a GPU. Unassigned requests have [call records](runs/calls.json) and no checkpoint. The public export retains divergence indices, lengths and finish reasons. Token values stay on the private Volume.
 
 ```sh
@@ -94,6 +101,8 @@ modal run modal_pilot.py --run-id specepd-1216-auto --fetch
 python summarize.py runs/specepd-1216-auto
 modal run modal_pilot.py --run-id specepd-1216-r3 --fetch
 python summarize.py runs/specepd-1216-r3
+modal run modal_pilot.py --run-id specepd-1216-check4 --fetch
+python summarize.py runs/specepd-1216-check4
 ```
 
 The loader preserves the [serving workload](../serving_bench/prep_workload.py) image grid and [client](../serving_bench/client.py) system message. The chain follows [the team's SGLang smoke config](../engine_smoke/run_sgl.py). No engine files are modified. [hooks.py](hooks.py) wraps Python calls inside worker processes and collects asynchronous CUDA events. [pilot.py](pilot.py) commits each cell after streaming finishes and exports only compact records. [summarize.py](summarize.py) withholds ratios for incomplete, mismatched or unverified runs.
