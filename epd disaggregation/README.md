@@ -1,0 +1,43 @@
+# SpecEPD caption pilot
+
+See [the pilot report](REPORT.md) for the outcome. The runnable comparisons are A (greedy) and B (local EAGLE‑3). The D admission rule is a CPU reference only.
+
+## Reproduce
+
+Use Python 3.12, an authenticated Modal CLI and the repository checkout. From `epd disaggregation` run the following in a virtual environment. Only CPU work runs on the client.
+
+```sh
+python -m pip install modal==1.7.0 Pillow==11.1.0
+python workload.py
+python workload.py --check
+python -m unittest discover -v
+modal profile list
+modal billing rates
+modal billing summary --json
+modal container list
+```
+
+The sampler fetches the test metadata and only the selected images at the pinned MMSpec commit. Use `python workload.py --root /path/to/MMSpec/dataset/MMSpec/test` with an existing complete split. The frozen order, dimensions and hashes live in [manifest.json](manifest.json). Generated PNGs and request text stay under ignored `data/`.
+
+Check available compute credits in the workspace's **Usage & billing** view before using Modal. The CLI summary shows credit consumption. The commands below use the verified conservative starting amount for this session. Adjust `--credits` down for a smaller available balance. Keep the same starting budget across attempts. The launcher caps the pilot at $15 and reserves less than $8 at the checked rates.
+
+```sh
+modal run --detach stage.py --credits 20
+modal run --detach modal_pilot.py --run-id specepd-1216 --credits 20 --preflight
+modal run --detach modal_pilot.py --run-id specepd-1216 --credits 20
+```
+
+CPU staging checks six safetensors files and commits the pinned target, drafter and workload to `specepd-assets-v1`. The CPU preflight renders requests offline and checks CLI arguments inside the same digest-pinned CUDA image as the GPU job. The full command repeats this check before allocating GPUs. Each mode includes two solo captions and the same pair concurrently before any timed traces. For a smoke-only session add `--smoke` to the full command. This uses a GPU reservation. Skip it when running the pilot.
+
+## Recovery and limits
+
+The launcher permits one three-A100 function at a time with automatic retries off. It reserves 1,290 seconds per attempt across all run IDs in `specepd-reservations-v1`, including 180 seconds for scheduling and startup, a 1,020-second function timeout and 90 seconds of teardown allowance. The driver starts cleanup at 960 seconds or earlier with a smaller balance. The two reservations sum to 43 minutes. Timeout alone is not a billing guarantee. Never clear the ledger to retry.
+
+For a disconnected client, inspect `modal container list` and use the fetch command below. The run-specific checkpoint and private worker logs live on `specepd-results-v1`. A completed run with the same configuration returns its checkpoint. If a startup failure needs a fix, verify the earlier container stopped and pass `--retry-fix "description of the fix"` with the full command. Resume the same run ID for an unchanged configuration. A changed configuration requires a fresh ID. The fallback adds `--topology E+PD`, keeping three GPUs reserved and two active. Never compare across topologies.
+
+```sh
+modal run modal_pilot.py --run-id specepd-1216 --fetch
+python summarize.py runs/specepd-1216
+```
+
+The loader preserves the [serving workload](../serving_bench/prep_workload.py) image grid and [client](../serving_bench/client.py) system message. The chain follows [the team's SGLang smoke config](../engine_smoke/run_sgl.py). No engine files are modified. [hooks.py](hooks.py) wraps Python calls inside worker processes and collects asynchronous CUDA events. [pilot.py](pilot.py) commits each cell after streaming finishes and exports only compact records. [summarize.py](summarize.py) withholds ratios for incomplete, mismatched or unverified runs.

@@ -132,6 +132,7 @@ def serve(mode, target_path, draft_path, run_dir, deadline, topology="EPD"):
         env = dict(os.environ, CUDA_VISIBLE_DEVICES=devices.get(role, ""),
                    HF_HUB_OFFLINE="1", TRANSFORMERS_OFFLINE="1", OMP_NUM_THREADS="1",
                    SGLANG_HOST_IP=HOST, SGLANG_RUST_SERVER="0", SGLANG_VLM_CACHE_SIZE_MB="0",
+                   MOONCAKE_PROTOCOL="tcp",
                    SPECEPD_EVENTS=str(folder.absolute() / f"{role}.jsonl"))
         with open(folder / f"{role}.log", "ab") as log:
             log.write((json.dumps(cmd) + "\n").encode())

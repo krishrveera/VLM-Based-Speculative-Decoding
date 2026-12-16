@@ -1,0 +1,177 @@
+"""One host, one pass. Private logs and token IDs never leave the results Volume."""
+from datetime import datetime, timezone
+import json
+import os
+from pathlib import Path
+import signal
+from statistics import median
+import subprocess
+import time
+import traceback
+
+from budget import HOURLY
+import engine
+import traces
+
+
+def now():
+    return datetime.now(timezone.utc).isoformat()
+
+
+def save(path, obj):
+    tmp = path.with_suffix(".tmp")
+    tmp.write_text(json.dumps(obj, indent=2, allow_nan=False) + "\n")
+    tmp.replace(path)
+
+
+def hardware():
+    def smi(*args):
+        return subprocess.check_output(["nvidia-smi", *args], timeout=10, text=True).strip()
+    inventory = smi("--query-gpu=index,uuid,name,memory.total,pci.bus_id,driver_version",
+                    "--format=csv,noheader")
+    if len(inventory.splitlines()) != 3 or any("A100" not in r or "80GB" not in r
+                                             for r in inventory.splitlines()):
+        raise RuntimeError("Unexpected GPU allocation: " + inventory)
+    return dict(devices=inventory.splitlines(), listing=smi("-L"),
+                visible=os.getenv("CUDA_VISIBLE_DEVICES"), topology=smi("topo", "-m"))
+
+
+def transfer_probe(features, decoder):
+    """One-way D→E copy only. No drafter, RPC or verifier on this path."""
+    import torch
+    samples = []
+    if not torch.cuda.can_device_access_peer(decoder, 0):
+        return dict(status="peer access unavailable")
+    for f in features:
+        if f["phase"] != "draft_extend" or f["bytes"] > 8 * 2**20:
+            continue
+        x = torch.zeros(f["shape"], dtype=getattr(torch, f["dtype"]), device=f"cuda:{decoder}")
+        y = torch.empty_like(x, device="cuda:0")
+        torch.cuda.synchronize(decoder)
+        durations = []
+        for _ in range(11):
+            start = time.perf_counter()
+            y.copy_(x, non_blocking=True)
+            torch.cuda.synchronize(decoder)
+            torch.cuda.synchronize(0)
+            durations.append(1000 * (time.perf_counter() - start))
+        samples.append(dict(**f, median_ms=median(durations[1:])))
+        if len(samples) == 3:
+            break
+    return dict(status="copy only" if samples else "no observed shape", samples=samples)
+
+
+def execute(root, params, prepared, commit, start):
+    root = Path(root)
+    root.mkdir(exist_ok=True, parents=True)
+    state_path = root / "pilot.json"
+    attempt = params["attempt"]
+    out = root / f"attempt-{attempt}"
+    out.mkdir(exist_ok=False)
+    if state_path.exists():
+        state = json.loads(state_path.read_bytes())
+        if state["config_hash"] != params["config_hash"]:
+            raise ValueError("Refuse to resume a different configuration")
+    else:
+        state = dict(run_id=params["run_id"], topology=params["topology"], config_hash=params["config_hash"],
+                     assets=params["assets"], attempts=[], cells={}, warmups={}, started_cells=[])
+    status = dict(app_id=params["app_id"], attempt=attempt, start=now(), status="starting",
+                  reserved_s=params["reserved_s"], cumulative_estimate_usd=params["cumulative_estimate_usd"])
+    state["attempts"].append(status)
+    deadline = start + params["deadline_s"]
+
+    def checkpoint():
+        status["duration_s"] = round(time.monotonic() - start, 3)
+        status["function_estimate_usd"] = round(status["duration_s"] * HOURLY / 3600, 4)
+        state["completed"] = list(state["cells"])
+        save(state_path, state)
+        commit()
+        print(status["status"], state["completed"], status["duration_s"], flush=True)
+
+    class Deadline(BaseException):
+        pass
+
+    def expire(*_):
+        raise Deadline()
+
+    def record(mode, trace, url, worker):
+        key = f"{mode}-{trace}"
+        warm = trace == "warmup"
+        if not warm:
+            if key in state["started_cells"] or len(state["started_cells"]) >= 12:
+                raise RuntimeError("Refuse to repeat measured work")
+            state["started_cells"].append(key)
+            status["status"] = "running " + key
+            checkpoint()
+        result = traces.run(url, prepared, trace, state.get("T_s"))
+        summary = result["summary"]
+        save(out / (key + ".json"), result)
+        result["attempt"] = attempt
+        result["profile"] = profile = engine.profile(worker, summary["start"], summary["finish"])
+        if mode == "B":
+            baseline = state["warmups"]["A"] if warm else state["cells"]["A-" + trace]
+            raw = root / ("attempt-%s" % baseline["attempt"]) / ("A-" + trace + ".json")
+            result["comparison"] = traces.compare(json.loads(raw.read_bytes()), result)
+        if warm:
+            state["warmups"][mode] = traces.compact(result)
+        else:
+            state["cells"][key] = traces.compact(result)
+        if key == "A-light" and not summary["failed"]:
+            state["T_s"] = summary["e2e_ms"] / 1000
+        status["status"] = "recorded " + key
+        checkpoint()
+        print(key, summary, flush=True)
+        if summary["failed"]:
+            raise RuntimeError(next(r["error"] for r in result["requests"] if "error" in r))
+        if warm and not summary["distinct"]:
+            raise RuntimeError("Warmup captions indistinguishable")
+        if profile["encoder_images"] != len(result["requests"]) or profile["local_image_calls"]:
+            raise RuntimeError(f"{key}: cold remote encoding unverified, observed "
+                               f"{profile['encoder_images']} remote images and "
+                               f"{profile['local_image_calls']} local vision calls")
+        if mode == "B" and not (profile["draft_calls"] and profile["verify_calls"]
+                                and summary["spec_verify_ct"]):
+            raise RuntimeError("No observed local draft and verification pair")
+
+    try:
+        signal.signal(signal.SIGALRM, expire)
+        signal.setitimer(signal.ITIMER_REAL, max(.01, deadline - time.monotonic()))
+        status["hardware"] = hardware()
+        checkpoint()
+        for mode in ("A", "B"):
+            pending = [t for t in ("light", "burst", "busy") if mode + "-" + t not in state["cells"]]
+            if not pending and not params["smoke"]:
+                continue
+            if deadline - time.monotonic() < 90:
+                raise Deadline()
+            worker = out / mode
+            status["status"] = "starting " + mode
+            checkpoint()
+            with engine.serve(mode, params["target"], params["draft"], worker, deadline,
+                              topology=params["topology"]) as url:
+                record(mode, "warmup", url, worker)
+                if params["smoke"]:
+                    continue
+                for trace in pending:
+                    if deadline - time.monotonic() < 45:
+                        raise Deadline()
+                    record(mode, trace, url, worker)
+        if "B-light" in state["cells"] and deadline - time.monotonic() > 30:
+            try:
+                state["copy_probe"] = transfer_probe(state["cells"]["B-light"]["profile"]["features"],
+                                                     2 if params["topology"] == "EPD" else 1)
+            except Exception as exc:
+                state["copy_probe"] = dict(status=type(exc).__name__)
+        status["status"] = "smoke complete" if params["smoke"] else "complete"
+    except Deadline:
+        status["status"] = "application deadline"
+    except Exception as exc:
+        status["status"] = "failed"
+        status["error_type"] = type(exc).__name__
+        (out / "failure.log").write_text(traceback.format_exc())
+        print(traceback.format_exc()[-3000:], flush=True)
+    finally:
+        signal.setitimer(signal.ITIMER_REAL, 0)
+        status["end"] = now()
+        checkpoint()
+    return state

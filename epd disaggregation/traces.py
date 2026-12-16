@@ -112,7 +112,10 @@ async def _drive(http, url, prepared, trace, T):
         return results
 
     if trace == "warmup":
-        return await closed(warm, 1) + await closed(warm, 2)
+        first = await closed(warm[:1], 1)
+        if "error" in first[0]:
+            return first
+        return first + await closed(warm[1:], 1) + await closed(warm, 2)
     if trace == "light":
         return await closed(measured[:8], 1)
     if trace == "busy":
@@ -136,7 +139,9 @@ def run(url, prepared, trace, T=None):
     import aiohttp
 
     async def serve():
-        timeout = aiohttp.ClientTimeout(total=90, connect=5, sock_read=60)
+        # The first disjoint request may pay kernel compilation on a cold host.
+        timeout = aiohttp.ClientTimeout(total=180 if trace == "warmup" else 90, connect=5,
+                                        sock_read=150 if trace == "warmup" else 60)
         async with aiohttp.ClientSession(timeout=timeout, headers={"Content-Type": "application/json"}) as http:
             return await _drive(http, url.rstrip("/") + "/generate", prepared, trace, T)
 
