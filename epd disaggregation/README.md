@@ -31,7 +31,7 @@ CPU staging checks six safetensors files and commits the pinned target, drafter 
 
 ## Recovery and limits
 
-The launcher permits one three-A100 function at a time with automatic retries off. It reserves 1,290 seconds per attempt across all run IDs in `specepd-reservations-v1`, including 180 seconds for scheduling and startup, a 1,020-second function timeout and 90 seconds of teardown allowance. The driver starts cleanup at 960 seconds or earlier with a smaller balance. The two reservations sum to 43 minutes. Timeout alone is not a billing guarantee. Never clear the ledger to retry.
+The launcher requests three A100-80GBs or three L40S GPUs in [one function on one node](https://modal.com/docs/guide/gpu), with automatic retries off. It reserves 1,290 seconds per GPU start across all run IDs in `specepd-reservations-v1`, including 180 seconds for startup, a 1,020-second function timeout and 90 seconds of teardown allowance. The driver starts cleanup at 960 seconds or earlier with a smaller balance. The two reservations sum to 43 minutes. Timeout alone is not a billing guarantee. Never clear the ledger to retry.
 
 For a disconnected client, inspect `modal container list` and use the fetch command below. The run-specific checkpoint and private worker logs live on `specepd-results-v1`. A completed run with the same configuration returns its checkpoint. If a startup failure needs a fix, verify the earlier container stopped and pass `--retry-fix "description of the fix"` with the full command. Resume the same run ID for an unchanged configuration. A changed configuration requires a fresh ID. The fallback adds `--topology E+PD`, keeping three GPUs reserved and two active. Never compare across topologies.
 
@@ -41,11 +41,12 @@ The original `specepd-1216` launch at `3a3dd61` hit [a topology diagnostic error
 modal run --detach modal_pilot.py --run-id specepd-1216b --credits 20 --retry-fix "Record unavailable NVML topology and verify CUDA peer access"
 ```
 
-For a scheduling fallback only, first confirm that the original call terminated with no task, no GPU meter entry and no start record. The CLI uses PowerShell here. For a fresh independent reproduction on L40S, set the same variable before the ordinary pilot command above and use a new run ID.
+For a scheduling fallback only, first confirm that the original call terminated with no task, no GPU meter entry and no start record. The first L40S request also received no task within 180 seconds. The second line with `--unassigned-call` allows up to eight minutes in the queue. Both calls retain the same atomic GPU start key. For a fresh independent reproduction on L40S in another workspace, set the PowerShell variable below before the ordinary pilot command above and use a new run ID.
 
 ```powershell
 $env:SPECEPD_GPU='L40S'
 modal run --detach modal_pilot.py --run-id specepd-1216l --credits 20 --retry-fix "Record unavailable NVML topology and verify CUDA peer access" --unassigned-call fc-01M9YRZHAE6VSXFA7N5WBS03S4
+modal run --detach modal_pilot.py --run-id specepd-1216l --credits 20 --retry-fix "Record unavailable NVML topology and verify CUDA peer access" --unassigned-call fc-01M9YSAD6288QYB3AVWJK4MHKK
 ```
 
 Retrieve and analyze the compact checkpoint without starting a GPU.

@@ -107,7 +107,8 @@ def main(run_id: str, credits: float = 0, topology: str = "EPD", preflight: bool
         write_local(download(run_id))
         return
     params = configuration(run_id, topology)
-    previous = [item for slot in ("1", "2") if (item := ledger.get(slot + "-L40S") or ledger.get(slot))]
+    previous = [item for slot in ("1", "2") if (item := ledger.get(slot + "-L40S-wait")
+                or ledger.get(slot + "-L40S") or ledger.get(slot))]
     key = str(len(previous) + 1)
     if unassigned_call:
         # A cancelled capacity request can move to the fallback family only if
@@ -117,11 +118,13 @@ def main(run_id: str, credits: float = 0, topology: str = "EPD", preflight: bool
         stopped = any(a["app_id"] == queued["app_id"] and a["state"] == "stopped" for a in apps)
         call_info, = modal.FunctionCall.from_id(unassigned_call).get_call_graph()
         slot = queued["attempt"]
-        if not (GPU == "L40S" and queued.get("gpu", "A100-80GB") == "A100-80GB"
+        if not (GPU == "L40S" and not queued.get("reservation_key", "").endswith("-wait")
                 and call_info.function_name == "measure" and call_info.status.name == "TERMINATED"
                 and not call_info.task_id and stopped and not ledger.get(f"started-{slot}")):
             raise ValueError("Fallback requires a stopped, never-assigned A100 call")
         key = f"{slot}-L40S"
+        if queued.get("gpu") == "L40S":
+            key += "-wait"
         params["unassigned"] = dict(app_id=queued["app_id"], call_id=unassigned_call)
         previous = previous[:-1]
     print("Configuration", params["config_hash"])
@@ -159,7 +162,9 @@ def main(run_id: str, credits: float = 0, topology: str = "EPD", preflight: bool
     call = measure.spawn(params)
     print("GPU call", call.object_id, flush=True)
     try:
-        state = call.get(timeout=budget.STARTUP)
+        # Allow one longer capacity wait for a never-assigned L40S call. The
+        # function startup and input timeouts still bound its actual execution.
+        state = call.get(timeout=480 if key.endswith("-wait") else budget.STARTUP)
     except TimeoutError:
         if not ledger.get(f"started-{slot}"):
             call.cancel(terminate_containers=True)
