@@ -128,6 +128,31 @@ def route(ax, pts, color=INK, dash=False):
                                 mutation_scale=9, shrinkA=0, shrinkB=0, lw=0))
 
 
+def positions():
+    """A schematic, independent of the hardware and measured batch sizes."""
+    fig, ax = canvas(143, 250)
+    text(ax, 69, 8, "Ordinary", 8.4, INK, True)
+    text(ax, 174, 8, "Three draft tokens", 8.4, INK, True)
+    for n, y in [(1, 25), (4, 56)]:
+        text(ax, 2, y+7*n, f"{n} user" + ("s" if n > 1 else ""), 7.5, GREY, align="left")
+        for i in range(n):
+            cy = y + i*14
+            for x, width in [(62, 1), (144, 4)]:
+                box(ax, x, cy, 13, 12, BLUE, BLUE)
+                text(ax, x+6.5, cy+6, "ABCD"[i], 7, "white", True)
+                for j in range(1, width):
+                    box(ax, x+j*15, cy, 13, 12, PEACH, ORANGE)
+                    text(ax, x+6.5+j*15, cy+6, str(j), 7, ORANGE, True)
+        for x, label in [(81, str(n)), (208, str(n*4))]:
+            text(ax, x, y+7*n, label + " pos.", 7.5, GREY, align="left")
+    ax.plot([2, 248], [46, 46], lw=.7, color=LIGHT)
+    ax.plot([2, 248], [119, 119], lw=.7, color=LIGHT)
+    for x, fc, ec, name in [(10, BLUE, BLUE, "Last committed token"), (138, PEACH, ORANGE, "Proposed token")]:
+        box(ax, x, 127, 9, 9, fc, ec)
+        text(ax, x+14, 131.5, name, 7.7, align="left")
+    save(fig, "positions")
+
+
 def batch():
     rows = static()
     fig, ax = canvas(164)
@@ -257,6 +282,7 @@ if __name__ == "__main__":
     reversal(data)
     open_loop(data)
     resolution()
+    positions()
     batch()
     architecture()
     burst()
