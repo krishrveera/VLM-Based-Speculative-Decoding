@@ -137,7 +137,7 @@ def _resolved(role, mode):
 
 
 @contextmanager
-def serve(mode, target_path, draft_path, run_dir, deadline, topology="EPD"):
+def serve(mode, target_path, draft_path, run_dir, deadline, topology="EPD", probe=False):
     folder = Path(run_dir)
     folder.mkdir(parents=True, exist_ok=True)
     devices = mapping(topology, os.environ.get("CUDA_VISIBLE_DEVICES", "0,1,2"))
@@ -148,6 +148,7 @@ def serve(mode, target_path, draft_path, run_dir, deadline, topology="EPD"):
         cmd = command(role, mode, target_path, draft_path)
         commands[role] = cmd
         env = dict(os.environ, **WORKER_ENV, CUDA_VISIBLE_DEVICES=devices.get(role, ""),
+                   SPECEPD_TARGET_PROBE="1" if probe and role in ("D", "PD") else "0",
                    SPECEPD_EVENTS=str(folder.absolute() / f"{role}.jsonl"))
         with open(folder / f"{role}.log", "ab") as log:
             log.write((json.dumps(cmd) + "\n").encode())
@@ -195,7 +196,7 @@ def profile(run_dir, start, end):
             continue
         for line in path.read_text().splitlines():
             row = json.loads(line)
-            if not start <= row["t"] <= end:
+            if not start <= row["t"] <= end or row["phase"] == "target_probe":
                 continue
             phase = row["phase"]
             if "device" in row and row["device"] != 0:

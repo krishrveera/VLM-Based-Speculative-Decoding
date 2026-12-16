@@ -37,6 +37,9 @@ def _writer():
                                uuid=device_uuid,
                                ms=begin.elapsed_time(end),
                                peak_mib=torch.cuda.max_memory_allocated() / 2**20)
+                    if row["phase"] == "target_probe":
+                        # Private trace only. Transfer tiny summaries on this thread after completion.
+                        row.update({k: v.tolist() for k, v in row.pop("_tensors").items()})
                 output.write(json.dumps(row) + "\n")
                 _pending.popleft()
 
@@ -99,6 +102,33 @@ def _queue_wait(method):
     return wrapped
 
 
+def _probe_logits(original):
+    """Smoke only. Observe target predictions before greedy sampling or verification."""
+    @wraps(original)
+    def capture(batch, forward_batch, logits_output):
+        result = original(batch, forward_batch, logits_output)
+        fb = forward_batch
+        mode = fb.forward_mode
+        scores = getattr(logits_output, "next_token_logits", None)
+        if (scores is None or len(fb.seq_lens) != 1 or
+                not (mode.is_decode() or mode.is_target_verify())):
+            return result
+        import torch
+        begin, end = torch.cuda.Event(enable_timing=True), torch.cuda.Event(enable_timing=True)
+        begin.record()
+        t = time.monotonic()
+        values, ids = scores.detach().topk(2, dim=-1)
+        tensors = dict(top2=ids, values=values, argmax=scores.detach().argmax(dim=-1),
+                       positions=fb.positions.clone(), inputs=fb.input_ids.clone())
+        if fb.mrope_positions is not None:
+            tensors["mrope"] = fb.mrope_positions.clone()
+        end.record()
+        _record(dict(phase="target_probe", t=t, device=torch.cuda.current_device(),
+                     n=1, _tensors=tensors), begin, end)
+        return result
+    return capture
+
+
 _HOOKS = {
     "sglang.srt.models.qwen2_5_vl": [
         ("Qwen2_5_VLForConditionalGeneration", "get_image_feature", "encode"),
@@ -131,6 +161,9 @@ class _Observe:
 
         def instrument(module):
             execute(module)
+            if (fullname == "sglang.srt.managers.tp_worker" and
+                    os.getenv("SPECEPD_TARGET_PROBE") == "1"):
+                module.capture_pre_sample_logits = _probe_logits(module.capture_pre_sample_logits)
             for name, attr, phase in _HOOKS[fullname]:
                 cls = getattr(module, name)
                 method = getattr(cls, attr)

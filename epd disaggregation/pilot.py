@@ -138,6 +138,16 @@ def execute(root, params, prepared, commit, start):
             baseline = state["warmups"]["A"] if warm else state["cells"]["A-" + trace]
             raw = root / ("attempt-%s" % baseline["attempt"]) / ("A-" + trace + ".json")
             result["comparison"] = traces.compare(json.loads(raw.read_bytes()), result)
+            if warm and params["smoke"]:
+                role = "D" if state["topology"] == "EPD" else "PD"
+                def predictions(folder):
+                    path = folder / (role + ".jsonl")
+                    return [row for line in path.read_text().splitlines()
+                            if (row := json.loads(line))["phase"] == "target_probe"]
+                a_folder = raw.parent / ("A" if role == "D" else "A-combined")
+                state["target_check"] = traces.target_check(
+                    json.loads(raw.read_bytes())["requests"], result["requests"],
+                    predictions(a_folder), predictions(worker))
         if warm:
             state["warmups"][mode] = traces.compact(result)
         else:
@@ -180,7 +190,7 @@ def execute(root, params, prepared, commit, start):
                 checkpoint()
                 try:
                     with engine.serve(mode, params["target"], params["draft"], worker, deadline,
-                                      topology=state["topology"]) as url:
+                                      topology=state["topology"], probe=params["smoke"]) as url:
                         record(mode, "warmup", url, worker)
                         for trace in ([] if params["smoke"] else pending):
                             if deadline - time.monotonic() < 45:

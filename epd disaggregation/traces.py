@@ -239,3 +239,47 @@ def public_checkpoint(state):
     if isinstance(state, list):
         return [public_checkpoint(v) for v in state]
     return state
+
+
+def target_check(left, right, events_a, events_b):
+    """At the first changed token, inspect only logits conditioned on the emitted prefix.
+
+    A one-branch EAGLE verify call can score several positions past a rejection.
+    Exclude any proposed prefix that differs from the already-committed tokens.
+    """
+    def find(row, index, events):
+        prefix = row["token_ids"][:index]
+        for event in events:
+            if not row["start"] <= event["t"] <= row["finish"]:
+                continue
+            offset = event["positions"][0] - row["prompt_tokens"]
+            j = index - 1 - offset
+            if offset < 0 or not 0 <= j < len(event["argmax"]):
+                continue
+            if event["inputs"][:j+1] != prefix[offset:]:
+                continue
+            scores = event["values"][j]
+            pos = event["positions"][j]
+            if pos != row["prompt_tokens"] + index - 1:
+                continue
+            coords = [axis[j] for axis in event.get("mrope", [])]
+            return event["argmax"][j], event["top2"][j], scores[0] - scores[1], coords
+
+    checks = []
+    for a, b in zip(left[:2], right[:2]):
+        if a["id"] != b["id"] or "error" in a or "error" in b:
+            continue
+        x, y = a["token_ids"], b["token_ids"]
+        index = next((i for i, pair in enumerate(zip(x, y)) if pair[0] != pair[1]), None)
+        info = dict(id=a["id"], first_index=index, token_match=x == y)
+        checks.append(info)
+        if not index:
+            continue  # Logits for the first generated token are produced on P.
+        first, second = find(a, index, events_a), find(b, index, events_b)
+        if first and second:
+            info.update(argmax_emitted=[first[0] == x[index], second[0] == y[index]],
+                        same_target_argmax=first[0] == second[0],
+                        same_top_two=set(first[1]) == set(second[1]),
+                        top_two_margins=[first[2], second[2]],
+                        equal_mrope=first[3] == second[3] if first[3] and second[3] else None)
+    return checks

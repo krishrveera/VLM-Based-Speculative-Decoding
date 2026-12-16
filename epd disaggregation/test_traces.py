@@ -44,6 +44,22 @@ def request(*lines):
 
 
 class Traces(unittest.TestCase):
+    def test_logits_check_excludes_rejected_prefix(self):
+        a = dict(id="test", token_ids=[1, 2, 3], prompt_tokens=20, start=1, finish=5)
+        b = dict(a, token_ids=[1, 2, 5])
+        event = dict(t=2, inputs=[2], positions=[21], mrope=[[4], [4], [4]],
+                     top2=[[3, 5]], values=[[1.25, 1.0]], argmax=[3])
+        reject = dict(event, inputs=[8])
+        valid = dict(event, inputs=[1, 2], positions=[20, 21], mrope=[[3, 4]] * 3,
+                     top2=[[2, 3], [5, 3]], values=[[2, 1], [1.1, 1.0]], argmax=[2, 5])
+        info, = traces.target_check([a], [b], [event], [reject, valid])
+        self.assertEqual(info["argmax_emitted"], [True, True])
+        self.assertFalse(info["same_target_argmax"])
+        self.assertTrue(info["equal_mrope"] and info["same_top_two"])
+        self.assertNotIn("inputs", info)
+        missing, = traces.target_check([a], [b], [event], [reject])
+        self.assertNotIn("same_target_argmax", missing)
+
     def test_public_checkpoint_redacts_nested_token_values(self):
         diff = dict(index=3, lengths=[4, 4], token_ids=[42, 43])
         state = {"warmups": {"A": {"summary": {"pair_divergence": diff}}},

@@ -56,10 +56,12 @@ class Checkpoints(unittest.TestCase):
             roles = []
 
             @contextlib.contextmanager
-            def serve(mode, *args, topology):
+            def serve(mode, *args, topology, probe):
                 roles.append(topology)
                 if topology == "EPD":
                     raise RuntimeError(failure)
+                (args[2] / "PD.jsonl").parent.mkdir(exist_ok=True)
+                (args[2] / "PD.jsonl").touch()
                 yield mode
 
             def warmup(url, prepared, trace, T):
