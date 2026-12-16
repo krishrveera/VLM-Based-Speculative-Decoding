@@ -1,0 +1,53 @@
+...........                                                              [100%]
+11 passed in 4.38s
+Loading checkpoint shards:   0%|          | 0/5 [00:00<?, ?it/s]Loading checkpoint shards:  20%|██        | 1/5 [00:01<00:06,  1.62s/it]Loading checkpoint shards:  40%|████      | 2/5 [00:02<00:04,  1.33s/it]Loading checkpoint shards:  60%|██████    | 3/5 [00:03<00:02,  1.25s/it]Loading checkpoint shards:  80%|████████  | 4/5 [00:05<00:01,  1.20s/it]Loading checkpoint shards: 100%|██████████| 5/5 [00:05<00:00,  1.14it/s]Loading checkpoint shards: 100%|██████████| 5/5 [00:05<00:00,  1.07s/it]
+{"batch_size": 1, "nodes": 3, "tokens_per_s": 22.23791572712935, "accepted_per_round": 1.380952380952381, "draft_time_s": 4.705685892999554, "verification_time_s": 9.502472779002801}
+{"batch_size": 1, "nodes": 7, "tokens_per_s": 27.97405728656719, "accepted_per_round": 2.032520325203252, "draft_time_s": 3.9539582410025105, "verification_time_s": 8.009962015998553}
+{"batch_size": 1, "nodes": 15, "tokens_per_s": 30.906804764988994, "accepted_per_round": 2.407766990291262, "draft_time_s": 3.3185213450019546, "verification_time_s": 6.793487432000802}
+{"batch_size": 1, "nodes": 29, "tokens_per_s": 32.23243784053561, "accepted_per_round": 2.694736842105263, "draft_time_s": 3.091084707004029, "verification_time_s": 6.596341002000372}
+{"batch_size": 2, "nodes": 3, "tokens_per_s": 28.69144557238735, "accepted_per_round": 1.3367697594501717, "draft_time_s": 9.283017330000348, "verification_time_s": 11.443150260000948}
+{"batch_size": 2, "nodes": 7, "tokens_per_s": 34.377370698889266, "accepted_per_round": 1.8884462151394423, "draft_time_s": 8.041586029999507, "verification_time_s": 10.302165530995808}
+{"batch_size": 2, "nodes": 15, "tokens_per_s": 36.22392451935491, "accepted_per_round": 2.1822033898305087, "draft_time_s": 7.638449079000566, "verification_time_s": 10.351059816000088}
+{"batch_size": 2, "nodes": 29, "tokens_per_s": 39.865140655717205, "accepted_per_round": 2.55609756097561, "draft_time_s": 6.679978236002626, "verification_time_s": 9.149578205998296}
+{"batch_size": 4, "nodes": 3, "tokens_per_s": 33.35424468266833, "accepted_per_round": 1.245585874799358, "draft_time_s": 19.8623734659991, "verification_time_s": 15.232578486003149}
+{"batch_size": 4, "nodes": 7, "tokens_per_s": 41.494493581486196, "accepted_per_round": 1.7829457364341086, "draft_time_s": 16.48784561799812, "verification_time_s": 12.095159266999872}
+{"batch_size": 4, "nodes": 15, "tokens_per_s": 46.54517249796293, "accepted_per_round": 2.2146118721461185, "draft_time_s": 14.035951778000253, "verification_time_s": 10.661539935000292}
+{"batch_size": 4, "nodes": 29, "tokens_per_s": 49.12193971491413, "accepted_per_round": 2.512562814070352, "draft_time_s": 12.842128867000156, "verification_time_s": 10.277057153999067}
+{"batch_size": 8, "nodes": 3, "tokens_per_s": 40.34825956465565, "accepted_per_round": 1.278125, "draft_time_s": 40.616320628001176, "verification_time_s": 16.721474704002503}
+{"batch_size": 8, "nodes": 7, "tokens_per_s": 46.94797497015448, "accepted_per_round": 1.7390057361376674, "draft_time_s": 33.43307232599955, "verification_time_s": 14.135830224001893}
+{"batch_size": 8, "nodes": 15, "tokens_per_s": 52.159190317819466, "accepted_per_round": 2.138709677419355, "draft_time_s": 29.87855011199872, "verification_time_s": 13.381610906994865}
+{"batch_size": 8, "nodes": 29, "tokens_per_s": 55.3452041629377, "accepted_per_round": 2.4675925925925926, "draft_time_s": 27.96001387699789, "verification_time_s": 13.76748328100075}
+{"batch_size": 16, "nodes": 3, "tokens_per_s": 41.912952850948, "accepted_per_round": 1.2582702271821442, "draft_time_s": 79.73332286000323, "verification_time_s": 20.47429305200012}
+{"batch_size": 16, "nodes": 7, "tokens_per_s": 49.738179299239, "accepted_per_round": 1.777885079671656, "draft_time_s": 66.05405351699756, "verification_time_s": 17.44349903399825}
+{"batch_size": 16, "nodes": 15, "tokens_per_s": 54.16267780043386, "accepted_per_round": 2.1678551837630278, "draft_time_s": 58.495226803000605, "verification_time_s": 17.369815397998536}
+{"batch_size": 16, "nodes": 29, "tokens_per_s": 54.13071959085705, "accepted_per_round": 2.4782342121397916, "draft_time_s": 52.53631461100122, "verification_time_s": 22.78981059500029}
+TABLE [[1, 29], [2, 29], [4, 29], [8, 29], [16, 15]]
+excluded 10 calibration questions
+90 'image captioning' questions from test
+Loading checkpoint shards:   0%|          | 0/5 [00:00<?, ?it/s]Loading checkpoint shards:  20%|██        | 1/5 [00:01<00:05,  1.50s/it]Loading checkpoint shards:  40%|████      | 2/5 [00:02<00:03,  1.28s/it]Loading checkpoint shards:  60%|██████    | 3/5 [00:03<00:02,  1.21s/it]Loading checkpoint shards:  80%|████████  | 4/5 [00:04<00:01,  1.18s/it]Loading checkpoint shards: 100%|██████████| 5/5 [00:05<00:00,  1.16it/s]Loading checkpoint shards: 100%|██████████| 5/5 [00:05<00:00,  1.04s/it]
+{"mode": "greedy", "batch_size": 1, "tokens_per_s": 15.245843709180097, "speedup_vs_greedy": 1.0, "accepted_per_round": null, "mean_draft_nodes": null, "exact_match_vs_greedy": 1.0}
+{"mode": "fixed", "batch_size": 1, "tokens_per_s": 29.13500014823546, "speedup_vs_greedy": 1.9110126473808844, "accepted_per_round": 2.358106786622335, "mean_draft_nodes": 29, "exact_match_vs_greedy": 0.044444444444444446}
+{"mode": "adaptive", "batch_size": 1, "tokens_per_s": 29.116537907673017, "speedup_vs_greedy": 1.909801678613618, "accepted_per_round": 2.358106786622335, "mean_draft_nodes": 29, "exact_match_vs_greedy": 0.044444444444444446}
+{"mode": "measured", "batch_size": 1, "tokens_per_s": 29.165374188823318, "speedup_vs_greedy": 1.9130049307314982, "accepted_per_round": 2.358106786622335, "mean_draft_nodes": 29, "exact_match_vs_greedy": 0.044444444444444446}
+{"mode": "small", "batch_size": 1, "tokens_per_s": 20.937774911213488, "speedup_vs_greedy": 1.3733431426039127, "accepted_per_round": 1.2631921824104235, "mean_draft_nodes": 3, "exact_match_vs_greedy": 0.05555555555555555}
+{"mode": "greedy", "batch_size": 2, "tokens_per_s": 24.408445070158105, "speedup_vs_greedy": 1.0, "accepted_per_round": null, "mean_draft_nodes": null, "exact_match_vs_greedy": 1.0}
+{"mode": "fixed", "batch_size": 2, "tokens_per_s": 38.99871981762073, "speedup_vs_greedy": 1.59775519110395, "accepted_per_round": 2.3396299151888975, "mean_draft_nodes": 29, "exact_match_vs_greedy": 0.06666666666666667}
+{"mode": "adaptive", "batch_size": 2, "tokens_per_s": 38.91939692141444, "speedup_vs_greedy": 1.5945053775259737, "accepted_per_round": 2.3396299151888975, "mean_draft_nodes": 29, "exact_match_vs_greedy": 0.06666666666666667}
+{"mode": "measured", "batch_size": 2, "tokens_per_s": 38.982146758516755, "speedup_vs_greedy": 1.5970762023745846, "accepted_per_round": 2.3396299151888975, "mean_draft_nodes": 29, "exact_match_vs_greedy": 0.06666666666666667}
+{"mode": "small", "batch_size": 2, "tokens_per_s": 28.46697704513135, "speedup_vs_greedy": 1.166275728064924, "accepted_per_round": 1.2664400575238592, "mean_draft_nodes": 3, "exact_match_vs_greedy": 0.08888888888888889}
+{"mode": "greedy", "batch_size": 4, "tokens_per_s": 37.69570873238849, "speedup_vs_greedy": 1.0, "accepted_per_round": null, "mean_draft_nodes": null, "exact_match_vs_greedy": 1.0}
+{"mode": "fixed", "batch_size": 4, "tokens_per_s": 47.4080728830298, "speedup_vs_greedy": 1.25765171891559, "accepted_per_round": 2.356646058732612, "mean_draft_nodes": 29, "exact_match_vs_greedy": 0.08888888888888889}
+{"mode": "adaptive", "batch_size": 4, "tokens_per_s": 45.74063081720145, "speedup_vs_greedy": 1.2134174513583476, "accepted_per_round": 2.122563176895307, "mean_draft_nodes": 17.41407942238267, "exact_match_vs_greedy": 0.06666666666666667}
+{"mode": "measured", "batch_size": 4, "tokens_per_s": 47.382655893952396, "speedup_vs_greedy": 1.2569774514742256, "accepted_per_round": 2.356646058732612, "mean_draft_nodes": 29, "exact_match_vs_greedy": 0.08888888888888889}
+{"mode": "small", "batch_size": 4, "tokens_per_s": 34.56605559761301, "speedup_vs_greedy": 0.9169758776259205, "accepted_per_round": 1.2635003253090435, "mean_draft_nodes": 3, "exact_match_vs_greedy": 0.044444444444444446}
+{"mode": "greedy", "batch_size": 8, "tokens_per_s": 56.74822422866115, "speedup_vs_greedy": 1.0, "accepted_per_round": null, "mean_draft_nodes": null, "exact_match_vs_greedy": 1.0}
+{"mode": "fixed", "batch_size": 8, "tokens_per_s": 52.79726278909654, "speedup_vs_greedy": 0.9303773555337236, "accepted_per_round": 2.358531746031746, "mean_draft_nodes": 29, "exact_match_vs_greedy": 0.1}
+{"mode": "adaptive", "batch_size": 8, "tokens_per_s": 46.80628972338054, "speedup_vs_greedy": 0.8248062447695172, "accepted_per_round": 1.8010187315149524, "mean_draft_nodes": 9.383174498849819, "exact_match_vs_greedy": 0.1111111111111111}
+{"mode": "measured", "batch_size": 8, "tokens_per_s": 52.43185046453808, "speedup_vs_greedy": 0.9239381703517155, "accepted_per_round": 2.358531746031746, "mean_draft_nodes": 29, "exact_match_vs_greedy": 0.1}
+{"mode": "small", "batch_size": 8, "tokens_per_s": 39.34640074579266, "speedup_vs_greedy": 0.6933503432151528, "accepted_per_round": 1.2555718670759375, "mean_draft_nodes": 3, "exact_match_vs_greedy": 0.1}
+{"mode": "greedy", "batch_size": 16, "tokens_per_s": 69.2383649363182, "speedup_vs_greedy": 1.0, "accepted_per_round": null, "mean_draft_nodes": null, "exact_match_vs_greedy": 1.0}
+{"mode": "fixed", "batch_size": 16, "tokens_per_s": 51.640668099359274, "speedup_vs_greedy": 0.745838931159851, "accepted_per_round": 2.3448275862068964, "mean_draft_nodes": 29, "exact_match_vs_greedy": 0.1}
+{"mode": "adaptive", "batch_size": 16, "tokens_per_s": 43.07133342403972, "speedup_vs_greedy": 0.6220732315625082, "accepted_per_round": 1.369730758770737, "mean_draft_nodes": 4.4927930378025565, "exact_match_vs_greedy": 0.1}
+{"mode": "measured", "batch_size": 16, "tokens_per_s": 52.40869757266866, "speedup_vs_greedy": 0.7569314731922311, "accepted_per_round": 2.1860808565626733, "mean_draft_nodes": 20.27487539228355, "exact_match_vs_greedy": 0.1}
+{"mode": "small", "batch_size": 16, "tokens_per_s": 41.42453593619844, "speedup_vs_greedy": 0.5982887662685065, "accepted_per_round": 1.2495808074293822, "mean_draft_nodes": 3, "exact_match_vs_greedy": 0.1111111111111111}
+PIPELINE_DONE

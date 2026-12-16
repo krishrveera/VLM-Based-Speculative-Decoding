@@ -1,0 +1,119 @@
+diff --git a/full_batch runs/tools/drafter_adapter.py b/full_batch runs/tools/drafter_adapter.py
+index 034d315..9f8b1f1 100644
+--- a/full_batch runs/tools/drafter_adapter.py	
++++ b/full_batch runs/tools/drafter_adapter.py	
+@@ -154,6 +154,11 @@ class UpstreamDrafterAdapter:
+             raise ValueError("threshold must be in (0, 1]")
+         self.method = method
+         self.depth = depth
++        # Pinned topK_genrate reads spec_layer.total_tokens (nodes, root
++        # excluded) on every call and keeps that many best-scoring nodes out of
++        # top_k + depth * top_k**2 candidates.
++        self.default_tree_nodes = total_tokens - 1
++        self.tree_node_capacity = top_k + depth * top_k**2
+         Model, Config = _upstream_model_class(Path(upstream_root), method)
+         # Keep the snapshot filename/config parent even for an explicit symlink.
+         checkpoint_path = Path(checkpoint_path).absolute()
+@@ -222,6 +227,21 @@ class UpstreamDrafterAdapter:
+             self.spec_layer.last_img_hidden = None
+         self._restore_rotary(self._initial_rotary)
+ 
++    def set_tree_nodes(self, nodes: int):
++        """Set draft nodes per proposal (root excluded) for subsequent calls.
++
++        Used by load-adaptive budgeting; proposal code is unchanged and keeps
++        the `nodes` highest cumulative-score candidates.
++        """
++        if isinstance(nodes, bool) or not isinstance(nodes, int):
++            raise TypeError("nodes must be an int")
++        if not 1 <= nodes <= self.tree_node_capacity:
++            raise ValueError(f"nodes must be in [1, {self.tree_node_capacity}]")
++        self.spec_layer.total_tokens = nodes
++
++    def tree_nodes(self) -> int:
++        return int(self.spec_layer.total_tokens)
++
+     def reset(self):
+         """Discard all request state at a cohort/turn boundary."""
+         with self._lock:
+diff --git a/full_batch runs/tools/tree_engine.py b/full_batch runs/tools/tree_engine.py
+index f46f0b6..c30dc2e 100644
+--- a/full_batch runs/tools/tree_engine.py	
++++ b/full_batch runs/tools/tree_engine.py	
+@@ -96,14 +96,21 @@ def gather_path_cache(cache, row, past_width, past_length, selected):
+ 
+ 
+ class BatchedTreeTarget:
+-    def __init__(self, model, pad_id, stop_ids, image_token_id, adapter):
++    def __init__(self, model, pad_id, stop_ids, image_token_id, adapter, tree_budget=None):
+         if getattr(model.config, "_attn_implementation", None) == "flash_attention_2":
+             raise ValueError("Tree attention requires HF eager or SDPA, not FlashAttention2")
++        if tree_budget is not None and not hasattr(adapter, "set_tree_nodes"):
++            raise ValueError("Load-adaptive tree budget needs an adapter with set_tree_nodes "
++                             "(EAGLE-1, EAGLE-2 or ViSpec)")
++        if tree_budget is not None and tree_budget.max_nodes > adapter.tree_node_capacity:
++            raise ValueError("Tree budget max_nodes exceeds the drafter's candidate capacity")
+         self.model = model.eval()
+         self.pad_id = pad_id
+         self.stop_ids = set(stop_ids)
+         self.image_token_id = image_token_id
+         self.adapter = adapter
++        # Optional load_adaptive policy (TreeBudgetPolicy or TableTreePolicy); None keeps the fixed upstream tree.
++        self.tree_budget = tree_budget
+         self.last_operation = None
+ 
+     def synchronize(self):
+@@ -156,6 +163,16 @@ class BatchedTreeTarget:
+ 
+     @torch.inference_mode()
+     def generate(self, inputs, request_ids, max_new_tokens, method="vispec", diagnostic=False):
++        if self.tree_budget is None:
++            return self._generate(inputs, request_ids, max_new_tokens, method, diagnostic)
++        default = self.adapter.tree_nodes()
++        try:
++            return self._generate(inputs, request_ids, max_new_tokens, method, diagnostic)
++        finally:
++            # Never leak a load-dependent size into a later fixed-tree call.
++            self.adapter.set_tree_nodes(default)
++
++    def _generate(self, inputs, request_ids, max_new_tokens, method, diagnostic):
+         if method not in {"vispec", "eagle", "eagle2", "medusa", "eagle3", "msd", "lookahead"}:
+             raise ValueError(f"No validated tree adapter for {method}")
+         if getattr(self.adapter, "method", method) != method:
+@@ -174,6 +191,8 @@ class BatchedTreeTarget:
+         states = [RequestState(q, ids[i][attention[i].bool()].tolist(), max_new_tokens,
+                                self.stop_ids.copy()) for i, q in enumerate(request_ids)]
+         trace, occupancy = [], Counter()
++        # (active requests, draft nodes per request) -> decode rounds
++        budget_rounds = Counter()
+         draft_time, verification_time = 0.0, 0.0
+         positions, _ = self.model.get_rope_index(
+             ids, image_grid_thw=inputs.get("image_grid_thw"),
+@@ -212,6 +231,10 @@ class BatchedTreeTarget:
+         while active:
+             self.last_operation = {"phase": "draft", "active_sequence_count": len(active),
+                                    "request_ids": [states[i].request_id for i in active]}
++            if self.tree_budget is not None:
++                nodes = self.tree_budget.nodes_for(len(active))
++                self.adapter.set_tree_nodes(nodes)
++                budget_rounds[(len(active), nodes)] += 1
+             self.synchronize()
+             draft_start = time.perf_counter()
+             trees = []
+@@ -297,6 +320,13 @@ class BatchedTreeTarget:
+                  "ttft_generate_s": s.first_token_s, "latency_generate_s": s.finished_s,
+                  "tpot_s": ((s.finished_s - s.first_token_s) / (len(s.generated) - 1)
+                             if len(s.generated) > 1 else None)} for s in states]
+-        return {"requests": rows, "generate_elapsed_s": elapsed,
+-                "active_requests_per_decode_forward": dict(occupancy), "trace": trace,
+-                "draft_time_s": draft_time, "verification_time_s": verification_time}
++        result = {"requests": rows, "generate_elapsed_s": elapsed,
++                  "active_requests_per_decode_forward": dict(occupancy), "trace": trace,
++                  "draft_time_s": draft_time, "verification_time_s": verification_time}
++        if self.tree_budget is not None:
++            result["tree_budget"] = {
++                **self.tree_budget.metadata(),
++                "rounds": [{"active_requests": a, "draft_nodes_per_request": n, "rounds": c}
++                           for (a, n), c in sorted(budget_rounds.items())],
++            }
++        return result

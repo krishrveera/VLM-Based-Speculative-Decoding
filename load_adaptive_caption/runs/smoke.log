@@ -1,0 +1,8 @@
+16 'image captioning' questions from test
+Loading checkpoint shards:   0%|          | 0/5 [00:00<?, ?it/s]Loading checkpoint shards:  20%|██        | 1/5 [00:01<00:05,  1.50s/it]Loading checkpoint shards:  40%|████      | 2/5 [00:02<00:03,  1.28s/it]Loading checkpoint shards:  60%|██████    | 3/5 [00:03<00:02,  1.22s/it]Loading checkpoint shards:  80%|████████  | 4/5 [00:04<00:01,  1.18s/it]Loading checkpoint shards: 100%|██████████| 5/5 [00:05<00:00,  1.15it/s]Loading checkpoint shards: 100%|██████████| 5/5 [00:05<00:00,  1.04s/it]
+{"mode": "greedy", "batch_size": 1, "tokens_per_s": 15.328581499697112, "speedup_vs_greedy": 1.0, "accepted_per_round": null, "mean_draft_nodes": null, "exact_match_vs_greedy": 1.0}
+{"mode": "fixed", "batch_size": 1, "tokens_per_s": 28.958700630414942, "speedup_vs_greedy": 1.8891963767806668, "accepted_per_round": 2.335351089588378, "mean_draft_nodes": 29, "exact_match_vs_greedy": 0.0625}
+{"mode": "adaptive", "batch_size": 1, "tokens_per_s": 28.953953573922472, "speedup_vs_greedy": 1.8888866901672927, "accepted_per_round": 2.335351089588378, "mean_draft_nodes": 29, "exact_match_vs_greedy": 0.0625}
+{"mode": "greedy", "batch_size": 16, "tokens_per_s": 70.54914236360226, "speedup_vs_greedy": 1.0, "accepted_per_round": null, "mean_draft_nodes": null, "exact_match_vs_greedy": 1.0}
+{"mode": "fixed", "batch_size": 16, "tokens_per_s": 51.32341329331366, "speedup_vs_greedy": 0.7274845812979359, "accepted_per_round": 2.313835770528684, "mean_draft_nodes": 29, "exact_match_vs_greedy": 0.125}
+{"mode": "adaptive", "batch_size": 16, "tokens_per_s": 41.952999686876254, "speedup_vs_greedy": 0.5946634966964625, "accepted_per_round": 1.3752025931928686, "mean_draft_nodes": 5.055105348460292, "exact_match_vs_greedy": 0.25}
