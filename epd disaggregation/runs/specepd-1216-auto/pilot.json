@@ -1,0 +1,348 @@
+{
+  "run_id": "specepd-1216-auto",
+  "topology": "E+PD",
+  "config_hash": "7e6b254f6362ffc91c65789ae633a3337a238a90d8bbd6bb92ef42262652a7b2",
+  "assets": {
+    "image": "lmsysorg/sglang@sha256:02dea624d027bf1ecd8bbab4638b7c8481f8bb90a882c5b187e609c6b7110c97",
+    "manifest_sha256": "64ec1b66d80bb853385c2d4c696a50b66c7f2fa863723080425279ceca9b6d73",
+    "models": {
+      "target": {
+        "repo": "Qwen/Qwen2.5-VL-7B-Instruct",
+        "revision": "cc594898137f460bfe9f0759e9844b3ce807cfb5",
+        "shards": {
+          "model-00001-of-00005.safetensors": 3900233256,
+          "model-00002-of-00005.safetensors": 3864726320,
+          "model-00003-of-00005.safetensors": 3864726424,
+          "model-00004-of-00005.safetensors": 3864733680,
+          "model-00005-of-00005.safetensors": 1089994880
+        },
+        "config_sha256": "77d9ec7321cc572e3579e2c84799c9cadaded63c49ce93b101733349fc330c43"
+      },
+      "draft": {
+        "repo": "Rayzl/qwen2.5-vl-7b-eagle3-sgl",
+        "revision": "38d2bc0a460b6be04a33d489ba647c0fd6f36830",
+        "shards": {
+          "model.safetensors": 1896001640
+        },
+        "config_sha256": "cf01ce53a3dff052ee0d3630f43bccbf95e2848057bc673e128af07c4311f076"
+      }
+    },
+    "tokenizer": "Qwen2Tokenizer",
+    "processor_config": {
+      "min_pixels": 3136,
+      "max_pixels": 12845056,
+      "patch_size": 14,
+      "temporal_patch_size": 2,
+      "merge_size": 2,
+      "image_mean": [
+        0.48145466,
+        0.4578275,
+        0.40821073
+      ],
+      "image_std": [
+        0.26862954,
+        0.26130258,
+        0.27577711
+      ],
+      "image_processor_type": "Qwen2VLImageProcessor",
+      "processor_class": "Qwen2_5_VLProcessor"
+    },
+    "chat_template_sha256": "ad60d90252ed0b0705ba14e2d0ad0fec0beac1ea955642b54059b36052d8bc96",
+    "tokenizer_sha256": "c0382117ea329cdf097041132f6d735924b697924d6f6fc3945713e96ce87539",
+    "elapsed_s": 95.55,
+    "versions": {
+      "sglang": "1.0.0",
+      "torch": "2.14.1+cu130",
+      "transformers": "5.19.0",
+      "sglang-kernel": "0.4.11",
+      "mooncake-transfer-engine-cuda13": "0.3.14",
+      "sglang-router": null,
+      "flashinfer-python": "0.7.4",
+      "huggingface-hub": "1.33.0",
+      "pillow": "13.0.0",
+      "aiohttp": "3.14.5"
+    }
+  },
+  "attempts": [
+    {
+      "app_id": "ap-rkfrQiyNmeXSDoaL4JgieC",
+      "attempt": 2,
+      "start": "2026-12-16T07:03:09.943438+00:00",
+      "status": "failed",
+      "reserved_s": 1290,
+      "cumulative_estimate_usd": 7.741,
+      "hardware": {
+        "gpu": "A100-80GB",
+        "devices": [
+          "0, GPU-3ec62a9f-7daf-42df-b603-84a048b5823a, NVIDIA A100-SXM4-80GB, 81920 MiB, 00000001:00:00.0, 620.70.10",
+          "1, GPU-113943be-e590-6ce5-f97c-e777881cc72a, NVIDIA A100-SXM4-80GB, 81920 MiB, 00000002:00:00.0, 620.70.10",
+          "2, GPU-68b16f55-7b27-bd80-75c2-b3a1c0747088, NVIDIA A100-SXM4-80GB, 81920 MiB, 00000003:00:00.0, 620.70.10"
+        ],
+        "listing": "GPU 0: NVIDIA A100-SXM4-80GB (UUID: GPU-3ec62a9f-7daf-42df-b603-84a048b5823a)\nGPU 1: NVIDIA A100-SXM4-80GB (UUID: GPU-113943be-e590-6ce5-f97c-e777881cc72a)\nGPU 2: NVIDIA A100-SXM4-80GB (UUID: GPU-68b16f55-7b27-bd80-75c2-b3a1c0747088)",
+        "visible": null,
+        "topo_exit": 255,
+        "topology": "\u001b[4mGPU0\tGPU1\tGPU2\tCPU Affinity\tNUMA Affinity\tGPU NUMA ID\u001b[0m\nFailed to run topology matrix: Unknown Error",
+        "topo_stderr": "",
+        "peer_access": [
+          [
+            null,
+            true,
+            true
+          ],
+          [
+            true,
+            null,
+            true
+          ],
+          [
+            true,
+            true,
+            null
+          ]
+        ]
+      },
+      "duration_s": 240.156,
+      "function_estimate_usd": 0.6274,
+      "placement_change": "EPD startup failed, using E+PD on the same host",
+      "error_type": "RuntimeError",
+      "end": "2026-12-16T07:06:37.275628+00:00"
+    }
+  ],
+  "cells": {},
+  "warmups": {
+    "A": {
+      "trace": "warmup",
+      "requests": [
+        {
+          "id": "mmspec_282",
+          "wave": null,
+          "scheduled_s": null,
+          "bundled": false,
+          "start": 215.345179405,
+          "first": 225.779830646,
+          "last": 228.710586884,
+          "finish_reason": {
+            "type": "length",
+            "length": 128
+          },
+          "spec_verify_ct": null,
+          "spec_num_proposed_drafts": null,
+          "spec_num_correct_drafts": null,
+          "prompt_tokens": 440,
+          "image_tokens": 391,
+          "cached_tokens": 0,
+          "finish": 228.710808236,
+          "tokens": 128,
+          "e2e_ms": 13365.62883099998,
+          "ttft_ms": 10434.651240999983,
+          "tpot_ms": 23.07682077165366,
+          "offset_s": 0.0
+        },
+        {
+          "id": "mmspec_215",
+          "wave": null,
+          "scheduled_s": null,
+          "bundled": false,
+          "start": 228.711080082,
+          "first": 228.842934872,
+          "last": 231.757461336,
+          "finish_reason": {
+            "type": "length",
+            "length": 128
+          },
+          "spec_verify_ct": null,
+          "spec_num_proposed_drafts": null,
+          "spec_num_correct_drafts": null,
+          "prompt_tokens": 394,
+          "image_tokens": 345,
+          "cached_tokens": 0,
+          "finish": 231.757681015,
+          "tokens": 128,
+          "e2e_ms": 3046.600933000008,
+          "ttft_ms": 131.85479000000555,
+          "tpot_ms": 22.94902727559059,
+          "offset_s": 13.365900676999985
+        },
+        {
+          "id": "mmspec_282",
+          "wave": null,
+          "scheduled_s": null,
+          "bundled": false,
+          "start": 231.757783235,
+          "first": 231.890016285,
+          "last": 235.225215897,
+          "finish_reason": {
+            "type": "length",
+            "length": 128
+          },
+          "spec_verify_ct": null,
+          "spec_num_proposed_drafts": null,
+          "spec_num_correct_drafts": null,
+          "prompt_tokens": 440,
+          "image_tokens": 391,
+          "cached_tokens": 0,
+          "finish": 235.225466713,
+          "tokens": 128,
+          "e2e_ms": 3467.683477999998,
+          "ttft_ms": 132.2330499999964,
+          "tpot_ms": 26.26141426771651,
+          "offset_s": 16.412603829999995
+        },
+        {
+          "id": "mmspec_215",
+          "wave": null,
+          "scheduled_s": null,
+          "bundled": false,
+          "start": 231.758319833,
+          "first": 232.371728244,
+          "last": 235.22603496,
+          "finish_reason": {
+            "type": "length",
+            "length": 128
+          },
+          "spec_verify_ct": null,
+          "spec_num_proposed_drafts": null,
+          "spec_num_correct_drafts": null,
+          "prompt_tokens": 394,
+          "image_tokens": 345,
+          "cached_tokens": 0,
+          "finish": 235.226236124,
+          "tokens": 128,
+          "e2e_ms": 3467.9162909999945,
+          "ttft_ms": 613.4084109999947,
+          "tpot_ms": 22.474856031496035,
+          "offset_s": 16.41314042799999
+        }
+      ],
+      "summary": {
+        "start": 215.345179405,
+        "finish": 235.226236124,
+        "elapsed_s": 19.881056718999986,
+        "successful": 4,
+        "failed": 0,
+        "tokens": 512,
+        "tokens_s": 25.75315825695977,
+        "partial_tokens": 0,
+        "ttft_ms": 372.82073049999553,
+        "tpot_ms": 23.012924023622126,
+        "e2e_ms": 3467.7998844999966,
+        "bundled": 0,
+        "cap_fraction": 1.0,
+        "spec_verify_ct": null,
+        "spec_num_proposed_drafts": null,
+        "spec_num_correct_drafts": null,
+        "distinct": true,
+        "pair_match": false,
+        "pair_divergence": {
+          "id": "mmspec_282",
+          "index": 53,
+          "lengths": [
+            128,
+            128
+          ],
+          "finish_reasons": [
+            {
+              "type": "length",
+              "length": 128
+            },
+            {
+              "type": "length",
+              "length": 128
+            }
+          ]
+        }
+      },
+      "attempt": 2,
+      "profile": {
+        "mapping": {
+          "E": "0",
+          "PD": "1"
+        },
+        "resolved": {
+          "PD": {
+            "disable_radix_cache": true,
+            "tp_size": 1,
+            "speculative_adaptive": false,
+            "language_only": true,
+            "enable_mm_global_cache": false,
+            "enable_prefix_mm_cache": false,
+            "speculative_algorithm": null,
+            "version": "1.0.0",
+            "dtype": "bfloat16",
+            "attention_backend": "flashinfer",
+            "disable_overlap_schedule": false,
+            "disable_prefill_cuda_graph": true,
+            "disable_decode_cuda_graph": true,
+            "chunked_prefill_size": -1,
+            "mm_preprocess_cache_size_mb": 0,
+            "disaggregation_mode": "null",
+            "disaggregation_transfer_backend": "mooncake",
+            "encoder_transfer_backend": "zmq_to_scheduler",
+            "speculative_draft_model_path": null,
+            "random_seed": 42
+          }
+        },
+        "observed_uuids": {
+          "E": "3ec62a9f-7daf-42df-b603-84a048b5823a",
+          "PD": "113943be-e590-6ce5-f97c-e777881cc72a"
+        },
+        "encoder_calls": 6,
+        "encoder_images": 6,
+        "local_image_calls": 0,
+        "draft_calls": 0,
+        "verify_calls": 0,
+        "encoder_busy_fraction": 0.12578680653956356,
+        "gaps_ms": [
+          6308.507080078125,
+          4647.209270477295,
+          3020.8500938415527,
+          15.094541549682617,
+          2239.45237159729
+        ],
+        "timings_ms": {
+          "queue": {
+            "1": {
+              "n": 4,
+              "median": 0.10836124420166016,
+              "mean": 8.720934391021729
+            }
+          },
+          "encode": {
+            "1": {
+              "n": 6,
+              "median": 27.867168426513672,
+              "mean": 416.79577255249023
+            }
+          },
+          "prefill": {
+            "1": {
+              "n": 4,
+              "median": 108.64537811279297,
+              "mean": 125.1322889328003
+            }
+          },
+          "ar": {
+            "1": {
+              "n": 256,
+              "median": 21.254655838012695,
+              "mean": 52.41304795444012
+            },
+            "2": {
+              "n": 126,
+              "median": 21.386240005493164,
+              "mean": 23.001031058175222
+            }
+          }
+        },
+        "features": [],
+        "peak_allocated_mib": {
+          "E": 1373.6552734375,
+          "PD": 18200.7451171875
+        }
+      }
+    }
+  },
+  "started_cells": [],
+  "gpu": "A100-80GB",
+  "completed": []
+}

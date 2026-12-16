@@ -46,5 +46,18 @@
     "gpu_function_entered": false,
     "wait_limit_s": 480,
     "pilot_status": "cancelled before GPU start"
+  },
+  {
+    "run": "specepd-1216-auto",
+    "app": "ap-rkfrQiyNmeXSDoaL4JgieC",
+    "call": "fc-01M9YTHEZH2A4R2ARBV3JRQVDQ",
+    "task": null,
+    "status": "SUCCESS",
+    "gpu_config": ["A100-80GB:3", "L40S:3"],
+    "assigned": "A100-80GB:3",
+    "reservation": 2,
+    "gpu_function_entered": true,
+    "wait_limit_s": 21600,
+    "pilot_status": "E+PD warmup stopped at encoder count check"
   }
 ]

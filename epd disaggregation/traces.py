@@ -229,3 +229,13 @@ def compact(cell):
             item["error"] = True
         public.append(item)
     return {**cell, "requests": public}
+
+
+def public_checkpoint(state):
+    """Preserve divergence indices, lengths and reasons. Keep token values on the Volume."""
+    if isinstance(state, dict):
+        return {k: public_checkpoint(v) for k, v in state.items()
+                if k not in ("token_ids", "text")}
+    if isinstance(state, list):
+        return [public_checkpoint(v) for v in state]
+    return state

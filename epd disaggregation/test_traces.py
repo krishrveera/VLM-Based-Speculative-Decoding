@@ -44,6 +44,18 @@ def request(*lines):
 
 
 class Traces(unittest.TestCase):
+    def test_public_checkpoint_redacts_nested_token_values(self):
+        diff = dict(index=3, lengths=[4, 4], token_ids=[42, 43])
+        state = {"warmups": {"A": {"summary": {"pair_divergence": diff}}},
+                 "cells": {"B": {"comparison": {"first_divergence": diff}}},
+                 "requests": [dict(text="private", token_ids=[23], tokens=1)]}
+        public = traces.public_checkpoint(state)
+        self.assertNotIn("token_ids", json.dumps(public))
+        self.assertNotIn("private", json.dumps(public))
+        self.assertEqual(public["warmups"]["A"]["summary"]["pair_divergence"]["index"], 3)
+        self.assertEqual(public["cells"]["B"]["comparison"]["first_divergence"]["lengths"], [4, 4])
+        self.assertEqual(diff["token_ids"], [42, 43])
+
     def test_token_clock_stops_before_stream_close(self):
         row = request(event([]), event([1]), event([1, 2, 3]),
                       event([1, 2, 3], {"type": "stop"}), b"data: [DONE]")

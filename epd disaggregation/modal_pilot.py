@@ -93,6 +93,8 @@ def configuration(run_id, topology):
 
 def write_local(state):
     import summarize
+    import traces
+    state = traces.public_checkpoint(state)
     path = stage.HERE / "runs" / state["run_id"]
     path.mkdir(parents=True, exist_ok=True)
     (path / "pilot.json").write_text(json.dumps(state, indent=2, allow_nan=False) + "\n", encoding="utf-8")

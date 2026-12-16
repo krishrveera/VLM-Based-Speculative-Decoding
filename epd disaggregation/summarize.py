@@ -58,7 +58,7 @@ def render(pilot):
     out = [f"# SpecEPD run `{pilot['run_id']}`", "",
            f"Topology — {pilot.get('topology', NA)}. One pass per measured cell. "
            "C and D are unmeasured.", ""]
-    checks, metrics, ratios, waves, profiles, timings = [], [], [], [], [], []
+    checks, diagnostics, metrics, ratios, waves, profiles, timings = [], [], [], [], [], [], []
     warm_issue = gate(warm.get("A"), warm.get("B"))
     for mode, cell in warm.items():
         s = cell["summary"]
@@ -66,6 +66,11 @@ def render(pilot):
             warm_issue = "image or concurrency check failed"
         checks.append([mode, s["successful"], s["failed"], s.get("distinct"), s.get("pair_match"),
                        cell.get("comparison", {}).get("match") if mode == "B" else "reference"])
+        p = cell.get("profile", {})
+        diagnostics.append([mode, s["tokens"], fmt(s["elapsed_s"]), fmt(s["ttft_ms"]),
+                            fmt(s["tpot_ms"]), fmt(s["e2e_ms"]), pct(s["cap_fraction"]),
+                            p.get("encoder_images"), p.get("local_image_calls"),
+                            (s.get("pair_divergence") or {}).get("index", "—")])
 
     for trace in TRACES:
         a, b = [cells.get(f"{mode}-{trace}") for mode in "AB"]
@@ -102,6 +107,12 @@ def render(pilot):
                            f"{sb['tokens_s'] / sa['tokens_s']:.3f}×", *deltas])
 
     table(out, "Warmup", ["Mode", "OK", "Failed", "Distinct captions", "Solo = concurrent", "Matches A"], checks)
+    table(out, "Warmup diagnostics only", ["Mode", "Tokens", "Seconds", "TTFT ms", "TPOT ms", "E2E ms",
+                                          "128 tokens", "Images on E", "Local image calls",
+                                          "First solo vs concurrent difference (zero-based)"], diagnostics)
+    if diagnostics:
+        out.extend(["Warmup medians include first-use costs. The image count includes any encoder health "
+                    "probes observed in the interval. These requests are excluded from the measured cells.", ""])
     table(out, "Measured cells", ["Cell", "OK", "Failed", "Tokens", "Seconds", "Tokens/s", "TTFT ms",
                                   "TPOT ms", "E2E ms", "128 tokens", "Bundled requests"], metrics)
     out.extend(["Throughput includes partial emissions and spans the first submission to the last completion, "
