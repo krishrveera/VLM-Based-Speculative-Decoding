@@ -59,5 +59,18 @@
     "gpu_function_entered": true,
     "wait_limit_s": 21600,
     "pilot_status": "E+PD warmup stopped at encoder count check"
+  },
+  {
+    "run": "specepd-1216-r3",
+    "app": "ap-cLxQaWFhFPo6Xc54Iz42WY",
+    "call": "fc-01M9YVM3XTT6YDK0Q6NBECRMZ2",
+    "task": null,
+    "status": "SUCCESS",
+    "gpu_config": ["A100-80GB:3", "L40S:3"],
+    "assigned": "A100-80GB:3",
+    "reservation": 3,
+    "gpu_function_entered": true,
+    "wait_limit_s": 21600,
+    "pilot_status": "completed all six A/B cells on EPD, token mismatches"
   }
 ]

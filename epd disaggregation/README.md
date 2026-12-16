@@ -1,6 +1,6 @@
 # SpecEPD caption pilot
 
-See [the pilot report](REPORT.md) for the outcome. The launcher implements A (greedy) and B (local EAGLE‑3). The first same-node E+PD warmup generated four captions. The D admission rule is a CPU reference only.
+See [the pilot report](REPORT.md) and [full EPD results](runs/specepd-1216-r3/summary.md). A (greedy) and B (local EAGLE‑3) completed six cells. Token mismatches prevent a speedup claim. The D admission rule is a CPU reference only.
 
 ## Reproduce
 
@@ -19,7 +19,7 @@ modal container list
 
 The sampler fetches the test metadata and only the selected images at the pinned MMSpec commit. Use `python workload.py --root /path/to/MMSpec/dataset/MMSpec/test` with an existing complete split. The frozen order, dimensions and hashes live in [manifest.json](manifest.json). Generated PNGs and request text stay under ignored `data/`.
 
-Check available compute credits in the workspace's **Usage & billing** view before using Modal. The CLI summary shows credit consumption. The commands below use the verified conservative starting amount for this session. Supply your own verified amount for an independent run. Keep the same starting budget across attempts. The launcher caps the pilot at $15 and reserves less than $8 at the checked rates. The GPU commands assume a fresh pilot ledger. Use the fetch and analysis commands at the end for existing checkpoints.
+Check available compute credits in the workspace's **Usage & billing** view before using Modal. The CLI summary shows credit consumption. The commands below use the verified conservative starting amount for this session. Supply your own verified amount for an independent run. The launcher caps the pilot at $15 and 45 minutes of three-GPU container time. The GPU commands assume a fresh pilot ledger. Use the fetch and analysis commands at the end for existing checkpoints.
 
 ```sh
 modal run --detach stage.py --credits 20
@@ -41,11 +41,13 @@ The driver verifies three distinct matching GPU IDs from one container, records 
 
 ## Recovery and limits
 
-The launcher requests three A100-80GBs or three L40S GPUs in [one function on one node](https://modal.com/docs/guide/gpu), with automatic retries off. It reserves 1,290 seconds per GPU start across all run IDs in `specepd-reservations-v1`, including 180 seconds for startup, a 1,020-second function timeout and 90 seconds of teardown allowance. The driver starts cleanup at 960 seconds or earlier with a smaller balance. The two reservations sum to 43 minutes. Timeout alone is not a billing guarantee. Never clear the ledger to retry.
+The launcher requests three A100-80GBs or three L40S GPUs in [one function on one node](https://modal.com/docs/guide/gpu), with automatic retries off. It reserves up to 1,290 seconds per GPU start across all run IDs in `specepd-reservations-v1`, including 180 seconds for startup, a 1,020-second function timeout and 90 seconds of teardown allowance. The driver starts cleanup at 960 seconds or earlier with a smaller balance. Timeout alone is not a billing guarantee. Never clear the ledger to retry.
+
+After a stopped attempt, reconcile [the meter](runs/meter.json) with `modal billing report --for today --show-resources --json` and `modal app list --json` for the pilot apps only. The guard counts the greater of the function timer and metered three-GPU seconds, rounded up, plus 60 seconds per stopped start. Missing billing or stop evidence keeps the full reservation. A pending capacity request or missing terminal checkpoint blocks a new start. Started cells in other runs count toward the 12-cell cap.
 
 For a disconnected client, inspect `modal container list` and use the fetch command below. The run-specific checkpoint and private worker logs live on `specepd-results-v1`. A completed run with the same configuration returns its checkpoint. If a startup failure needs a fix, verify the earlier container stopped and pass `--retry-fix "description of the fix"` with the full command. Resume the same run ID for an unchanged configuration. A changed configuration requires a fresh ID.
 
-If a split prefill/decode worker or the router fails to start, the driver can switch to E+PD before the first timed request with at least six minutes remaining. This keeps all three GPUs on the original host with two active, including the same encoder placement. It uses one topology throughout measurement. To select that fallback explicitly add `--topology E+PD`.
+If split workers or the router fail startup or the first warmup request, the driver can switch to E+PD before the first timed request with at least six minutes remaining. This keeps all three GPUs on the original host with two active, including the same encoder placement. It uses one topology throughout measurement. To select that fallback explicitly add `--topology E+PD`.
 
 ## Recorded commands
 
@@ -76,6 +78,13 @@ The CPU check below passed after the warmup. It validates the new split decode b
 modal run --detach modal_pilot.py --run-id specepd-1216-check --credits 19 --preflight
 ```
 
+The next launch at `9ada0a7` used the updated cumulative guard, deterministic FlashInfer on the language workers and a single image per encoder batch. Client concurrency stays unchanged.
+
+```powershell
+$env:SPECEPD_GPU='auto'
+modal run --detach modal_pilot.py --run-id specepd-1216-r3 --credits 19 --topology EPD --retry-fix "Disable dummy encoder probes, use CPU tensor backup and deterministic FlashInfer"
+```
+
 Retrieve the compact checkpoints without starting a GPU. Unassigned requests have [call records](runs/calls.json) and no checkpoint. The public export retains divergence indices, lengths and finish reasons. Token values stay on the private Volume.
 
 ```sh
@@ -83,6 +92,8 @@ modal run modal_pilot.py --run-id specepd-1216 --fetch
 python summarize.py runs/specepd-1216
 modal run modal_pilot.py --run-id specepd-1216-auto --fetch
 python summarize.py runs/specepd-1216-auto
+modal run modal_pilot.py --run-id specepd-1216-r3 --fetch
+python summarize.py runs/specepd-1216-r3
 ```
 
 The loader preserves the [serving workload](../serving_bench/prep_workload.py) image grid and [client](../serving_bench/client.py) system message. The chain follows [the team's SGLang smoke config](../engine_smoke/run_sgl.py). No engine files are modified. [hooks.py](hooks.py) wraps Python calls inside worker processes and collects asynchronous CUDA events. [pilot.py](pilot.py) commits each cell after streaming finishes and exports only compact records. [summarize.py](summarize.py) withholds ratios for incomplete, mismatched or unverified runs.
