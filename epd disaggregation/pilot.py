@@ -24,13 +24,13 @@ def save(path, obj):
     tmp.replace(path)
 
 
-def hardware():
+def hardware(gpu="A100-80GB"):
     def smi(*args):
         return subprocess.check_output(["nvidia-smi", *args], timeout=10, text=True).strip()
     inventory = smi("--query-gpu=index,uuid,name,memory.total,pci.bus_id,driver_version",
                     "--format=csv,noheader")
-    if len(inventory.splitlines()) != 3 or any("A100" not in r or "80GB" not in r
-                                             for r in inventory.splitlines()):
+    if len(inventory.splitlines()) != 3 or any(
+            not all(part in r for part in gpu.split("-")) for r in inventory.splitlines()):
         raise RuntimeError("Unexpected GPU allocation: " + inventory)
     info = dict(devices=inventory.splitlines(), listing=smi("-L"),
                 visible=os.getenv("CUDA_VISIBLE_DEVICES"))
@@ -103,7 +103,8 @@ def execute(root, params, prepared, commit, start):
 
     def checkpoint():
         status["duration_s"] = round(time.monotonic() - start, 3)
-        status["function_estimate_usd"] = round(status["duration_s"] * HOURLY / 3600, 4)
+        rate = HOURLY - (3 * (2.69 - 1.99) if params.get("gpu") == "L40S" else 0)
+        status["function_estimate_usd"] = round(status["duration_s"] * rate / 3600, 4)
         state["completed"] = list(state["cells"])
         save(state_path, state)
         commit()
@@ -157,7 +158,7 @@ def execute(root, params, prepared, commit, start):
     try:
         signal.signal(signal.SIGALRM, expire)
         signal.setitimer(signal.ITIMER_REAL, max(.01, deadline - time.monotonic()))
-        status["hardware"] = hardware()
+        status["hardware"] = hardware(params.get("gpu", "A100-80GB"))
         checkpoint()
         for mode in ("A", "B"):
             pending = [t for t in ("light", "burst", "busy") if mode + "-" + t not in state["cells"]]
