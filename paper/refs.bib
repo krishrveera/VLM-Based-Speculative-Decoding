@@ -1,6 +1,7 @@
-% Every entry checked on Dec 12, 2026 against the arXiv API (authors, title, arXiv ID, comments)
-% and, for venues, Semantic Scholar's venue field or the arXiv comment. Where the venue year could
-% not be confirmed, the entry cites the arXiv preprint. Datasheets: NVIDIA's own pages/PDFs.
+% Every entry re-checked on Dec 16, 2026: arXiv IDs, titles and full author lists against the arXiv
+% API; venues against the official proceedings (PMLR, ACL Anthology, NeurIPS, CVF, USENIX) or the
+% publisher's DOI; every URL fetched live. An entry cites the arXiv preprint only where no published
+% version was found. Datasheets: NVIDIA's own pages/PDFs.
 
 @inproceedings{leviathan2023fast,
   title     = {Fast Inference from Transformers via Speculative Decoding},
@@ -50,11 +51,12 @@
   year      = {2024},
   note      = {arXiv:2402.02057}}
 
-@misc{hu2024sam,
-  title        = {{SAM} Decoding: Speculative Decoding via Suffix Automaton},
-  author       = {Hu, Yuxuan and Wang, Ke and Zhang, Xiaokang and Zhang, Fanjin and Li, Cuiping and Chen, Hong and Zhang, Jing},
-  howpublished = {arXiv:2411.10666},
-  year         = {2024}}
+@inproceedings{hu2024sam,
+  title     = {{SAM} Decoding: Speculative Decoding via Suffix Automaton},
+  author    = {Hu, Yuxuan and Wang, Ke and Zhang, Xiaokang and Zhang, Fanjin and Li, Cuiping and Chen, Hong and Zhang, Jing},
+  booktitle = {Proc. Annual Meeting of the Association for Computational Linguistics (ACL)},
+  year      = {2025},
+  note      = {arXiv:2411.10666}}
 
 @inproceedings{luo2025recycling,
   title     = {Turning Trash into Treasure: Accelerating Inference of Large Language Models with Token Recycling},
@@ -105,7 +107,7 @@
 @inproceedings{ganesan2025massv,
   title     = {{MASSV}: Multimodal Adaptation and Self-Data Distillation for Speculative Decoding of Vision-Language Models},
   author    = {Ganesan, Mugilan and Segal, Shane and Aggarwal, Ankur and Sinnadurai, Nish and Lie, Sean and Thangarasa, Vithursan},
-  booktitle = {Proc. Conf. Empirical Methods in Natural Language Processing (EMNLP)},
+  booktitle = {Findings of the Association for Computational Linguistics: EMNLP},
   year      = {2025},
   note      = {arXiv:2505.10526}}
 
@@ -122,17 +124,19 @@
   howpublished = {arXiv:2509.11961},
   year         = {2025}}
 
-@misc{hu2025dream,
-  title        = {{DREAM}: Drafting with Refined Target Features and Entropy-Adaptive Cross-Attention Fusion for Multimodal Speculative Decoding},
-  author       = {Hu, Yunhai and Xia, Tianhua and Liu, Zining and Raman, Rahul and Liu, Xingyu and Bao, Bo and Sather, Eric and Thangarasa, Vithursan and Zhang, Sai Qian},
-  howpublished = {arXiv:2505.19201},
-  year         = {2025}}
+@inproceedings{hu2025dream,
+  title     = {{DREAM}: Drafting with Refined Target Features and Entropy-Adaptive Cross-Attention Fusion for Multimodal Speculative Decoding},
+  author    = {Hu, Yunhai and Xia, Tianhua and Liu, Zining and Raman, Rahul and Liu, Xingyu and Bao, Bo and Sather, Eric and Thangarasa, Vithursan and Zhang, Sai Qian},
+  booktitle = {Advances in Neural Information Processing Systems (NeurIPS)},
+  year      = {2025},
+  note      = {arXiv:2505.19201}}
 
-@misc{liu2026dreams,
-  title        = {{DREAM-S}: Speculative Decoding with Searchable Drafting and Target-Aware Refinement for Multimodal Generation},
-  author       = {Liu, Zining and Hu, Yunhai and Xia, Tianhua and Bao, Bo and Sather, Eric and Thangarasa, Vithursan and Zhang, Sai Qian},
-  howpublished = {arXiv:2606.00535},
-  year         = {2026}}
+@inproceedings{liu2026dreams,
+  title     = {{DREAM-S}: Speculative Decoding with Searchable Drafting and Target-Aware Refinement for Multimodal Generation},
+  author    = {Liu, Zining and Hu, Yunhai and Xia, Tianhua and Bao, Bo and Sather, Eric and Thangarasa, Vithursan and Zhang, Sai Qian},
+  booktitle = {Proc. Annual Meeting of the Association for Computational Linguistics (ACL)},
+  year      = {2026},
+  note      = {arXiv:2606.00535}}
 
 @misc{vo2026tiger,
   title        = {{TIGER}: Text-Conditioned Visual Gated Routing with Acceptance Alignment for Multimodal Speculative Decoding},
@@ -165,11 +169,12 @@
   year      = {2023},
   note      = {arXiv:2309.06180}}
 
-@misc{zheng2023sglang,
-  title        = {{SGLang}: Efficient Execution of Structured Language Model Programs},
-  author       = {Zheng, Lianmin and Yin, Liangsheng and Xie, Zhiqiang and Sun, Chuyue and Huang, Jeff and Yu, Cody Hao and Cao, Shiyi and Kozyrakis, Christos and Stoica, Ion and Gonzalez, Joseph E. and Barrett, Clark and Sheng, Ying},
-  howpublished = {arXiv:2312.07104},
-  year         = {2023}}
+@inproceedings{zheng2023sglang,
+  title     = {{SGLang}: Efficient Execution of Structured Language Model Programs},
+  author    = {Zheng, Lianmin and Yin, Liangsheng and Xie, Zhiqiang and Sun, Chuyue and Huang, Jeff and Yu, Cody Hao and Cao, Shiyi and Kozyrakis, Christos and Stoica, Ion and Gonzalez, Joseph E. and Barrett, Clark and Sheng, Ying},
+  booktitle = {Advances in Neural Information Processing Systems (NeurIPS)},
+  year      = {2024},
+  note      = {arXiv:2312.07104}}
 
 @inproceedings{zhong2024distserve,
   title     = {{DistServe}: Disaggregating Prefill and Decoding for Goodput-optimized Large Language Model Serving},
@@ -181,8 +186,7 @@
 @misc{nvidia_l4,
   title        = {{NVIDIA L4} Tensor Core {GPU}},
   author       = {{NVIDIA}},
-  howpublished = {\url{https://www.nvidia.com/en-us/data-center/l4/}, accessed Dec. 12, 2026},
-  year         = {2026}}
+  howpublished = {\url{https://www.nvidia.com/en-us/data-center/l4/}, accessed Dec. 12, 2026}}
 
 @misc{nvidia_a6000,
   title        = {{NVIDIA RTX A6000} Datasheet},
@@ -193,3 +197,22 @@
   title        = {{NVIDIA A100} Tensor Core {GPU} Datasheet},
   author       = {{NVIDIA}},
   howpublished = {\url{https://www.nvidia.com/content/dam/en-zz/Solutions/Data-Center/a100/pdf/nvidia-a100-datasheet.pdf}, accessed Dec. 12, 2026}}
+
+@misc{nie2026unilaspec,
+  title        = {Seeing What Matters, Verifying What Pays: Load-Adaptive Speculative Decoding for Vision-Language Models},
+  author       = {Nie, Hong and Gao, Zhangchi and Liang, Yuqian and Yu, Jun and Wang, Bo and Sun, Jianqing and Liu, Shengping},
+  howpublished = {arXiv:2611.01617},
+  year         = {2026}}
+
+@misc{liu2024smartspec,
+  title        = {Optimizing Speculative Decoding for Serving Large Language Models Using Goodput},
+  author       = {Liu, Xiaoxuan and Daniel, Cade and Hu, Langxiang and Kwon, Woosuk and Li, Zhuohan and Mo, Xiangxi and Cheung, Alvin and Deng, Zhijie and Stoica, Ion and Zhang, Hao},
+  howpublished = {arXiv:2406.14066v2 (later versions retitled ``{TurboSpec}'')},
+  year         = {2024}}
+
+@inproceedings{singh2025epd,
+  title     = {Efficiently Serving Large Multimodal Models Using {EPD} Disaggregation},
+  author    = {Singh, Gursimran and Wang, Xinglu and Hu, Yifan and Yu, Timothy and Xing, Linzi and Jiang, Wei and Wang, Zhefeng and Bai, Xiaolong and Li, Yi and Xiong, Ying and Zhang, Yong and Fan, Zhenan},
+  booktitle = {Proc. Int. Conf. Machine Learning (ICML)},
+  year      = {2025},
+  note      = {arXiv:2501.05460}}

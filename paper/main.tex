@@ -1,16 +1,19 @@
 \documentclass[conference]{IEEEtran}
+% Tectonic/XeLaTeX default to Latin Modern; T1 encoding restores IEEEtran's Times (pdfLaTeX unaffected).
+\ifdefined\XeTeXrevision\usepackage[T1]{fontenc}\fi
 \usepackage{cite}
-\usepackage{graphicx,booktabs,amsmath,url,xcolor}
-\newcommand{\todo}[1]{\textcolor{red}{[TODO: #1]}}
+\usepackage{graphicx,booktabs,amsmath,url,xcolor,array}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
 \graphicspath{{figures/}}
 % BasicTeX lacks Courier metrics; full TeX Live/Overleaf keeps IEEEtran's Courier.
 \IfFileExists{pcrr7t.tfm}{}{\renewcommand{\ttdefault}{cmtt}}
 
 % =====================================================================
-% Sources: every number comes from notes/numbers.md or 03_results/;
-% every citation is a key in refs.bib (verified Dec 12, 2026). Gaps are
-% marked \todo{}. Settings A (L4, batch 1), B (A6000, static batches) and
-% C (A100, vLLM/SGLang + research code) are never ranked against each other.
+% Sources: every number comes from the result files in the repository
+% (README.md, Section 4, names the file for each table). Settings A (L4,
+% batch 1), B (A6000, static batches) and C (A100, vLLM/SGLang + research
+% code) are never ranked against each other. Q3 tests: load_adaptive_caption/
+% (L4) and epd disaggregation/ (3x A100-80GB).
 % =====================================================================
 
 \begin{document}
@@ -25,7 +28,7 @@
 \maketitle
 
 \begin{abstract}
-Speculative decoding (SD) promises lossless speedups for vision-language models (VLMs), but published VLM results are measured one request at a time, on A100 GPUs, against slow research baselines. We survey VLM speculative decoding, organize it by what produces the draft and what the drafter sees, and measure methods on Qwen2.5-VL-7B-Instruct with the MMSpec workload in three settings. (A) Re-running MMSpec's released code at batch size 1 on an NVIDIA L4 with a pure greedy baseline, acceptance reproduces for 8 of 10 methods, but the best intact methods reach 1.54--1.58$\times$ rather than the reported 1.51--2.11$\times$; three methods corrupt 14--61\% of answers. (C) In vLLM and SGLang on an A100, the best single-user speedup is 1.40$\times$ and no method exceeds 1.07$\times$ at 32 concurrent users, while acceptance per step stays flat. Under Poisson arrivals, speculation lowers tail latency below saturation, but at 8 requests/s every speculative method's SLO goodput falls below no speculation (5.95 requests/s), down to 0.54 for suffix decoding. Larger images shrink every speedup. (B) A batched research engine on an RTX A6000 shows the same decline: EAGLE-1 falls from 1.86$\times$ at batch 1 to 0.98$\times$ at batch 16. Single-request VLM SD speedups do not carry over to loaded serving in our measurements.
+Speculative decoding (SD) promises lossless speedups for vision-language models (VLMs), but published VLM results are measured one request at a time against slow research baselines. We survey VLM SD, organize it by what produces the draft and what the drafter sees, and measure it on Qwen2.5-VL-7B-Instruct with the MMSpec workload. (A) At batch size 1, MMSpec's released code reproduces acceptance for 8 of 10 methods, but three methods corrupt 14--61\% of answers, and EAGLE-1 gains 1.56$\times$ on an L4, 2.24$\times$ on an A100 with the same code and 1.38$\times$ over SGLang's optimized baseline. (B) In a batched research engine, EAGLE-1 falls from 1.86$\times$ at batch 1 to 0.98$\times$ at batch 16, because drafting runs one request at a time and does not get faster. (C) In vLLM and SGLang on an A100, no method exceeds 1.07$\times$ at 32 concurrent users, and past saturation every speculative method's goodput falls below no speculation. Two fixes did not win the gain back: Uni-LaSpec's load-adaptive draft trees were slower than a fixed tree (0.62$\times$ vs.\ 0.75$\times$ at batch 16), and in an encode--prefill--decode pilot the encoder GPU sat idle 94--99\% of the time, but SGLang cannot draft there and our prototype that does gained nothing from skipping drafts while images queue. Code and data: \url{https://github.com/krishrveera/VLM-Based-Speculative-Decoding}.
 \end{abstract}
 
 \begin{IEEEkeywords}
@@ -36,19 +39,22 @@ speculative decoding, vision-language models, LLM serving, goodput, benchmarking
 \section{Introduction}\label{sec:intro}
 Autoregressive decoding produces one token per forward pass, and each pass reads all model weights and the key-value (KV) cache. At small batch sizes this makes decoding memory-bandwidth bound and leaves most of the GPU's compute idle. Speculative decoding (SD) uses that idle compute: a cheap drafter proposes several tokens and the target model verifies them in one forward pass, keeping the target's output distribution unchanged~\cite{leviathan2023fast}.
 
-Vision-language models (VLMs) make SD both more attractive and harder. An image expands into hundreds to thousands of visual tokens that lengthen prefill and enlarge the KV cache~\cite{huang2025specvlm}, and a drafter that does not see the image must guess visually grounded words. A line of work adapts SD to VLMs, from text-only draft models~\cite{gagrani2024multimodal} to drafters that receive a compressed view of the image~\cite{kang2025vispec,lin2025msd}. MMSpec~\cite{shen2026mmspec} is the first benchmark that runs ten such methods on the same VLMs and tasks.
+Vision-language models (VLMs) make SD both more attractive and harder. An image expands into hundreds to thousands of visual tokens that lengthen prefill and enlarge the KV cache~\cite{huang2025specvlm}, and a drafter that does not see the image must guess visually grounded words. A line of work adapts SD to VLMs, from text-only draft models~\cite{gagrani2024multimodal} to drafters that also process the image~\cite{kang2025vispec,lin2025msd}. MMSpec~\cite{shen2026mmspec} is the first benchmark that runs ten such methods on the same VLMs and tasks.
 
-Published VLM SD speedups share three limits. They are measured one request at a time, while text-LLM work shows that SD gains shrink as batch size grows in a production engine~\cite{liu2025illusion}. They are measured on A100 GPUs, so absolute speedups do not transfer to other hardware. And the methods are not always timed or checked the same way. We ask two questions from our proposal. \emph{Q1:} how do acceptance and speedup change as load grows from 1 to 32 requests in a production engine, and does MMSpec's finding that vision-aware methods stay stable under batching hold? \emph{Q2:} how does image resolution change the speedup?
+Published VLM SD speedups share three limits. They are measured one request at a time, while text-LLM work shows that SD gains shrink as batch size grows in a production engine~\cite{liu2025illusion}. They are measured on A100 GPUs against research-code baselines, so absolute speedups do not transfer to other hardware or engines. And the methods are not always timed or checked the same way. We ask three questions. \emph{Q1:} how do acceptance and speedup change as load grows from 1 to 32 requests, and does MMSpec's finding that vision-aware methods stay stable under batching hold? \emph{Q2:} how does image resolution change the speedup? \emph{Q3:} can a load-aware drafting rule~\cite{nie2026unilaspec}, or drafting on the idle encoder GPU of a disaggregated deployment~\cite{singh2025epd}, win the speedup back?
 
-We answer in three settings on Qwen2.5-VL-7B-Instruct~\cite{bai2025qwen25vl} with the MMSpec workload (Section~\ref{sec:protocol}). Our contributions are:
+We answer on Qwen2.5-VL-7B-Instruct~\cite{bai2025qwen25vl} with the MMSpec workload (Section~\ref{sec:protocol}). Our contributions are:
 \begin{enumerate}
-\item A taxonomy of VLM SD that places the ten MMSpec methods, the production-engine methods and recent VLM drafters in three families (Section~\ref{sec:taxonomy}).
-\item An audit of MMSpec's released code at batch size 1 on an L4 (Setting A, Section~\ref{sec:resultsA}): acceptance reproduces, speedups are lower than reported, three methods are not lossless, and two leads come from the timer or shorter output.
+\item A taxonomy of VLM SD that places the ten MMSpec methods, the production-engine methods and recent VLM drafters in three families, plus load-aware and disaggregated serving, and a comparison of their design choices, assumptions, reported results and limitations (Sections~\ref{sec:taxonomy}--\ref{sec:literature}).
+\item An audit of MMSpec's released code at batch size 1 on an L4 (Setting A, Section~\ref{sec:resultsA}): acceptance reproduces, three methods are not lossless, and two leads come from the timer or shorter output.
+\item A batched research engine on an RTX A6000 (Setting B, Section~\ref{sec:resultsB}) that runs the methods production engines lack at batch sizes 1--16, with a time breakdown showing that sequential drafting, not verification, removes the gain.
 \item A production-engine study in vLLM~\cite{kwon2023vllm} and SGLang~\cite{zheng2023sglang} on an A100 (Setting C, Section~\ref{sec:resultsC}): closed-loop load from 1 to 32 users, Poisson-arrival goodput, an image-resolution sweep, and MMSpec's research code at two resolutions on the same GPU.
-\item A batched research engine on an RTX A6000 (Setting B, Section~\ref{sec:resultsB}) that runs the methods production engines lack, at batch sizes 1--16.
+\item Two tests of ways to win the gain back (Section~\ref{sec:resultsQ3}): Uni-LaSpec's load-adaptive draft trees, and drafting on the encoder GPU of an encode--prefill--decode (EPD) deployment.
 \end{enumerate}
 
-\noindent Claims about MMSpec concern its released code at commit \texttt{2904868}. Speedups from different settings are never ranked against each other, and none is compared directly with the paper's A100 speedups; mean accepted tokens (MAT) is the quantity we compare across hardware.
+\textbf{Changes since the proposal.} We added SGLang because vLLM's EAGLE-1 rejects image inputs and neither engine runs EAGLE-2, ViSpec or MSD; as the proposal's fallback planned, those methods ran in research code (Settings A, B and C4). We used three GPU types instead of one A100 and report each setting on its own. We added the batch-1 audit after finding that MMSpec's baseline is not pure greedy and that three methods corrupt answers, and we added Q3 after Q1 showed the gain disappears under load. We dropped the LLaVA-1.5-7B check and report peak memory only as Setting B's out-of-memory limit.
+
+\noindent Claims about MMSpec concern its released code at commit \texttt{2904868}. Speedups from different settings, or from the paper's A100, are never ranked against each other; mean accepted tokens (MAT) is what we compare across hardware.
 
 % =====================================================================
 \section{Background}\label{sec:background}
@@ -60,7 +66,7 @@ A drafter proposes $k$ tokens, or a tree of candidate continuations, given the c
 \emph{Mean accepted tokens} (MAT) is the number of draft tokens accepted per verification step. It depends on the drafter, target and data, but not on the GPU, so it is the right quantity for comparing runs on different hardware. \emph{Speedup} is pooled output tokens per second divided by the baseline's. We prefer tokens per second to wall-clock time because a method that writes shorter answers looks faster by the clock without being faster per token. For serving we also report time to first token (TTFT), time per output token (TPOT), tail end-to-end latency, and \emph{goodput}: the rate of requests that meet a latency service-level objective (SLO)~\cite{zhong2024distserve}.
 
 \subsection{Why speculation helps, and when it stops helping}
-At batch size 1 a decoding step is bounded by reading weights and KV cache, so verifying several tokens costs little more than generating one. As the batch grows, each step does more arithmetic per byte read and moves toward being compute-bound. Verifying draft tokens for many requests then competes with useful work, and rejected draft tokens waste it. Liu et al.~\cite{liu2025illusion} show this for text LLMs in vLLM, where verification dominates execution. Production engines use continuous batching, which keeps the batch full as requests finish, and a batched baseline gets faster on its own, so the reference for speedup rises with load.
+At batch size 1 a decoding step is bounded by reading weights and KV cache, so verifying several tokens costs little more than generating one. As the batch grows, each step does more arithmetic per byte read and moves toward being compute-bound. Verifying draft tokens for many requests then competes with useful work, and rejected draft tokens waste it. Liu et al.~\cite{liu2025illusion} show this for text LLMs in vLLM, where verification dominates execution. Production engines use continuous batching, which keeps the batch full as requests finish, and a batched baseline gets faster on its own, so the reference for speedup rises with load. Drafting is a second cost: production engines draft for all requests in one batched call, but research code drafts for one request at a time.
 
 \subsection{What changes for VLMs}
 A VLM runs a vision encoder on each image and inserts the resulting visual tokens into the language model's input, where they dominate prefill and the KV cache~\cite{huang2025specvlm}. For SD this has three effects. Vision encoding and prefill are work that speculation cannot speed up, so every timer must include them. Many answer tokens depend on the image (text in a photo, values in a chart), which a text-only drafter must guess. And larger images shrink the share of request time spent in decoding, the only phase SD accelerates.
@@ -100,13 +106,40 @@ Recycling~\cite{luo2025recycling} & reuse rejected candidates & T & A B \\
 \end{tabular}
 \end{table}
 
-\textbf{Vision-agnostic trained drafters.} These methods train a light module on the target's text behavior. The EAGLE family predicts the target's next feature from its hidden states~\cite{li2024eagle}: EAGLE-2 replaces the fixed draft tree with a confidence-pruned dynamic tree~\cite{li2024eagle2}, and EAGLE-3 drafts from features of several target layers~\cite{li2025eagle3}. Medusa adds parallel heads that each predict a token at a fixed offset~\cite{cai2024medusa}. A small text model from the target's family can also serve as the drafter~\cite{gagrani2024multimodal}. None of these drafters receives the image; heads that read the target's hidden states see it only through them.
+\textbf{Vision-agnostic trained drafters.} These methods train a light module on the target's text behavior. The EAGLE family predicts the target's next feature from its hidden states~\cite{li2024eagle}: EAGLE-2 replaces the fixed draft tree with a confidence-pruned dynamic tree~\cite{li2024eagle2}, and EAGLE-3 drafts from features of several target layers~\cite{li2025eagle3}. Medusa adds parallel heads that each predict a token at a fixed offset~\cite{cai2024medusa}. A small language-only model can also serve as the drafter~\cite{gagrani2024multimodal}. None of these drafters receives the image; heads that read the target's hidden states see it only through them.
 
 \textbf{Vision-aware trained drafters.} ViSpec gives an EAGLE-style head a compressed set of image tokens~\cite{kang2025vispec}, and MSD uses a small multimodal drafter that processes visual and text tokens separately~\cite{lin2025msd}. Both target answers that depend on the image.
 
 \textbf{Training-free, copy-based methods.} These need no extra model. Prompt lookup decoding (PLD) proposes the continuation of the latest $n$-gram that also appears in the prompt or history~\cite{saxena2023pld}. Lookahead collects $n$-grams from parallel Jacobi iterations~\cite{fu2024lookahead}; SAM matches the context with a suffix automaton~\cite{hu2024sam}; SuffixDecoding keeps a suffix tree over earlier outputs, shared across requests~\cite{oliaro2025suffix}; Token Recycling reuses candidate tokens from earlier rejected drafts~\cite{luo2025recycling}. They can only propose text that has already appeared, which is rare when the answer must be read from an image.
 
 \textbf{Beyond the benchmark.} Recent VLM drafters vary the same two axes. On what the drafter sees: HiViS hides visual tokens from the drafter and passes visual information through the target~\cite{xie2026hivis}; TIGER routes a sparse, text-conditioned subset of visual tokens to it~\cite{vo2026tiger}; HAWK gives it compressed visual hidden states from selected target layers~\cite{yang2026hawk}; DREAM injects target features by cross-attention and compresses visual tokens~\cite{hu2025dream}. On what produces the draft: MASSV turns small language models into multimodal drafters with a projector and self-distillation~\cite{ganesan2025massv}; Spec-LLaVA pairs a small draft VLM with a dynamic verification tree~\cite{huo2025specllava}; DREAM-S searches the drafter architecture for the target hardware~\cite{liu2026dreams}. We did not measure these methods.
+
+\textbf{Serving-side control.} Two further lines of work change when and where drafting runs rather than what is drafted. \emph{Load-aware speculation} adapts the amount of speculation to the server's load: SmartSpec chooses each request's speculation length, from none to many tokens, to maximize goodput~\cite{liu2024smartspec}, and Uni-LaSpec chooses per request and round between draft trees and truncated linear drafts by a marginal-cost criterion, so that verification uses only spare capacity~\cite{nie2026unilaspec}. \emph{Disaggregated serving} runs phases of a request on separate GPUs: DistServe splits prefill and decode~\cite{zhong2024distserve}, and EPD also gives the vision encoder its own GPU~\cite{singh2025epd}. We test one idea from each line (Section~\ref{sec:resultsQ3}).
+
+% =====================================================================
+\section{Comparative Analysis of the Literature}\label{sec:literature}
+
+\begin{table*}[t]
+\centering
+\caption{The literature by family: design choice, what each assumes, what the papers report, and the limitation we observe. Reported VLM speedups are MMSpec's measurements on Qwen2.5-VL-7B, A100, batch size 1~\cite{shen2026mmspec}.}
+\label{tab:literature}
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}L{0.11\textwidth}L{0.15\textwidth}L{0.17\textwidth}L{0.15\textwidth}L{0.17\textwidth}L{0.19\textwidth}@{}}
+\toprule
+Family & Methods & Design choice & Assumes & Reported & Limitation we observe \\
+\midrule
+Feature-level heads & EAGLE-1/2/3~\cite{li2024eagle,li2024eagle2,li2025eagle3}, Medusa~\cite{cai2024medusa} & Light head on the target's hidden states; fixed, dynamic or multi-layer trees & Spare compute at small batch; one head trained per target & 2.11, 2.02, 0.96, 1.49$\times$ & No direct view of the image; every speedup shrinks with batch size \\
+Separate draft model & Text-only LM~\cite{gagrani2024multimodal}, MSD~\cite{lin2025msd} & Small LM, or small VLM with separate visual and text paths & Shared tokenizer; drafter much cheaper than the target & MSD 2.58$\times$ & Text-only needs a padded vocabulary; MSD's timer skips the vision encoder and 14\% of its answers are corrupted \\
+Vision-aware heads & ViSpec~\cite{kang2025vispec}; HiViS, TIGER, HAWK, DREAM & Head plus a compressed set of image tokens & Answers depend on image detail & 1.51$\times$; stable as batches grow & Not supported by vLLM or SGLang; declines like EAGLE-1 under batching \\
+Copy-based & PLD, Lookahead, SAM, SuffixDecoding, Recycling & Propose text already in the prompt or history & Outputs repeat earlier text & 1.05, 1.07, 2.17, n/a, 1.04$\times$ & Little to copy when the answer is in the image; SAM and Recycling corrupt answers; suffix decoding collapses past saturation \\
+Load-aware speculation & SmartSpec~\cite{liu2024smartspec}, Uni-LaSpec~\cite{nie2026unilaspec} & Speculation length or verification structure chosen per request and load & Verification dominates a step; drafting is batched & SmartSpec: up to 3.2$\times$ lower mean latency (text LLMs). Uni-LaSpec: beats autoregressive decoding at six load levels & A smaller tree did not help in an engine that drafts one request at a time \\
+Disaggregated serving & DistServe~\cite{zhong2024distserve}, EPD~\cite{singh2025epd} & Encode, prefill and decode on separate GPUs & Co-located stages interfere and raise latency & Lower TTFT, higher SLO attainment than co-located serving & Not combined with SD; the encoder GPU sat idle 94--99\% in our pilot \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+Table~\ref{tab:literature} compares the families. Three patterns stand out. First, the VLM methods are reported at batch size 1 against research-code baselines: MMSpec's batch option only reorders samples (Section~\ref{sec:protocol}), and the original method papers report single requests. Second, the papers that study load either target text LLMs (SmartSpec) or do not use speculation (DistServe, EPD); Uni-LaSpec is the only VLM SD method we found that reports several load levels, and it does so with its own drafter and engine. Third, every family assumes that verification, not drafting, dominates a speculative step and that the server has compute to spare for it. Our experiments test both assumptions: Settings B and C measure where the time goes as load grows, and Section~\ref{sec:resultsQ3} tests one load-aware rule and one disaggregated design.
 
 % =====================================================================
 \section{Evaluation Protocol}\label{sec:protocol}
@@ -120,13 +153,13 @@ All settings use Qwen2.5-VL-7B-Instruct~\cite{bai2025qwen25vl} in BF16, greedy d
 \label{tab:settings}
 \footnotesize
 \setlength{\tabcolsep}{2.5pt}
-\begin{tabular}{@{}p{0.14\columnwidth}p{0.23\columnwidth}p{0.24\columnwidth}p{0.30\columnwidth}@{}}
+\begin{tabular}{@{}L{0.16\columnwidth}L{0.22\columnwidth}L{0.25\columnwidth}L{0.29\columnwidth}@{}}
 \toprule
  & A & B & C \\
 \midrule
 Engine & MMSpec harness & batched HF engine & vLLM 0.35.0, SGLang 1.0.0; C4: MMSpec harness \\
 GPU & 1$\times$ L4 24\,GB & 1$\times$ RTX A6000 48\,GB & 1$\times$ A100-SXM4 40\,GB \\
-Load & batch 1 & static batch 1--16 & 1--32 users; Poisson 0.5--8 req/s \\
+Load & batch 1 & static batch \mbox{1--16} & \mbox{1--32} users; Poisson \mbox{0.5--8} req/s \\
 Images & MMSpec default & MMSpec default & 4 fixed visual-token budgets \\
 Baseline & greedy, same harness & greedy, same batch & no speculation, same engine and load \\
 Statistics & bootstrap CI & one run per cell & CI at 1 user; 3 runs at 16, 32 \\
@@ -138,6 +171,9 @@ Output check & corruption classified & differing turns only & flagged turns; C4 
 \subsection{Setting A: MMSpec's released code at batch size 1}
 We run MMSpec's harness at commit \texttt{2904868} on one NVIDIA L4 (GCP \texttt{g2-standard-8}; PyTorch 2.7.0, Transformers 4.51.3) for all ten methods, with each method's released drafter checkpoint. MMSpec's \texttt{batch\_size} option only reorders samples (its \texttt{iter\_eval\_samples} does not batch), so its published numbers are effectively batch size 1.
 
+\subsection{Setting B: a batched research engine}
+Setting B adds real batched Hugging Face target forwards to the research code, so the methods production engines lack can be batched. Each method's unchanged drafter proposes for each request in turn; all active requests then share one target verification forward. Requests form fixed cohorts of at most $B$ questions that retire without replacement (static batching). Timing covers vision preparation, prefill, drafting, verification, cache packing and detokenization, and each run records its drafting and verification time separately. The engine favors correctness over speed and is not an optimized server. It ran on one RTX A6000 (Columbia Insomnia); 50 full-test runs passed verification.
+
 \subsection{Setting C: production engines on an A100}
 Setting C uses one A100-SXM4-40GB (GCP spot VM). In vLLM we run no speculation, EAGLE-3 (a community head for Qwen2.5-VL, 3-token chain; not MMSpec's checkpoint), $n$-gram prompt lookup (5 draft tokens, $n=2$--4), suffix decoding, and a text-only drafter (Qwen2.5-0.5B-Instruct, 5 draft tokens). vLLM rejects this drafter because its vocabulary is 151,936 rows against the target's 152,064, so we zero-pad its embedding table; on CPU this leaves its greedy output unchanged. In SGLang we run no speculation, EAGLE-1 (MMSpec's draft with a small image-input patch), a 24-token EAGLE-3 tree and $n$-gram. vLLM's EAGLE-1 rejects image inputs.
 
@@ -145,8 +181,10 @@ Images are resized once to fixed visual-token budgets so every engine sees ident
 
 We run four experiments. \emph{C1}, closed loop: $C\in\{1,4,8,16,32\}$ simulated users each issue whole questions back to back (600 questions; $C=16$ and 32 repeated three times). \emph{C2}, open loop: 400 requests with Poisson arrivals at 0.5--8 requests/s; goodput counts requests with TTFT $\le$ 2\,s and TPOT $\le$ 60\,ms. \emph{C3}, resolution: low, high and x-high images at $C=1$ and 32 on a 300-question subset (50 per task). \emph{C4}, research code: MMSpec's harness on the same A100 for EAGLE-1, EAGLE-2 and ViSpec at low and high resolution (300 questions, batch 1).
 
-\subsection{Setting B: a batched research engine}
-Setting B adds real batched Hugging Face target forwards to the research code, so the methods production engines lack can be batched. Each method's unchanged drafter proposes for each request in turn; all active requests then share one target verification forward. Requests form fixed cohorts of at most $B$ questions that retire without replacement (static batching). Timing covers vision preparation, prefill, drafting, verification, cache packing and detokenization. The engine favors correctness over speed and is not an optimized server. It ran on one RTX A6000 (Columbia Insomnia); 50 full-test runs passed verification (37.4 allocated GPU-hours).
+\subsection{Q3 tests}
+\textbf{Load-adaptive draft trees.} We implement Uni-LaSpec's even-split rule~\cite{nie2026unilaspec} in the Setting B engine: with $n$ active requests each request gets $\max(1,\min(29,\lfloor 64/n\rfloor-1))$ draft nodes, where 64 is the knee $W^*$ of the verifier's cost curve measured on our GPU ($\epsilon=0.1$). We compare it with MMSpec's fixed 29-node EAGLE-1 tree, a table of tree sizes calibrated on measured throughput (on 10 held-out \texttt{testmini} captions), and a constant 3-node tree. The test uses the 90 captioning questions of the test split that are not in \texttt{testmini}, batch sizes 1--16, one NVIDIA L4, and one run per cell.
+
+\textbf{Drafting on the encoder GPU.} On one Modal host with three A100-SXM4-80GB GPUs, SGLang 1.0.0 runs encode, prefill and decode on separate GPUs. We compare greedy decoding (A) with local EAGLE-3 on the decode GPU (B; three steps, top-1) on three traces drawn from 32 frozen MMSpec captioning requests (at most 128 new tokens; workload seed 42): \emph{light} (eight serial requests), \emph{busy} (up to eight outstanding over 32 requests) and \emph{burst} (16 open-loop arrivals in waves of 4, 8 and 4). SGLang cannot run the drafter on the encoder GPU, so a PyTorch prototype does: GPU~0 encodes images and runs the EAGLE-3 head, GPU~1 prefills, and GPU~2 verifies one drafted token per round. Policy C always drafts; policy D takes a plain decoding step instead while two or more images wait on GPU~0.
 
 \subsection{Fair-test rules}
 \textbf{Pure greedy baseline.} MMSpec's baseline inherits Qwen's \texttt{repetition\_penalty=1.05} while the methods decode pure greedy; only 8\% of its answers match pure greedy exactly. In Settings A, B and C4 we use a copy with penalty 1.0; in C1--C3 the engines run without a penalty.
@@ -155,7 +193,9 @@ Setting B adds real batched Hugging Face target forwards to the research code, s
 
 \textbf{Output checks.} In A and C4 we classify every answer against the greedy baseline, separating \emph{mid-answer corruption} (doubled words, foreign-script fragments or stray tokens inside the answer) from \emph{junk after a finished answer}. In C1--C3 a similar scan counts \emph{flagged turns} (doubled word, stray token, foreign script) per turn. Setting B's generated text is not in our repository, so its outputs were not checked; we report only the number of turns whose tokens differ from greedy.
 
-\textbf{Statistics.} 95\% confidence intervals come from 2,000 paired bootstrap resamples of questions (A, C4, and C1 at one user). B has one run per cell.
+\textbf{Statistics and seeds.} 95\% confidence intervals come from 2,000 paired bootstrap resamples of questions (seed 0; A, C4, and C1 at one user). B, the load-adaptive test and the EPD pilot have one run per cell. Decoding is greedy, so no output depends on a sampling seed; Poisson arrival times and question order use seed 0, the servers seed 0 and the EPD workload seed 42.
+
+\textbf{Compute.} About 100 GPU-hours in total: A, about 35 L4 hours (from run-log timestamps); B, 37.4 allocated A6000 hours; C, about 25 A100-40GB hours (VM time in the run log); the load-adaptive test, about 4 L4 hours; and the EPD pilot, about 1 A100-80GB hour (20 minutes on three GPUs).
 
 % =====================================================================
 \section{Results A: Auditing MMSpec at Batch Size 1}\label{sec:resultsA}
@@ -163,7 +203,7 @@ Setting B adds real batched Hugging Face target forwards to the research code, s
 \begin{figure*}[t]
 \centering
 \includegraphics[width=0.92\textwidth]{fig0_claimed_vs_measured.pdf}
-\caption{Setting A: claimed versus measured speedup for ten methods (600 questions, one L4, batch size 1, MMSpec commit \texttt{2904868}). Open circles: MMSpec's A100 numbers. Filled dots: ours, tokens/s over pure greedy; red marks methods that corrupt answers. Middle: share of answers left intact.}
+\caption{Setting A: claimed versus measured speedup for ten methods (600 questions, one L4, batch size 1, MMSpec commit \texttt{2904868}). Open circles: MMSpec's numbers, measured on an A100. Filled dots: ours on an L4, tokens/s over pure greedy; red marks methods that corrupt answers. The GPUs differ, so compare acceptance (Table~\ref{tab:resultsA}) or the same-GPU results of Section~\ref{sec:resultsC4}, not the gap between dots and circles. Middle: share of answers left intact.}
 \label{fig:claimed}
 \end{figure*}
 
@@ -197,18 +237,63 @@ Table~\ref{tab:resultsA} and Fig.~\ref{fig:claimed} give the results. All findin
 
 \textbf{Speedups are lower than claimed, and intact methods cluster.} The best methods with intact output reach 1.54--1.58$\times$ (ViSpec 1.58$\times$, EAGLE-1 1.56$\times$, EAGLE-2 1.54$\times$) against reported 1.51$\times$, 2.11$\times$ and 2.02$\times$. The same code on an A100 recovers most of the reported speedup (Section~\ref{sec:resultsC4}), which suggests that much of this gap is hardware (Section~\ref{sec:discussion}). EAGLE-1 and ViSpec cannot be separated (paired difference $-0.022$, 95\% CI $-0.063$ to $+0.016$); ViSpec beats EAGLE-2 by $+0.039$ ($+0.008$ to $+0.073$). Medusa gains 1.09$\times$, PLD and Lookahead stay at 1.00$\times$ and 0.97$\times$, and EAGLE-3 is slower than greedy (0.67$\times$).
 
-\textbf{Three methods are not lossless.} SAM corrupts 55.3\% of answers, Recycling 61.3\% and MSD 14.0\%: doubled words, foreign-script fragments, stray tokens and dropped words inside the answer. The other methods corrupt at most 0.5\%, although their exact text match with greedy is still well below 100\% (26--37\%; PLD 10\%) against SAM 5\%, Recycling 3\% and MSD 1\%. Intact methods diverge from greedy at a median 21\% of the way into the answer, MSD at 4\%. Setting C shows that this level of exact-match divergence also appears in a batched baseline compared with itself (Section~\ref{sec:resultsC1}). We did not compare each method with its own non-speculative path, so for intact methods we cannot split this divergence into BF16 numerical drift and algorithmic error (Section~\ref{sec:limitations}, item vi).
+\textbf{Three methods are not lossless.} SAM corrupts 55.3\% of answers, Recycling 61.3\% and MSD 14.0\%: doubled words, foreign-script fragments, stray tokens and dropped words inside the answer. The other methods corrupt at most 0.5\%, although their exact text match with greedy is still well below 100\% (26--37\%; PLD 10\%) against SAM 5\%, Recycling 3\% and MSD 1\%. Intact methods diverge from greedy at a median 21\% of the way into the answer, MSD at 4\%. Settings C and Q3 show that this level of exact-match divergence also appears in a batched baseline compared with itself (Sections~\ref{sec:resultsC1} and~\ref{sec:resultsQ3}). We did not compare each method with its own non-speculative path, so for intact methods we cannot split this divergence into BF16 numerical drift and algorithmic error (Section~\ref{sec:limitations}, item vi).
 
-\textbf{MSD's lead comes from its timer; SAM's from shorter output.} On its own timer MSD is fastest (1.66$\times$) and beats EAGLE-1 by $+0.103$ ($+0.050$ to $+0.156$). Charged for vision encoding, it drops to 1.47$\times$ and is slower than EAGLE-1 ($-0.084$, $-0.131$ to $-0.037$) and ViSpec ($-0.106$, $-0.150$ to $-0.060$). The drop is largest where vision encoding is expensive: on TextVQA (median 1.30\,s per turn) MSD falls to 0.93$\times$, on reasoning (0.17\,s) it keeps 1.65$\times$ (Fig.~\ref{fig:msdtimer}). SAM writes 0.48$\times$ the baseline's tokens: 2.02$\times$ faster by wall clock, 0.97$\times$ per token. MMSpec's 6.53$\times$ for SAM on reasoning is 1.03$\times$ here.
-
-\begin{figure}[t]
-\centering
-\includegraphics[width=\columnwidth]{fig4_msd_timer_by_task.pdf}
-\caption{Setting A: MSD speedup on its own timer versus with the vision encoder timed, by task (600 questions, L4, batch size 1).}
-\label{fig:msdtimer}
-\end{figure}
+\textbf{MSD's lead comes from its timer; SAM's from shorter output.} On its own timer MSD is fastest (1.66$\times$) and beats EAGLE-1 by $+0.103$ ($+0.050$ to $+0.156$). Charged for vision encoding, it drops to 1.47$\times$ and is slower than EAGLE-1 ($-0.084$, $-0.131$ to $-0.037$) and ViSpec ($-0.106$, $-0.150$ to $-0.060$). The drop is largest where vision encoding is expensive: on TextVQA (median 1.30\,s per turn) MSD falls to 0.93$\times$, on reasoning (0.17\,s) it keeps 1.65$\times$. SAM writes 0.48$\times$ the baseline's tokens: 2.02$\times$ faster by wall clock, 0.97$\times$ per token. MMSpec's 6.53$\times$ for SAM on reasoning is 1.03$\times$ here.
 
 \textbf{Gains are smallest where the answer must be read from the image.} Every learned drafter gains least on TextVQA and chart QA: EAGLE-1 reaches 1.02$\times$ and 1.12$\times$ there against 1.89$\times$ on captioning and 1.91$\times$ on reasoning. Seeing the image does not close the gap: ViSpec reaches 1.10$\times$ and 1.11$\times$. Finally, EAGLE-1, EAGLE-2, ViSpec and Medusa append a stray token (\texttt{addCriterion}) after a complete answer in 6.2--8.7\% of cases; we suspect an end-of-sequence token accepted inside a draft but have not confirmed this in the code.
+
+% =====================================================================
+\section{Results B: Static Batching in a Research Engine}\label{sec:resultsB}
+
+\begin{table}[t]
+\centering
+\caption{Setting B: speedup over same-batch greedy (RTX A6000, batched research engine, 600 questions, \textbf{one run per cell}). Last column: accepted draft tokens per request round over $B=1$--16. Lookahead failed correctness checks and is excluded; $B=32$ ran out of memory for every method.}
+\label{tab:resultsB}
+\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+Method & $B{=}1$ & 2 & 4 & 8 & 16 & Accepted \\
+\midrule
+EAGLE-1 & 1.86 & 1.66 & 1.42 & 1.04 & 0.98 & 2.17--2.21 \\
+ViSpec & 1.84 & 1.62 & 1.35 & 1.09 & 0.97 & 2.24--2.26 \\
+EAGLE-2 & 1.72 & 1.61 & 1.31 & 1.09 & 1.01 & 1.68--1.70 \\
+MSD & 1.86 & 1.48 & 1.19 & 0.95 & 0.81 & 2.89--2.92 \\
+Medusa & 1.13 & 1.09 & 0.96 & 0.88 & 0.78 & 0.75--0.76 \\
+PLD & 1.17 & 1.16 & 1.14 & 1.10 & 1.08 & 0.16--0.17 \\
+SAM & 1.19 & 1.20 & 1.22 & 1.08 & 1.10 & 0.26--0.28 \\
+Recycling & 1.27 & 1.22 & 1.32 & 1.21 & 1.11 & 0.34--0.35 \\
+EAGLE-3 & 0.74 & 0.67 & 0.63 & 0.58 & 0.53 & 0.06 \\
+\midrule
+Greedy tok/s & 32.2 & 41.8 & 52.4 & 68.0 & 70.0 & -- \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Setting B runs the methods that production engines lack, including both vision-aware drafters, under batching (Table~\ref{tab:resultsB}). Accepted tokens per round barely move with batch size, while speedup over same-batch greedy falls for every learned drafter: EAGLE-1 from 1.86$\times$ to 0.98$\times$, ViSpec from 1.84$\times$ to 0.97$\times$, MSD from 1.86$\times$ to 0.81$\times$. ViSpec degrades like EAGLE-1, so we do not see the stability under batching that MMSpec reports for vision-aware methods. The greedy baseline rises from 32.2 to 70.0 tokens/s. SAM and Recycling stay above 1$\times$ at $B=16$ (1.10$\times$, 1.11$\times$), but they corrupt most answers in Setting A, and Setting B's outputs were not checked. Every method ran out of memory at $B=32$ during vision prefill of the fourth cohort (another 26.07\,GiB requested on a 47.40\,GiB device).
+
+\begin{table}[t]
+\centering
+\caption{Setting B: where the time goes (seconds over 600 questions, RTX A6000). Rest: vision preparation, prefill, cache packing and detokenization. Greedy takes 4,399\,s at $B=1$ and 2,010\,s at $B=16$.}
+\label{tab:bsplit}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+Method & $B$ & Draft & Verify & Rest & Total & Speedup \\
+\midrule
+EAGLE-1 & 1 & 586 & 1,312 & 475 & 2,374 & 1.86 \\
+ & 16 & 587 & 444 & 1,019 & 2,050 & 0.98 \\
+ViSpec & 1 & 620 & 1,269 & 466 & 2,355 & 1.84 \\
+ & 16 & 597 & 417 & 1,006 & 2,020 & 0.97 \\
+MSD & 1 & 813 & 1,099 & 416 & 2,328 & 1.86 \\
+ & 16 & 936 & 489 & 1,030 & 2,455 & 0.81 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Drafting, not verification, removes the gain.} From batch 1 to 16, verification gets about three times faster for every learned drafter (EAGLE-1: 1,312 to 444\,s; Table~\ref{tab:bsplit}), because one shared target forward serves all active requests. Drafting does not get faster (586 and 587\,s), because the engine proposes for one request at a time, and the rest of the time roughly doubles (475 to 1,019\,s). Greedy decoding meanwhile gets 2.2$\times$ faster. At batch 16, drafting and the rest alone take 1,606\,s, so even with free verification EAGLE-1 could reach at most 1.25$\times$ over greedy. This engine therefore hits a different bottleneck from a production engine, where drafting is batched; Section~\ref{sec:resultsQ3} shows that the bottleneck also decides whether a load-adaptive rule can help.
 
 % =====================================================================
 \section{Results C: Production Engines Under Load}\label{sec:resultsC}
@@ -216,19 +301,13 @@ All results in this section come from one A100-SXM4-40GB. Speedups in C1--C3 are
 
 \subsection{Closed-loop load (C1)}\label{sec:resultsC1}
 
-\begin{figure*}[t]
-\centering
-\includegraphics[width=0.72\textwidth]{settingC_q1_throughput_speedup.pdf}
-\caption{Setting C1: vLLM throughput (left) and speedup over no speculation at the same load (right) versus concurrent users (closed loop, 600 questions, default resolution, one A100-40GB).}
-\label{fig:c1}
-\end{figure*}
-
 \begin{table}[t]
 \centering
-\caption{Setting C1: speedup over the same engine's no-speculation baseline at the same number of concurrent users (A100-40GB, 600 questions, default resolution). Brackets: 95\% paired bootstrap CI. Last row: accepted draft tokens per step.}
+\caption{Setting C1: speedup over the same engine's no-speculation baseline at the same number of concurrent users (A100-40GB, 600 questions, default resolution). At one user every 95\% paired bootstrap CI is within $\pm$0.04. Last row: accepted draft tokens per step.}
 \label{tab:c1}
 \scriptsize
 \setlength{\tabcolsep}{1.9pt}
+\resizebox{\columnwidth}{!}{%
 \begin{tabular}{@{}lccccc|cccc@{}}
 \toprule
  & \multicolumn{5}{c|}{vLLM} & \multicolumn{4}{c}{SGLang} \\
@@ -236,7 +315,6 @@ Users & Base & EAGLE-3 & Text & Suffix & $n$-gram & Base & EAGLE-1 & E3 tree & $
  & tok/s & & 0.5B & & & tok/s & & & \\
 \midrule
 1 & 77 & 1.36 & 1.40 & 1.35 & 1.20 & 79 & 1.38 & 1.30 & 1.16 \\
- & & {\tiny[1.34,1.38]} & {\tiny[1.36,1.44]} & {\tiny[1.32,1.38]} & {\tiny[1.17,1.23]} & & {\tiny[1.35,1.41]} & {\tiny[1.28,1.33]} & {\tiny[1.13,1.19]} \\
 4 & 285 & 1.20 & 1.21 & 1.14 & 1.04 & 279 & 1.27 & 1.11 & 1.02 \\
 8 & 493 & 1.17 & 1.18 & 1.10 & 1.00 & 473 & 1.21 & 0.98 & 0.98 \\
 16 & 788 & 1.07 & 1.11 & 0.95 & 0.94 & 722 & 1.13 & 0.78 & 0.87 \\
@@ -244,10 +322,10 @@ Users & Base & EAGLE-3 & Text & Suffix & $n$-gram & Base & EAGLE-1 & E3 tree & $
 \midrule
 Acc. & -- & 0.64 & 1.68 & 0.42 & 0.22 & -- & 1.20 & 1.27 & 0.66 \\
 \bottomrule
-\end{tabular}
+\end{tabular}}
 \end{table}
 
-\textbf{Single-user speedups are modest, and all shrink with load.} At one user the best method is the text-only drafter at 1.40$\times$, followed by SGLang's EAGLE-1 (1.38$\times$), vLLM's EAGLE-3 (1.36$\times$) and suffix decoding (1.35$\times$) (Table~\ref{tab:c1}). Every speedup falls as users are added (Fig.~\ref{fig:c1}). At 32 users vLLM's EAGLE-3 and text-only drafter and SGLang's EAGLE-1 are at 1.01--1.07$\times$, suffix decoding and $n$-gram are below the baseline (0.82$\times$, 0.87$\times$ in vLLM), and SGLang's 24-token EAGLE-3 tree falls from 1.30$\times$ to 0.63$\times$. Repeats at 16 and 32 users differ by at most 1.6\%.
+\textbf{Single-user speedups are modest, and all shrink with load.} At one user the best method is the text-only drafter at 1.40$\times$, followed by SGLang's EAGLE-1 (1.38$\times$), vLLM's EAGLE-3 (1.36$\times$) and suffix decoding (1.35$\times$) (Table~\ref{tab:c1}). Every speedup falls as users are added. At 32 users vLLM's EAGLE-3 and text-only drafter and SGLang's EAGLE-1 are at 1.01--1.07$\times$, suffix decoding and $n$-gram are below the baseline (0.82$\times$, 0.87$\times$ in vLLM), and SGLang's 24-token EAGLE-3 tree falls from 1.30$\times$ to 0.63$\times$. Repeats at 16 and 32 users differ by at most 1.6\%.
 
 \textbf{Acceptance does not change; the cost of a round does.} Accepted tokens per step are flat across load for every method. The baseline scales from 77 to 1,097 tokens/s, keeping on average 30.7 of 32 requests in flight. At 32 users the median TPOT is 26.5\,ms for the baseline, 24.1\,ms for EAGLE-3, 29.3\,ms for the text-only drafter and 34.4 and 36.6\,ms for $n$-gram and suffix decoding: methods that propose many tokens with low acceptance spend the batch's compute on rejected tokens. The EAGLE-3 tree has the highest acceptance in SGLang (1.27) and still collapses, because it verifies 24 candidate tokens per request per step.
 
@@ -257,7 +335,7 @@ Acc. & -- & 0.64 & 1.68 & 0.42 & 0.22 & -- & 1.20 & 1.27 & 0.66 \\
 
 \begin{figure*}[t]
 \centering
-\includegraphics[width=0.72\textwidth]{settingC_open_loop_goodput.pdf}
+\includegraphics[width=0.66\textwidth]{settingC_open_loop_goodput.pdf}
 \caption{Setting C2: p95 end-to-end latency (left) and goodput under the SLO TTFT $\le$ 2\,s and TPOT $\le$ 60\,ms (right) versus Poisson arrival rate (vLLM, 400 requests per rate, default resolution, one A100-40GB).}
 \label{fig:c2}
 \end{figure*}
@@ -268,7 +346,7 @@ Fig.~\ref{fig:c2} shows three regimes. \textbf{Below saturation} (0.5--4 request
 
 \begin{figure*}[t]
 \centering
-\includegraphics[width=0.72\textwidth]{settingC_q2_resolution.pdf}
+\includegraphics[width=0.66\textwidth]{settingC_q2_resolution.pdf}
 \caption{Setting C3: vLLM speedup versus mean visual tokens per image, at one user (left) and 32 users (right). Non-default resolutions use 300 questions (50 per task). One A100-40GB.}
 \label{fig:c3}
 \end{figure*}
@@ -306,46 +384,68 @@ high & EAGLE-1 & 1.57 (1.51--1.62) & 1.88 & 1.58 / 1.66 & 0.0\% \\
 At one user in vLLM, the text-only drafter is weakest on image-grounded tasks (TextVQA 1.05$\times$, captioning 1.07$\times$, GQA 1.10$\times$) and strongest on text-heavy ones (reasoning 1.88$\times$, multi-turn 1.45$\times$). EAGLE-3, which drafts from target hidden states that carry the image, is strongest where the text-only drafter is weakest (captioning 1.70$\times$, GQA 1.62$\times$). Similar acceptance can give different speedups: on captioning both accept about one token per step (0.95 and 1.00), but a 5-step 0.5B drafter costs more per round than EAGLE-3's single-layer head (1.07$\times$ vs.\ 1.70$\times$).
 
 % =====================================================================
-\section{Results B: Static Batching in a Research Engine}\label{sec:resultsB}
+\section{Results Q3: Can the Gain Be Won Back?}\label{sec:resultsQ3}
+
+\subsection{Load-adaptive draft trees}
 
 \begin{table}[t]
 \centering
-\caption{Setting B: speedup over same-batch greedy (RTX A6000, batched research engine, 600 questions, \textbf{one run per cell}). Last column: accepted draft tokens per request round over $B=1$--16. Lookahead failed correctness checks and is excluded; $B=32$ ran out of memory for every method.}
-\label{tab:resultsB}
+\caption{Load-adaptive test: EAGLE-1 speedup over same-batch greedy in the Setting B engine (90 captioning questions, one L4, one run per cell). Adaptive: Uni-LaSpec's even-split rule. Measured: tree sizes calibrated on held-out throughput. Small: constant 3-node tree.}
+\label{tab:adaptive}
 \footnotesize
-\setlength{\tabcolsep}{3.5pt}
-\begin{tabular}{@{}lcccccc@{}}
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lccccc@{}}
 \toprule
-Method & $B{=}1$ & 2 & 4 & 8 & 16 & Accepted \\
+Mode & $B{=}1$ & 2 & 4 & 8 & 16 \\
 \midrule
-EAGLE-1 & 1.86 & 1.66 & 1.42 & 1.04 & 0.98 & 2.17--2.21 \\
-ViSpec & 1.84 & 1.62 & 1.35 & 1.09 & 0.97 & 2.24--2.26 \\
-EAGLE-2 & 1.72 & 1.61 & 1.31 & 1.09 & 1.01 & 1.68--1.70 \\
-MSD & 1.86 & 1.48 & 1.19 & 0.95 & 0.81 & 2.89--2.92 \\
-Medusa & 1.13 & 1.09 & 0.96 & 0.88 & 0.78 & 0.75--0.76 \\
-PLD & 1.17 & 1.16 & 1.14 & 1.10 & 1.08 & 0.16--0.17 \\
-SAM & 1.19 & 1.20 & 1.22 & 1.08 & 1.10 & 0.26--0.28 \\
-Recycling & 1.27 & 1.22 & 1.32 & 1.21 & 1.11 & 0.34--0.35 \\
-EAGLE-3 & 0.74 & 0.67 & 0.63 & 0.58 & 0.53 & 0.06 \\
+Fixed (29 nodes) & 1.91 & 1.60 & 1.26 & 0.93 & 0.75 \\
+Adaptive & 1.91 & 1.59 & 1.21 & 0.82 & 0.62 \\
+Measured & 1.91 & 1.60 & 1.26 & 0.92 & 0.76 \\
+Small (3 nodes) & 1.37 & 1.17 & 0.92 & 0.69 & 0.60 \\
 \midrule
-Greedy tok/s & 32.2 & 41.8 & 52.4 & 68.0 & 70.0 & -- \\
+Greedy tok/s & 15.2 & 24.4 & 37.7 & 56.7 & 69.2 \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-\begin{figure}[t]
-\centering
-\includegraphics[width=0.92\columnwidth]{settingB_speedup_vs_same_batch_greedy.png}
-\caption{Setting B: speedup over same-batch greedy versus batch size (RTX A6000, batched research engine, one run per cell).}
-\label{fig:bspeedup}
-\end{figure}
+\textbf{A smaller tree never helped.} The even-split rule never beats the fixed tree (Table~\ref{tab:adaptive}). It shrinks the tree to 17.4 nodes on average at batch 4 and 4.5 at batch 16, where accepted tokens per round fall from 2.34 to 1.37 and the speedup drops from 0.75$\times$ to 0.62$\times$. The calibrated table keeps the full tree at almost every load and matches the fixed tree, and the constant small tree is slowest at every batch size. With either tree, speculation falls below greedy from batch 8.
 
-Setting B runs the methods that production engines lack, including both vision-aware drafters, under batching. The pattern matches Setting C (Table~\ref{tab:resultsB}, Fig.~\ref{fig:bspeedup}). Accepted tokens per round barely move with batch size, while speedup over same-batch greedy falls for every learned drafter: EAGLE-1 from 1.86$\times$ to 0.98$\times$, ViSpec from 1.84$\times$ to 0.97$\times$, MSD from 1.86$\times$ to 0.81$\times$. ViSpec degrades like EAGLE-1, so we do not see the stability under batching that MMSpec reports for vision-aware methods. The greedy baseline rises from 32.2 to 70.0 tokens/s. SAM and Recycling stay above 1$\times$ at $B=16$ (1.10$\times$, 1.11$\times$), but they corrupt most answers in Setting A, and Setting B's outputs were not checked. Every method ran out of memory at $B=32$ during vision prefill of the fourth cohort (another 26.07\,GiB requested on a 47.40\,GiB device). The engine drafts sequentially per request, so we treat it as corroboration of the trend, not as a serving measurement.
+\textbf{Why: the step is bound by drafting.} With the fixed tree, drafting takes 167\,s at every batch size while verification falls from 359 to 80\,s and greedy from 1,144 to 251\,s, the same pattern as Setting B. At batch 16 the adaptive tree saves 12\,s of verification (80 to 68\,s) but adds 67\,s of drafting (168 to 234\,s): fewer accepted tokens per round mean more rounds, and every round drafts each request in turn. Uni-LaSpec's rule assumes a step bound by verification; in an engine that drafts sequentially it cannot help. Engines that draft all requests in one call, such as vLLM and SGLang, were not tested.
+
+\textbf{Exact match fails for greedy itself.} In this engine greedy decoding at batch 2 reproduces its own batch-1 captions in 0 of 90 cases (first difference at a median token 35), and the fixed tree matches greedy in 4 of 90 at batch 1, the same level. The adaptive and fixed trees emit identical tokens at batch 1, where they use the same tree.
+
+\subsection{Drafting on the encoder GPU}
+
+\begin{table}[t]
+\centering
+\caption{EPD pilot in SGLang 1.0.0 (three A100-80GB, one pass per cell, at most 128 tokens): greedy (A) versus local EAGLE-3 (B). Medians. Busy: share of time the encoder GPU computes.}
+\label{tab:epd}
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+Trace & TPOT ms & tok/s & TTFT ms & Encoder busy \\
+ & A / B & A / B & A / B & A / B \\
+\midrule
+Light & 30.8 / 19.3 & 31 / 47 & 205 / 240 & 0.5 / 0.8\% \\
+Busy & 31.0 / 18.2 & 235 / 342 & 320 / 345 & 4.0 / 5.9\% \\
+Burst & 30.7 / 23.0 & 290 / 302 & 508 / 721 & 4.8 / 5.1\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Local EAGLE-3 helps decoding, and the encoder GPU is mostly idle.} With local EAGLE-3, median TPOT falls by 8--13\,ms on every trace and median TTFT rises by 25--213\,ms (Table~\ref{tab:epd}). Only 6 of 56 paired requests produced identical text, so we report these as descriptive differences, not speedups. The encoder GPU computes for only 0.5--5.9\% of each run; under light traffic the median gap between images is 2.8--4.1\,s.
+
+\textbf{SGLang cannot move the drafter there.} Its EAGLE worker builds the draft cache from the target's hidden states during prefill, and its decoupled-speculation messages carry request IDs and committed tokens but no target features; no scheduler consumes them.
+
+\textbf{Skipping drafts while images queue did not help.} Our prototype drafts on GPU~0. Both policies served about 80 tokens/s on every trace (C: 79.3, 80.0, 80.4; D: 79.3, 81.5, 78.9), and on the burst trace D skipped 27 draft steps while its median TTFT rose from 254 to 462\,ms. All 43 requests without a skip matched C exactly; of the 13 with a skip, 10 first differed in a later verification round. The prototype has no greedy control in the same engine, so it does not show whether drafting on the encoder GPU beats plain decoding. The spare compute exists, but we have not yet turned it into a gain.
 
 % =====================================================================
 \section{Discussion}\label{sec:discussion}
 
-\textbf{Hypotheses.} \emph{H2} (all speedups shrink with load, vision-aware ones included) holds in every setting: in vLLM and SGLang (C1), and in the batched research engine for ViSpec and MSD (B). \emph{H3} (higher resolution keeps decoding memory-bound and preserves speedup at large batch) is refuted: larger images shrink speedups at both 1 and 32 users (C3). \emph{H1} (the text-only drafter loses most on chart and text VQA) holds for TextVQA but not for chart QA, where it reaches 1.34$\times$ with 1.65 accepted tokens per step; its lowest acceptance is on captioning (0.95). \emph{H4} (prompt lookup stays near 1$\times$) holds for the research code (PLD 1.00$\times$ on the L4) but not for vLLM's cheaper implementation at one user (1.20$\times$), which then falls below 1$\times$ from 16 users. On Q1, MMSpec's claim that vision-aware methods stay stable cannot be tested in production engines, which do not support them; in Setting B they degrade like the others.
+\textbf{Hypotheses.} \emph{H2} (all speedups shrink with load, vision-aware ones included) holds in every setting: in vLLM and SGLang (C1), and in the batched research engine for ViSpec and MSD (B). \emph{H3} (higher resolution keeps decoding memory-bound and preserves speedup at large batch) is refuted: larger images shrink speedups at both 1 and 32 users (C3). \emph{H1} (the text-only drafter loses most on chart and text VQA) holds for TextVQA but not for chart QA, where it reaches 1.34$\times$ with 1.65 accepted tokens per step; its lowest acceptance is on captioning (0.95). \emph{H4} (prompt lookup stays near 1$\times$) holds for the research code (PLD 1.00$\times$ on the L4) but not for vLLM's cheaper implementation at one user (1.20$\times$), which then falls below 1$\times$ from 16 users.
+
+\textbf{Two reasons the gain disappears under load.} In vLLM and SGLang, drafting is batched and acceptance stays flat, but the baseline's own batching uses the compute that verification needs, so every extra draft token competes with useful work; methods that propose many low-acceptance tokens fall furthest (C1, C2). In research engines, drafting runs one request at a time and does not get faster with batching at all, so the gain disappears even without a verification bottleneck, and verification-side fixes cannot help (B, Q3). The premise of SD, that decoding leaves compute idle, holds only at low load in both.
 
 \begin{table}[t]
 \centering
@@ -369,26 +469,33 @@ SAM / suffix & 2.17 & 0.97 & -- & 1.19 / 1.10 & 1.35 / 0.95 / 0.82 \\
 \end{tabular}
 \end{table}
 
-\textbf{Why batch-1 speedups differ across settings.} Table~\ref{tab:cross} shows EAGLE-1 at 1.56$\times$ on the L4, 1.86$\times$ on the A6000 and 2.24$\times$ on the A100 at batch 1. Memory bandwidth is one cause. The L4 provides 300\,GB/s~\cite{nvidia_l4}, the RTX A6000 768\,GB/s~\cite{nvidia_a6000} and the A100-40GB 1.6\,TB/s~\cite{nvidia_a100}. On the L4 every memory-bound target step is slower. If the drafter's fixed per-round costs (for example, small kernel launches and tree construction) are not slowed in proportion, the balance between drafting and verification shifts and the speedup changes; we did not profile this split, so we state it as an expected mechanism, not a measured one. Setting C4 isolates this cause as far as we can: the same code at commit \texttt{2904868} gives 2.24$\times$ on the A100 at low resolution against 1.56$\times$ on the L4, although the image budgets (low vs.\ MMSpec default) and question counts (300 vs.\ 600) also differ. Setting B's 1.86$\times$ comes from a different engine and timer, so we do not attribute it to bandwidth alone. The second cause is the baseline. Against MMSpec's eager baseline (about 30 tokens/s on the A100), EAGLE-1 gains 2.24$\times$; against an optimized engine (77--79 tokens/s), the same drafter in SGLang gains 1.38$\times$. Research-code speedups therefore overstate what a deployed system gains, even at one user.
+\textbf{Why batch-1 speedups differ across settings.} Table~\ref{tab:cross} shows EAGLE-1 at 1.56$\times$ on the L4, 1.86$\times$ on the A6000 and 2.24$\times$ on the A100 at batch 1. Memory bandwidth is one cause. The L4 provides 300\,GB/s~\cite{nvidia_l4}, the RTX A6000 768\,GB/s~\cite{nvidia_a6000} and the A100-40GB 1.6\,TB/s~\cite{nvidia_a100}. On the L4 every memory-bound target step is slower. If the drafter's fixed per-round costs (kernel launches, tree construction) are not slowed in proportion, the speedup changes; we did not profile this split for Setting A, so this is an expected mechanism, not a measured one. Setting C4 isolates this cause as far as we can: the same code at commit \texttt{2904868} gives 2.24$\times$ on the A100 at low resolution against 1.56$\times$ on the L4, although the image budgets (low vs.\ MMSpec default) and question counts (300 vs.\ 600) also differ. Setting B's 1.86$\times$ comes from a different engine and timer, so we do not attribute it to bandwidth alone. The second cause is the baseline. Against MMSpec's eager baseline (about 30 tokens/s on the A100), EAGLE-1 gains 2.24$\times$; against an optimized engine (77--79 tokens/s), the same drafter in SGLang gains 1.38$\times$. Research-code speedups therefore overstate what a deployed system gains, even at one user.
 
-\textbf{Throughput is not correctness.} SAM and Recycling look competitive in Setting B but corrupt most answers in Setting A, and MSD's speedup comes with 14\% corruption; a benchmark that skips output checks ranks them too high. Conversely, low exact match alone does not show corruption: a batched baseline disagrees with itself as often (C1).
+\textbf{Throughput is not correctness.} SAM and Recycling look competitive in Setting B but corrupt most answers in Setting A, and MSD's speedup comes with 14\% corruption; a benchmark that skips output checks ranks them too high. Conversely, low exact match alone does not show corruption: a batched baseline disagrees with itself as often (C1, Q3).
 
-\textbf{What a VLM SD evaluation should report.} From the three settings we recommend: tokens/s rather than wall clock; vision encoding inside every timer; a pure greedy reference in the same engine; classification of output differences, with a batched-baseline control for exact match; MAT for cross-hardware comparison; and, for any serving claim, speedup versus load and SLO goodput past the baseline's saturation point, with image budgets stated.
+\textbf{Agreement with the papers.} Our results agree with MMSpec on acceptance and, on the same GPU, roughly on EAGLE speedups, but not on SAM's and MSD's leads or on the stability of vision-aware drafters under batching. They extend Liu et al.'s finding~\cite{liu2025illusion} that speedups shrink with batch size in production engines to VLMs. They support SmartSpec's premise~\cite{liu2024smartspec} that speculation must be reduced under load: past saturation every fixed speculative configuration lowers goodput. They do not reproduce a benefit from Uni-LaSpec's load-adaptive rule~\cite{nie2026unilaspec}, but only in an engine with sequential drafting, which the rule does not assume, and with MMSpec's drafter rather than the paper's. They show that the encoder GPU of an EPD deployment~\cite{singh2025epd} has spare capacity, and that using it for drafting is not free.
+
+\textbf{What a VLM SD evaluation should report.} We recommend tokens/s rather than wall clock; vision encoding inside every timer; a pure greedy reference in the same engine; output checks with a batched-baseline control for exact match; MAT across hardware; drafting and verification time reported separately; and, for serving claims, speedup versus load and SLO goodput past saturation, with image budgets stated.
+
+\textbf{Open problems.} (1) A load-aware switch in production engines that turns speculation down before saturation, judged by goodput. (2) Drafting on the encoder GPU with the target's state kept in sync, compared with local EAGLE-3. (3) Vision-aware drafters in a continuous-batching engine. (4) An output check that separates BF16 drift from algorithmic error, since exact match fails even for a baseline compared with itself.
 
 % =====================================================================
 \section{Limitations}\label{sec:limitations}
-(i) We use one target model, Qwen2.5-VL-7B-Instruct; we did not run the LLaVA-1.5 check from the proposal. (ii) Each setting uses a different GPU, so cross-setting differences mix hardware, engine and timer effects; MAT is the only GPU-independent quantity. (iii) Production engines support only some methods, and our EAGLE-3 in vLLM is a community head, not MMSpec's checkpoint. ViSpec and MSD were never measured under continuous batching. (iv) Setting B has one run per cell and no output check, because its generated text is not in our repository; Setting C4 has one run, with bootstrap CIs over questions. (v) Setting C's flagged-turn scan uses the same rule families as Setting A's classifier but counts per turn and does not separate junk after a finished answer. (vi) We have not separated BF16 numerical drift from algorithmic error for methods whose outputs differ from greedy without visible corruption. (vii) Goodput was measured in vLLM only, at default resolution, with one SLO.
+(i) We use one target model, Qwen2.5-VL-7B-Instruct; we did not run the LLaVA-1.5 check from the proposal. (ii) Each setting uses a different GPU, so cross-setting differences mix hardware, engine and timer effects; MAT is the only GPU-independent quantity. (iii) Production engines support only some methods, and our EAGLE-3 in vLLM is a community head, not MMSpec's checkpoint. ViSpec and MSD were never measured under continuous batching. (iv) Setting B has one run per cell and no output check, because its generated text is not in our repository; Setting C4 has one run, with bootstrap CIs over questions. (v) Setting C's flagged-turn scan uses the same rule families as Setting A's classifier but counts per turn and does not separate junk after a finished answer. (vi) We have not separated BF16 numerical drift from algorithmic error for methods whose outputs differ from greedy without visible corruption. (vii) Goodput was measured in vLLM only, at default resolution, with one SLO. (viii) The Q3 tests are small: one run per cell, the load-adaptive test on one L4 with a cost curve profiled on random text tokens, and 56 requests in the EPD pilot, whose modes rarely produced identical text.
 
 % =====================================================================
 \section{Conclusion}\label{sec:conclusion}
-We surveyed speculative decoding for vision-language models and measured it on Qwen2.5-VL-7B-Instruct in three settings. MMSpec's released code reproduces acceptance for 8 of 10 methods, and on an A100 it roughly reproduces the paper's EAGLE speedups, but three methods are not lossless, and one lead each comes from a timer and from shorter output. In vLLM and SGLang the best single-user speedup is 1.40$\times$, every speedup falls toward 1$\times$ or below by 32 users while acceptance stays flat, larger images shrink the gain further, and past the server's saturation point every speculative method lowers goodput. A static-batching research engine shows the same decline for the vision-aware drafters that production engines do not support. Single-request VLM SD speedups therefore describe an idle server with a slow baseline. Future work: vision-aware drafters in a continuous-batching engine, and speculation depth that adapts to load.
+We surveyed speculative decoding for vision-language models and measured it on Qwen2.5-VL-7B-Instruct at batch size 1, in a batched research engine, and in vLLM and SGLang under load. MMSpec's released code reproduces acceptance for 8 of 10 methods and, on an A100, roughly the paper's EAGLE speedups, but three methods are not lossless, and one lead each comes from a timer and from shorter output. Under load the gain disappears: in research engines because drafting runs one request at a time, and in production engines because batching uses the compute that verification needs. Past saturation every speculative method lowers goodput, and larger images shrink the gain further. Uni-LaSpec's load-adaptive draft trees did not win it back, and we could not yet turn the idle encoder GPU of an EPD deployment into a gain. Single-request VLM SD speedups therefore describe an idle server with a slow baseline. Future work: a goodput-driven switch that turns speculation down under load, and drafting on the encoder GPU with the target's state kept in sync.
 
 % =====================================================================
 \section*{Reproducibility}
-Code, raw outputs and analysis: \url{https://github.com/krishrveera/VLM-Based-Speculative-Decoding}. Setting A: folder \texttt{mmspec\_repro/} (MMSpec commit \texttt{2904868}; PyTorch 2.7.0, Transformers 4.51.3, Accelerate 1.6.0; one NVIDIA L4). Setting B: folder \texttt{full\_batch runs/} (RTX A6000, Columbia Insomnia; 37.4 GPU-hours; Slurm records for all 327 jobs). Setting C: branch \texttt{serving-benchmark}, folder \texttt{serving\_bench/} (vLLM 0.35.0, SGLang 1.0.0; target revision \texttt{cc594898}; 110 vLLM cells, 20 SGLang cells, 8 research-code runs; \texttt{RUN\_LOG.md} records every event and fix). Branches B and C are not yet merged into \texttt{main}; GPU-hours were not logged for A and C. Tables and figures are rebuilt by \texttt{summarize\_mmspec.py}, \texttt{analyze\_runs.py}, \texttt{make\_figures.py} (A), \texttt{tools/analyze.py} (B), and \texttt{report\_tables.py}, \texttt{figures.py} (C).
+Code, raw outputs and analysis are at \url{https://github.com/krishrveera/VLM-Based-Speculative-Decoding} under the MIT License. Its README lists pinned environments, seeds, upstream versions and licenses, and the commands that rebuild the Setting A, C and EPD-prototype tables from the committed outputs; the A and C tables regenerate identically. Setting B keeps Slurm records for all 327 jobs. Setting C ran 110 vLLM cells, 20 SGLang cells and 8 research-code runs on target revision \texttt{cc594898}, and its \texttt{RUN\_LOG.md} records every event and fix.
+
+\section*{Contribution Statement}
+\textbf{Smit Sameer Thakare} surveyed the VLM speculative decoding literature and built the taxonomy, ran Setting A (the audit of MMSpec's released code on an L4, with the pure-greedy baseline, the MSD timer check and the output-corruption classifier), ran the load-adaptive draft-tree test, and wrote the first full draft of this paper. \textbf{Krish Veera} ran Setting C (vLLM and SGLang under load, Poisson-arrival goodput, the resolution sweep and MMSpec's research code on the A100), wrote the SGLang image-input patch for EAGLE-1, built the presentation, and assembled the repository and the final paper. \textbf{Srikar Kovvuri} built the batched research engine and ran Setting B on an RTX A6000 on Columbia's Insomnia cluster, with its Slurm tooling and per-cell validation, and ran the EPD pilot on three A100s on Modal, including the remote-drafting prototype.
 
 \section*{Use of AI Tools}
-\todo{Smit writes the course-required statement.}
+We used Claude and Claude Code (Anthropic) throughout the project: to read the literature and organize it into the taxonomy and the literature comparison (Sections~\ref{sec:taxonomy} and~\ref{sec:literature}); to build the experiment pipeline (benchmark clients, engine patches, job and VM scripts) and to launch and monitor the GPU runs; to navigate the run logs and evaluate the results (aggregation, statistics, output checks, tables and figures); and to draft and edit this paper, the README and the slides. We checked cited claims and reported numbers against the papers, and every number in this paper traces to a committed log, result file or script output in our repository. All three authors reviewed what these tools produced, can explain the methods and results, and take responsibility for the content.
 
 \label{endofbody}\bibliographystyle{IEEEtran}
 \bibliography{refs}
