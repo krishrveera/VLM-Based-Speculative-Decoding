@@ -31,6 +31,16 @@ class Workers(unittest.TestCase):
             self.assertEqual("mooncake_tcp" in b, role in ("P", "D"))
             self.assertEqual("--encoder-only" in b, role == "E")
 
+    def test_encoder_probes_and_decode_backup(self):
+        self.assertEqual(engine.WORKER_ENV["SGLANG_ENCODER_BOOTSTRAP_HEALTH_CHECK_INTERVAL"], "0")
+        for mode in ("A", "B"):
+            for role in ("P", "E", "PD", "D"):
+                cmd = engine.command(role, mode, "t", "d")
+                flag = "--disaggregation-decode-retraction-backup"
+                self.assertEqual(flag in cmd, role == "D")
+                if role == "D":
+                    self.assertEqual(cmd[cmd.index(flag) + 1], "cpu_tensor")
+
     def test_profile(self):
         with tempfile.TemporaryDirectory() as tmp:
             folder = Path(tmp)

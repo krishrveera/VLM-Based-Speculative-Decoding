@@ -107,6 +107,12 @@ def download(run_id):
     return json.loads(b"".join(results.read_file("/" + run_id + "/pilot.json")))
 
 
+def cpu_preflight(params):
+    print("Configuration", params["config_hash"], flush=True)
+    params["assets"]["versions"] = check.remote(params)
+    print("CPU preflight", params["assets"]["versions"], flush=True)
+
+
 @app.local_entrypoint()
 def main(run_id: str, credits: float = 0, topology: str = "EPD", preflight: bool = False,
          smoke: bool = False, retry_fix: str = "", fetch: bool = False, unassigned_call: str = ""):
@@ -114,6 +120,11 @@ def main(run_id: str, credits: float = 0, topology: str = "EPD", preflight: bool
         write_local(download(run_id))
         return
     params = configuration(run_id, topology)
+    if preflight:
+        if not budget.RESERVE <= credits < float("inf") or smoke or unassigned_call or retry_fix:
+            raise ValueError("CPU preflight needs verified credits and no GPU launch options")
+        cpu_preflight(params)
+        return
     previous = [item for slot in ("1", "2") if (item := ledger.get(slot + "-auto")
                 or ledger.get(slot + "-L40S-wait")
                 or ledger.get(slot + "-L40S") or ledger.get(slot))]
@@ -136,7 +147,6 @@ def main(run_id: str, credits: float = 0, topology: str = "EPD", preflight: bool
         key = f"{slot}-auto"
         params["unassigned"] = dict(app_id=queued["app_id"], call_id=unassigned_call)
         previous = previous[:-1]
-    print("Configuration", params["config_hash"])
     if previous:
         last = previous[-1]
         if last["run_id"] == run_id:
@@ -153,16 +163,13 @@ def main(run_id: str, credits: float = 0, topology: str = "EPD", preflight: bool
         reserve["cumulative_estimate_usd"] = round(reserve["cumulative_estimate_usd"]
                                                   - 3 * .70 * reserve["reserved_s"] / 3600, 3)
     print("Conservative reservation with CPU and storage reserve", reserve, flush=True)
-    if previous and not preflight:
+    if previous:
         if not retry_fix.strip():
             raise ValueError("One retry allowed. Specify the startup/integration fix via --retry-fix")
         if json.loads(subprocess.check_output(["modal", "container", "list", "--app-id",
                                                 last["app_id"], "--json"])):
             raise RuntimeError("Previous container still active")
-    params["assets"]["versions"] = check.remote(params)
-    print("CPU preflight", params["assets"]["versions"], flush=True)
-    if preflight:
-        return
+    cpu_preflight(params)
     slot = len(previous) + 1
     params.update(reserve, attempt=slot, app_id=app.app_id, smoke=smoke, retry_fix=retry_fix)
     params.update(reservation_key=key, queue_until=time.time() + QUEUE_S)

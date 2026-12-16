@@ -37,7 +37,7 @@ modal run --detach modal_pilot.py --run-id smoke-only --credits 20 --smoke
 
 The default `SPECEPD_GPU=auto` uses [Modal's ordered fallback](https://modal.com/docs/examples/gpu_fallbacks) in a single Function input. Modal considers `A100-80GB:3` first and accepts `L40S:3` when available. No competing allocation stays queued. The local entrypoint waits up to six hours for capacity and the remote input rejects late starts. Use `--detach` so a client disconnect after submission leaves the scheduled call intact. Check the app before resubmitting.
 
-The driver verifies three distinct matching GPU IDs from one container, records the selected family, and refuses to mix families on resume. Both use the same fixed chain and 32,768-token pool. The combined weights occupy 17.21 GiB, leaving headroom on the smaller 48 GB L40S. The reservation assumes the A100 price. The function estimate uses the actual family.
+The driver verifies three distinct matching GPU IDs from one container, records the selected family, and refuses to mix families on resume. Both use the same fixed chain and 32,768-token pool. The combined weights occupy 17.21 GiB. L40S fit was estimated only. The reservation assumes the A100 price. The function estimate uses the actual family.
 
 ## Recovery and limits
 
@@ -68,6 +68,12 @@ After confirming the earlier app stopped without entering the GPU function, the 
 ```powershell
 $env:SPECEPD_GPU='auto'
 modal run --detach modal_pilot.py --run-id specepd-1216-auto --credits 20 --retry-fix "Use verified CUDA inventory if NVML topology fails" --unassigned-call fc-01M9YSKTNAPKSNDYRAH4NTYFWB
+```
+
+The CPU check below passed after the warmup. It validates the new split decode backup flag and the encoder probe setting. A standalone preflight reads the staged assets without spending a GPU reservation.
+
+```sh
+modal run --detach modal_pilot.py --run-id specepd-1216-check --credits 19 --preflight
 ```
 
 Retrieve the compact checkpoints without starting a GPU. Unassigned requests have [call records](runs/calls.json) and no checkpoint. The public export retains divergence indices, lengths and finish reasons. Token values stay on the private Volume.

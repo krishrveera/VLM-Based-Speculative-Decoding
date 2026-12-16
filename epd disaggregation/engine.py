@@ -17,6 +17,11 @@ PORT = {"E": 30000, "P": 30100, "PD": 30100, "D": 30200, "router": 30300}
 URL = {role: f"http://{HOST}:{port}" for role, port in PORT.items()}
 CHAIN = dict(speculative_algorithm="EAGLE3", speculative_num_steps=3,
              speculative_eagle_topk=1, speculative_num_draft_tokens=4)
+# The bootstrap receiver's periodic /health runs full dummy image forwards.
+# We still exercise the encoder and check readiness before each mode.
+WORKER_ENV = dict(HF_HUB_OFFLINE="1", TRANSFORMERS_OFFLINE="1", OMP_NUM_THREADS="1",
+                  SGLANG_HOST_IP=HOST, SGLANG_RUST_SERVER="0", SGLANG_VLM_CACHE_SIZE_MB="0",
+                  SGLANG_ENCODER_BOOTSTRAP_HEALTH_CHECK_INTERVAL="0", MOONCAKE_PROTOCOL="tcp")
 
 
 def mapping(topology, visible):
@@ -53,6 +58,10 @@ def command(role, mode, target, draft):
     if role in ("P", "D"):
         cmd += ["--disaggregation-mode", "prefill" if role == "P" else "decode",
                 "--disaggregation-transfer-backend", "mooncake_tcp"]
+    if role == "D":
+        # The implicit host_pool backup requires cgroup memory stats missing
+        # on the observed Modal host. Preserve retraction with per-request KV.
+        cmd += ["--disaggregation-decode-retraction-backup", "cpu_tensor"]
     if mode == "B":
         cmd += ["--speculative-draft-model-path", str(draft)]
         for name, value in CHAIN.items():
@@ -62,8 +71,12 @@ def command(role, mode, target, draft):
 
 def check(target_path="/target", draft_path="/draft", topology="EPD"):
     """Validate every launch argument in the pinned container without allocating GPUs."""
+    os.environ.update(WORKER_ENV)
+    from sglang.srt.environ import envs
     from sglang.srt.server_args import prepare_server_args
 
+    if envs.SGLANG_ENCODER_BOOTSTRAP_HEALTH_CHECK_INTERVAL.get() != 0:
+        raise RuntimeError("Periodic encoder probes still enabled")
     roles = list(mapping(topology, "0,1,2"))
     if topology == "EPD":
         roles.append("router")
@@ -107,6 +120,8 @@ def _resolved(role, mode):
                     language_only=role in ("P", "PD"), enable_mm_global_cache=False,
                     enable_prefix_mm_cache=False)
     required.update(CHAIN if mode == "B" else {"speculative_algorithm": None})
+    if role == "D":
+        required["disaggregation_decode_retraction_backup"] = "cpu_tensor"
     # ServerInfo may omit None fields.
     for key, value in required.items():
         if raw.get(key) != value:
@@ -129,10 +144,7 @@ def serve(mode, target_path, draft_path, run_dir, deadline, topology="EPD"):
     def launch(role):
         cmd = command(role, mode, target_path, draft_path)
         commands[role] = cmd
-        env = dict(os.environ, CUDA_VISIBLE_DEVICES=devices.get(role, ""),
-                   HF_HUB_OFFLINE="1", TRANSFORMERS_OFFLINE="1", OMP_NUM_THREADS="1",
-                   SGLANG_HOST_IP=HOST, SGLANG_RUST_SERVER="0", SGLANG_VLM_CACHE_SIZE_MB="0",
-                   MOONCAKE_PROTOCOL="tcp",
+        env = dict(os.environ, **WORKER_ENV, CUDA_VISIBLE_DEVICES=devices.get(role, ""),
                    SPECEPD_EVENTS=str(folder.absolute() / f"{role}.jsonl"))
         with open(folder / f"{role}.log", "ab") as log:
             log.write((json.dumps(cmd) + "\n").encode())
@@ -149,7 +161,8 @@ def serve(mode, target_path, draft_path, run_dir, deadline, topology="EPD"):
         if topology == "EPD":
             launch("router")
             _ready(workers, folder, min(deadline, time.monotonic() + 60))
-        metadata = dict(mapping=devices, resolved=resolved, commands=commands)
+        metadata = dict(mapping=devices, resolved=resolved, commands=commands,
+                        encoder_health_interval_s=float(WORKER_ENV["SGLANG_ENCODER_BOOTSTRAP_HEALTH_CHECK_INTERVAL"]))
         (folder / "workers.json").write_text(json.dumps(metadata, indent=2))
         yield URL["router" if topology == "EPD" else "PD"]
     finally:

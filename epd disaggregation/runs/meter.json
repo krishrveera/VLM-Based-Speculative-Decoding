@@ -1,5 +1,5 @@
 {
-  "checked_utc": "2026-12-16T07:08:10.026378+00:00",
+  "checked_utc": "2026-12-16T07:14:28.754344+00:00",
   "source": "modal billing report --for today --show-resources --json",
   "scope": "Metered app resources only. Volume storage, allowances and credits excluded. Metering may lag.",
   "apps": {
@@ -87,7 +87,16 @@
       "state": "stopped",
       "created_at": "2026-12-16 02:01:29-05:00",
       "stopped_at": "2026-12-16 02:06:47-05:00"
+    },
+    "ap-ceO7XfCFTDAipq2dX2slwX": {
+      "metered_usd": {
+        "Memory": 0.00094688,
+        "CPU": 0.0013996
+      },
+      "state": "stopped",
+      "created_at": "2026-12-16 02:12:38-05:00",
+      "stopped_at": "2026-12-16 02:13:38-05:00"
     }
   },
-  "metered_usd": 0.77196375
+  "metered_usd": 0.77431023
 }
