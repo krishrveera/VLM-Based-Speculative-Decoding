@@ -29,10 +29,13 @@ def hardware(gpu="A100-80GB"):
         return subprocess.check_output(["nvidia-smi", *args], timeout=10, text=True).strip()
     inventory = smi("--query-gpu=index,uuid,name,memory.total,pci.bus_id,driver_version",
                     "--format=csv,noheader")
-    if len(inventory.splitlines()) != 3 or any(
-            not all(part in r for part in gpu.split("-")) for r in inventory.splitlines()):
+    devices = inventory.splitlines()
+    family = next((model for model in ("A100-80GB", "L40S")
+                   if all(all(part in row for part in model.split("-")) for row in devices)), None)
+    if (len(devices) != 3 or len({r.split(",")[1].strip() for r in devices}) != 3
+            or not family or gpu not in ("auto", family)):
         raise RuntimeError("Unexpected GPU allocation: " + inventory)
-    info = dict(devices=inventory.splitlines(), listing=smi("-L"),
+    info = dict(gpu=family, devices=devices, listing=smi("-L"),
                 visible=os.getenv("CUDA_VISIBLE_DEVICES"))
     # Some Modal hosts expose the inventory but deny NVML topology queries.
     # Keep the error and a separate CUDA capability check. Never infer NVLink.
@@ -103,7 +106,7 @@ def execute(root, params, prepared, commit, start):
 
     def checkpoint():
         status["duration_s"] = round(time.monotonic() - start, 3)
-        rate = HOURLY - (3 * (2.69 - 1.99) if params.get("gpu") == "L40S" else 0)
+        rate = HOURLY - (3 * (2.69 - 1.99) if state.get("gpu") == "L40S" else 0)
         status["function_estimate_usd"] = round(status["duration_s"] * rate / 3600, 4)
         state["completed"] = list(state["cells"])
         save(state_path, state)
@@ -159,6 +162,10 @@ def execute(root, params, prepared, commit, start):
         signal.signal(signal.SIGALRM, expire)
         signal.setitimer(signal.ITIMER_REAL, max(.01, deadline - time.monotonic()))
         status["hardware"] = hardware(params.get("gpu", "A100-80GB"))
+        family = status["hardware"].get("gpu", params.get("gpu"))
+        if state.get("gpu", family) != family:
+            raise RuntimeError("Refuse to mix GPU families within a run")
+        state["gpu"] = family
         checkpoint()
         for mode in ("A", "B"):
             pending = [t for t in ("light", "burst", "busy") if mode + "-" + t not in state["cells"]]
@@ -166,22 +173,42 @@ def execute(root, params, prepared, commit, start):
                 continue
             if deadline - time.monotonic() < 90:
                 raise Deadline()
-            worker = out / mode
-            status["status"] = "starting " + mode
-            checkpoint()
-            with engine.serve(mode, params["target"], params["draft"], worker, deadline,
-                              topology=params["topology"]) as url:
-                record(mode, "warmup", url, worker)
-                if params["smoke"]:
-                    continue
-                for trace in pending:
-                    if deadline - time.monotonic() < 45:
-                        raise Deadline()
-                    record(mode, trace, url, worker)
+            while True:
+                worker = out / (mode if state["topology"] == "EPD" else mode + "-combined")
+                status["status"] = "starting " + mode
+                checkpoint()
+                try:
+                    with engine.serve(mode, params["target"], params["draft"], worker, deadline,
+                                      topology=state["topology"]) as url:
+                        record(mode, "warmup", url, worker)
+                        for trace in ([] if params["smoke"] else pending):
+                            if deadline - time.monotonic() < 45:
+                                raise Deadline()
+                            record(mode, trace, url, worker)
+                    break
+                except (RuntimeError, TimeoutError, OSError) as exc:
+                    # The serving context has stopped the original workers.
+                    # Only a P/D split or router startup failure can change
+                    # placement, before a single timed request on this host.
+                    reason = str(exc)
+                    split_error = (reason.startswith(("P exited", "D exited", "router exited"))
+                                   or "sgl-router" in reason
+                                   or ("readiness timed out" in reason and "'E'" not in reason)
+                                   or "mooncake" in reason.lower())
+                    if not (split_error and mode == "A" and state["topology"] == "EPD"
+                            and not state["started_cells"] and deadline - time.monotonic() > 360):
+                        raise
+                    (out / "split-error.log").write_text(traceback.format_exc())
+                    if (out / "A-warmup.json").exists():
+                        (out / "A-warmup.json").rename(out / "split-warmup.json")
+                    state["warmups"].pop("A", None)
+                    status["placement_change"] = "EPD startup failed, using E+PD on the same host"
+                    print(status["placement_change"], reason[-1200:], flush=True)
+                    state["topology"] = "E+PD"
         if "B-light" in state["cells"] and deadline - time.monotonic() > 30:
             try:
                 state["copy_probe"] = transfer_probe(state["cells"]["B-light"]["profile"]["features"],
-                                                     2 if params["topology"] == "EPD" else 1)
+                                                     2 if state["topology"] == "EPD" else 1)
             except Exception as exc:
                 state["copy_probe"] = dict(status=type(exc).__name__)
         status["status"] = "smoke complete" if params["smoke"] else "complete"

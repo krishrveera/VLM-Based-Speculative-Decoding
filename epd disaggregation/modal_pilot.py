@@ -12,9 +12,12 @@ import budget
 import stage
 
 app = modal.App("specepd-pilot")
-GPU = os.getenv("SPECEPD_GPU", "A100-80GB")
-if GPU not in ("A100-80GB", "L40S"):
+GPU = os.getenv("SPECEPD_GPU", "auto")
+if GPU not in ("auto", "A100-80GB", "L40S"):
     raise ValueError("Unsupported pilot hardware")
+# A single input selects one three-device host. No racing GPU Functions.
+ALLOCATION = ["A100-80GB:3", "L40S:3"] if GPU == "auto" else GPU + ":3"
+QUEUE_S = 6 * 60 * 60
 results = modal.Volume.from_name("specepd-results-v1", create_if_missing=True)
 ledger = modal.Dict.from_name("specepd-reservations-v1", create_if_missing=True)
 CODE = ("budget", "stage", "engine", "traces", "hooks", "pilot")
@@ -53,13 +56,15 @@ def check(params):
     return versions
 
 
-@app.function(**common, volumes={**mount, "/runs": results}, gpu=GPU + ":3",
+@app.function(**common, volumes={**mount, "/runs": results}, gpu=ALLOCATION,
               cpu=(8, 12), memory=(49152, 98304), startup_timeout=budget.STARTUP,
               timeout=budget.TIMEOUT, single_use_containers=True)
 def measure(params):
     start = time.monotonic()
     import pilot
     slot = params["attempt"]
+    if time.time() > params["queue_until"]:
+        raise TimeoutError("Capacity arrived after queue expiry")
     if ledger.get(params["reservation_key"]) != params or not ledger.put(
             f"started-{slot}", True, skip_if_exists=True):
         raise RuntimeError("Missing or duplicate GPU reservation")
@@ -107,7 +112,8 @@ def main(run_id: str, credits: float = 0, topology: str = "EPD", preflight: bool
         write_local(download(run_id))
         return
     params = configuration(run_id, topology)
-    previous = [item for slot in ("1", "2") if (item := ledger.get(slot + "-L40S-wait")
+    previous = [item for slot in ("1", "2") if (item := ledger.get(slot + "-auto")
+                or ledger.get(slot + "-L40S-wait")
                 or ledger.get(slot + "-L40S") or ledger.get(slot))]
     key = str(len(previous) + 1)
     if unassigned_call:
@@ -118,13 +124,14 @@ def main(run_id: str, credits: float = 0, topology: str = "EPD", preflight: bool
         stopped = any(a["app_id"] == queued["app_id"] and a["state"] == "stopped" for a in apps)
         call_info, = modal.FunctionCall.from_id(unassigned_call).get_call_graph()
         slot = queued["attempt"]
-        if not (GPU == "L40S" and not queued.get("reservation_key", "").endswith("-wait")
+        if not (GPU == "auto" and queued.get("gpu") != "auto"
                 and call_info.function_name == "measure" and call_info.status.name == "TERMINATED"
                 and not call_info.task_id and stopped and not ledger.get(f"started-{slot}")):
-            raise ValueError("Fallback requires a stopped, never-assigned A100 call")
-        key = f"{slot}-L40S"
-        if queued.get("gpu") == "L40S":
-            key += "-wait"
+            raise ValueError("Combined queue requires a stopped, unassigned single-family call")
+        if json.loads(subprocess.check_output(["modal", "container", "list", "--app-id",
+                                                queued["app_id"], "--json"])):
+            raise RuntimeError("Capacity request still has a container")
+        key = f"{slot}-auto"
         params["unassigned"] = dict(app_id=queued["app_id"], call_id=unassigned_call)
         previous = previous[:-1]
     print("Configuration", params["config_hash"])
@@ -156,15 +163,15 @@ def main(run_id: str, credits: float = 0, topology: str = "EPD", preflight: bool
         return
     slot = len(previous) + 1
     params.update(reserve, attempt=slot, app_id=app.app_id, smoke=smoke, retry_fix=retry_fix)
-    params["reservation_key"] = key
+    params.update(reservation_key=key, queue_until=time.time() + QUEUE_S)
     if not ledger.put(key, params, skip_if_exists=True):
         raise RuntimeError("Concurrent launch, reservation already exists")
     call = measure.spawn(params)
-    print("GPU call", call.object_id, flush=True)
+    ledger.put("call-" + key, call.object_id)
+    print("GPU call", call.object_id, ALLOCATION, "queue limit (s)", QUEUE_S, flush=True)
     try:
-        # Allow one longer capacity wait for a never-assigned L40S call. The
-        # function startup and input timeouts still bound its actual execution.
-        state = call.get(timeout=480 if key.endswith("-wait") else budget.STARTUP)
+        # The 1,020 s function timeout is independent of waiting for a host.
+        state = call.get(timeout=QUEUE_S)
     except TimeoutError:
         if not ledger.get(f"started-{slot}"):
             call.cancel(terminate_containers=True)
