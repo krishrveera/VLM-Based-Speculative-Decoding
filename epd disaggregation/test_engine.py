@@ -30,6 +30,8 @@ class Workers(unittest.TestCase):
             self.assertEqual("--language-only" in b, role in ("P", "PD"))
             self.assertEqual("mooncake_tcp" in b, role in ("P", "D"))
             self.assertEqual("--encoder-only" in b, role == "E")
+            self.assertEqual("--enable-deterministic-inference" in b, role != "E")
+            self.assertEqual("flashinfer" in b, role != "E")
 
     def test_encoder_probes_and_decode_backup(self):
         self.assertEqual(engine.WORKER_ENV["SGLANG_ENCODER_BOOTSTRAP_HEALTH_CHECK_INTERVAL"], "0")

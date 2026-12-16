@@ -113,6 +113,38 @@ def cpu_preflight(params):
     print("CPU preflight", params["assets"]["versions"], flush=True)
 
 
+def reservations():
+    # Legacy unassigned family-specific requests share their eventual start key.
+    previous = []
+    while True:
+        slot = str(len(previous) + 1)
+        item = next((value for suffix in ("-auto", "-L40S-wait", "-L40S", "")
+                     if (value := ledger.get(slot + suffix))), None)
+        if not item:
+            return previous
+        if item["attempt"] != int(slot):
+            raise ValueError("Inconsistent launch ledger")
+        previous.append(item)
+
+
+def prior_usage(previous, run_id):
+    """Read actual completed starts, preserving full reservations for missing evidence."""
+    meter = stage.HERE / "runs" / "meter.json"
+    apps = json.loads(meter.read_bytes())["apps"] if previous and meter.exists() else {}
+    used = 0
+    for old in previous:
+        if not ledger.get("started-" + str(old["attempt"])):
+            raise ValueError("Resolve the pending capacity request before retrying")
+        state = download(old["run_id"])
+        attempt, = [a for a in state["attempts"] if a["app_id"] == old["app_id"]]
+        if not attempt.get("end"):
+            raise ValueError("Previous attempt has no terminal checkpoint")
+        old["duration_s"] = attempt["duration_s"]
+        if old["run_id"] != run_id and old["attempt"] == state["attempts"][-1]["attempt"]:
+            used += len(state["started_cells"])
+    return apps, used
+
+
 @app.local_entrypoint()
 def main(run_id: str, credits: float = 0, topology: str = "EPD", preflight: bool = False,
          smoke: bool = False, retry_fix: str = "", fetch: bool = False, unassigned_call: str = ""):
@@ -125,9 +157,7 @@ def main(run_id: str, credits: float = 0, topology: str = "EPD", preflight: bool
             raise ValueError("CPU preflight needs verified credits and no GPU launch options")
         cpu_preflight(params)
         return
-    previous = [item for slot in ("1", "2") if (item := ledger.get(slot + "-auto")
-                or ledger.get(slot + "-L40S-wait")
-                or ledger.get(slot + "-L40S") or ledger.get(slot))]
+    previous = reservations()
     key = str(len(previous) + 1)
     if unassigned_call:
         # A cancelled capacity request can move to the fallback family only if
@@ -158,14 +188,18 @@ def main(run_id: str, credits: float = 0, topology: str = "EPD", preflight: bool
                 return
             if set(saved["started_cells"]) != set(saved["completed"]):
                 raise ValueError("A partially measured trace cannot be repeated")
-    reserve = budget.reservation(credits, previous)
+    apps, used = prior_usage(previous, run_id)
+    if used >= 12:
+        raise ValueError("Pilot cell limit reached")
+    params["other_cells"] = used
+    reserve = budget.reservation(credits, previous, apps)
     if GPU == "L40S":
         reserve["cumulative_estimate_usd"] = round(reserve["cumulative_estimate_usd"]
                                                   - 3 * .70 * reserve["reserved_s"] / 3600, 3)
     print("Conservative reservation with CPU and storage reserve", reserve, flush=True)
     if previous:
         if not retry_fix.strip():
-            raise ValueError("One retry allowed. Specify the startup/integration fix via --retry-fix")
+            raise ValueError("Specify the startup/integration fix via --retry-fix")
         if json.loads(subprocess.check_output(["modal", "container", "list", "--app-id",
                                                 last["app_id"], "--json"])):
             raise RuntimeError("Previous container still active")

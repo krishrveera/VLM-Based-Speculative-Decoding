@@ -9,13 +9,26 @@ class BudgetTest(unittest.TestCase):
             with self.assertRaises(ValueError):
                 reservation(n, [])
 
-    def test_one_retry_even_if_run_ids_change(self):
+    def test_unmetered_reservations_count_in_full(self):
         first = reservation(20, [])
         second = reservation(20, [first])
         self.assertLessEqual(first["reserved_s"] + second["reserved_s"], 2700)
         self.assertLessEqual(second["cumulative_estimate_usd"], 15)
         with self.assertRaises(ValueError):
             reservation(20, [first, second])
+
+    def test_release_only_unused_time_of_closed_metered_containers(self):
+        previous = [dict(app_id=str(i), reserved_s=SLOT, duration_s=90) for i in range(2)]
+        apps = {"0": dict(state="stopped", metered_usd={"A100-80GB": 8.07 / 36}),
+                "1": dict(state="stopped", metered_usd={"L40S": 5.97 / 60})}
+        third = reservation(19, previous, apps)
+        self.assertEqual(third["prior_accounted_s"], 310)
+        self.assertEqual(third["reserved_s"], SLOT)
+        apps["0"]["state"] = "running"
+        self.assertEqual(reservation(19, previous, apps)["prior_accounted_s"], SLOT + 150)
+        apps["1"]["metered_usd"] = {}
+        with self.assertRaises(ValueError):
+            reservation(19, previous, apps)
 
     def test_shorten_when_credits_low(self):
         small = reservation(3, [])
@@ -38,8 +51,8 @@ class BudgetTest(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     launcher.main("check", preflight=True, **flags)
             ledger.get.assert_not_called()
-            ledger.get.return_value = {"run_id": "old", "reserved_s": SLOT}
-            with self.assertRaisesRegex(ValueError, "Both launches"):
+            ledger.get.side_effect = {"1": dict(run_id="old", attempt=1, reserved_s=SLOT)}.get
+            with self.assertRaisesRegex(ValueError, "pending capacity"):
                 launcher.main("new", credits=19, retry_fix="example")
             cpu.assert_called_once()
             ledger.put.assert_not_called()

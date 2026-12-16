@@ -21,7 +21,8 @@ CHAIN = dict(speculative_algorithm="EAGLE3", speculative_num_steps=3,
 # We still exercise the encoder and check readiness before each mode.
 WORKER_ENV = dict(HF_HUB_OFFLINE="1", TRANSFORMERS_OFFLINE="1", OMP_NUM_THREADS="1",
                   SGLANG_HOST_IP=HOST, SGLANG_RUST_SERVER="0", SGLANG_VLM_CACHE_SIZE_MB="0",
-                  SGLANG_ENCODER_BOOTSTRAP_HEALTH_CHECK_INTERVAL="0", MOONCAKE_PROTOCOL="tcp")
+                  SGLANG_ENCODER_BOOTSTRAP_HEALTH_CHECK_INTERVAL="0",
+                  SGLANG_ENCODER_MAX_BATCH_SIZE="1", MOONCAKE_PROTOCOL="tcp")
 
 
 def mapping(topology, visible):
@@ -51,6 +52,7 @@ def command(role, mode, target, draft):
     if role == "E":
         return cmd + ["--encoder-only"]
     cmd += ["--context-length", "8192", "--max-running-requests", "16",
+            "--attention-backend", "flashinfer", "--enable-deterministic-inference",
             "--mem-fraction-static", "0.7", "--max-total-tokens", "32768",
             "--chunked-prefill-size", "-1", "--skip-server-warmup"]
     if role in ("P", "PD"):
@@ -117,6 +119,7 @@ def _resolved(role, mode):
     with urlopen(URL[role] + "/server_info", timeout=15) as response:
         raw = json.load(response)
     required = dict(disable_radix_cache=True, tp_size=1, speculative_adaptive=False,
+                    enable_deterministic_inference=True, attention_backend="flashinfer",
                     language_only=role in ("P", "PD"), enable_mm_global_cache=False,
                     enable_prefix_mm_cache=False)
     required.update(CHAIN if mode == "B" else {"speculative_algorithm": None})
@@ -126,7 +129,7 @@ def _resolved(role, mode):
     for key, value in required.items():
         if raw.get(key) != value:
             raise ValueError(f"{role} resolved {key}={raw.get(key)}, expected {value}")
-    keep = ["version", "dtype", "attention_backend", "disable_overlap_schedule",
+    keep = ["version", "dtype", "disable_overlap_schedule",
             "disable_prefill_cuda_graph", "disable_decode_cuda_graph", "chunked_prefill_size",
             "mm_preprocess_cache_size_mb", "disaggregation_mode", "disaggregation_transfer_backend",
             "encoder_transfer_backend", "speculative_draft_model_path", "random_seed"]
@@ -162,6 +165,7 @@ def serve(mode, target_path, draft_path, run_dir, deadline, topology="EPD"):
             launch("router")
             _ready(workers, folder, min(deadline, time.monotonic() + 60))
         metadata = dict(mapping=devices, resolved=resolved, commands=commands,
+                        encoder_batch_limit=int(WORKER_ENV["SGLANG_ENCODER_MAX_BATCH_SIZE"]),
                         encoder_health_interval_s=float(WORKER_ENV["SGLANG_ENCODER_BOOTSTRAP_HEALTH_CHECK_INTERVAL"]))
         (folder / "workers.json").write_text(json.dumps(metadata, indent=2))
         yield URL["router" if topology == "EPD" else "PD"]

@@ -100,6 +100,7 @@ def execute(root, params, prepared, commit, start):
         state = dict(run_id=params["run_id"], topology=params["topology"], config_hash=params["config_hash"],
                      assets=params["assets"], attempts=[], cells={}, warmups={}, started_cells=[])
     status = dict(app_id=params["app_id"], attempt=attempt, start=now(), status="starting",
+                  prior_accounted_s=params.get("prior_accounted_s", 0),
                   reserved_s=params["reserved_s"], cumulative_estimate_usd=params["cumulative_estimate_usd"])
     state["attempts"].append(status)
     deadline = start + params["deadline_s"]
@@ -123,7 +124,7 @@ def execute(root, params, prepared, commit, start):
         key = f"{mode}-{trace}"
         warm = trace == "warmup"
         if not warm:
-            if key in state["started_cells"] or len(state["started_cells"]) >= 12:
+            if key in state["started_cells"] or len(state["started_cells"]) + params.get("other_cells", 0) >= 12:
                 raise RuntimeError("Refuse to repeat measured work")
             state["started_cells"].append(key)
             status["status"] = "running " + key
@@ -186,12 +187,13 @@ def execute(root, params, prepared, commit, start):
                                 raise Deadline()
                             record(mode, trace, url, worker)
                     break
-                except (RuntimeError, TimeoutError, OSError) as exc:
+                except (RuntimeError, TimeoutError, OSError, ValueError) as exc:
                     # The serving context has stopped the original workers.
                     # Only a P/D split or router startup failure can change
                     # placement, before a single timed request on this host.
                     reason = str(exc)
-                    split_error = (reason.startswith(("P exited", "D exited", "router exited"))
+                    split_error = (reason.startswith(("P exited", "D exited", "router exited", "P resolved", "D resolved"))
+                                   or bool(state["warmups"].get("A", {}).get("summary", {}).get("failed"))
                                    or "sgl-router" in reason
                                    or ("readiness timed out" in reason and "'E'" not in reason)
                                    or "mooncake" in reason.lower())
