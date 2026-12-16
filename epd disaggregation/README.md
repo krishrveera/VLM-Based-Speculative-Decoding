@@ -1,6 +1,22 @@
 # SpecEPD caption pilot
 
-See [the pilot report](REPORT.md) and [full EPD results](runs/specepd-1216-r3/summary.md). A (greedy) and B (local EAGLE‑3) completed six cells. Token mismatches prevent a speedup claim. The D admission rule is a CPU reference only.
+The [custom C/D experiment](CUSTOM.md) tested real remote EAGLE‑3 with a two-image skip threshold. The separate [SGLang report](REPORT.md) covers A (greedy) and B (local EAGLE‑3). Each engine completed six cells. Token mismatches prevent speedup claims.
+
+## Custom C/D prototype
+
+Start with [the admission decision](custom_schedule.py), [the model implementation](custom_model.py) and [the bounded Modal driver](custom_modal.py). The driver uses the staged assets and reservation ledger below. It uses the pinned container for PyTorch and Transformers without starting SGLang servers. Run the following from this folder to rebuild the table from Git. The optional audit reads private decisions and returns only counts and timing statistics.
+
+```sh
+python custom_summary.py runs/specepd-custom-two
+python audit_custom.py specepd-custom-two
+```
+
+The tested launch at `b7d1663` used the remaining six cells. The original queue was cancelled without GPU assignment before changing the threshold. The current pilot ledger is full. The fetch command retrieves the compact checkpoint without GPU allocation.
+
+```sh
+modal run --detach custom_modal.py --run-id specepd-custom-two --credits 17
+modal run custom_modal.py --run-id specepd-custom-two --fetch
+```
 
 ## Reproduce
 

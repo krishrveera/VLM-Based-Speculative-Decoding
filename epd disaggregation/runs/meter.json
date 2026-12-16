@@ -1,5 +1,5 @@
 {
-  "checked_utc": "2026-12-16T07:55:44.572093+00:00",
+  "checked_utc": "2026-12-16T17:10:35.542384+00:00",
   "source": "modal billing report --for today --show-resources --json",
   "scope": "Metered app resources only. Volume storage, allowances and credits excluded. Metering may lag.",
   "apps": {
@@ -118,7 +118,36 @@
       "state": "stopped",
       "created_at": "2026-12-16 02:48:45-05:00",
       "stopped_at": "2026-12-16 02:54:58-05:00"
+    },
+    "ap-7wmJCp15zKM2oCynbJzLzW": {
+      "metered_usd": {
+        "Memory": 0.00080538,
+        "CPU": 0.00119045
+      },
+      "state": "stopped",
+      "created_at": "2026-12-16 11:54:35-05:00",
+      "stopped_at": "2026-12-16 11:55:28-05:00"
+    },
+    "ap-lBqcAl0npnNL6LVRcQCxHv": {
+      "metered_usd": {
+        "Memory": 0.00392395,
+        "CPU": 0.00290004
+      },
+      "state": "stopped",
+      "created_at": "2026-12-16 11:59:34-05:00",
+      "stopped_at": "2026-12-16 12:03:28-05:00"
+    },
+    "ap-5JWSjXgIB4vnEflKr6TgfU": {
+      "metered_usd": {
+        "Network Egress": 8.5e-07,
+        "Memory": 0.03362113,
+        "A100-80GB": 0.599451,
+        "CPU": 0.03187513
+      },
+      "state": "stopped",
+      "created_at": "2026-12-16 12:04:23-05:00",
+      "stopped_at": "2026-12-16 12:09:44-05:00"
     }
   },
-  "metered_usd": 2.35478539
+  "metered_usd": 3.02855332
 }

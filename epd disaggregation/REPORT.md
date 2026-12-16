@@ -1,6 +1,6 @@
 # Can a vision encoder draft captions between image requests?
 
-**The same-node pilot completed all six greedy and local EAGLE‑3 cells. Only 6 of 56 paired requests matched exactly.** All 112 measured requests succeeded on one host with three A100‑80GB GPUs. The modes often produced different tokens, so we withhold all speedup ratios. We did not run remote drafting or measure whether admission protects new images.
+**The SGLang pilot completed all six greedy and local EAGLE‑3 cells. Only 6 of 56 paired requests matched exactly.** All 112 measured requests succeeded on one host with three A100‑80GB GPUs. The modes often produced different tokens, so we withhold all speedup ratios. The subsequent [custom PyTorch C/D run](CUSTOM.md) tested remote drafting and two-image admission separately. All results and costs below refer to the SGLang phase.
 
 **Decision.** A focused correctness investigation is justified before building a remote scheduler. The encoder has long gaps under light traffic, and a small peer copy was inexpensive. Most gaps within a burst were short, and an encoder waiting on its image queue may have no safe opportunity to draft. There is no evidence yet that moving the drafter would beat local EAGLE‑3.
 
