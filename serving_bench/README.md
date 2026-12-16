@@ -15,8 +15,9 @@ Dec 10-12, 2026. A full record of what was run, problems found and fixes is in `
 
 ## Setup
 
-- Engines: vLLM 0.35.0, SGLang 1.0.0 (torch 2.14, CUDA 13). Research code: MMSpec commit `2904868`,
-  torch 2.7.0, transformers 4.51.3. Target: Qwen2.5-VL-7B-Instruct (revision `cc594898`), bf16, greedy,
+- Engines: vLLM 0.35.0, SGLang 1.0.0 (torch 2.14, CUDA 13), in separate environments pinned by
+  `requirements-vllm.txt` and `requirements-sglang.txt`. Research code: MMSpec commit `2904868`,
+  torch 2.7.0, transformers 4.51.3 (`../mmspec_repro/requirements.txt`). Target: Qwen2.5-VL-7B-Instruct (revision `cc594898`), bf16, greedy,
   up to 1,024 new tokens.
 - Workload: MMSpec test split, 600 questions, 723 turns; images resized once to fixed visual-token budgets
   (`prep_workload.py`): default 256-1280, low ~256, high ~1280, xhigh ~4096.

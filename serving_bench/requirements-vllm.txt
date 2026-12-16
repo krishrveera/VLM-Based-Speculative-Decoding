@@ -1,0 +1,5 @@
+# Setting C, vLLM environment (~/venv-vllm on the VM). Also runs client.py, run_matrix.py and prep_workload.py.
+# Versions recorded in results_a100/environment.txt: Python 3.12, CUDA 13.0, NVIDIA driver 580.
+vllm==0.35.0
+torch==2.14.0
+transformers==5.25.1

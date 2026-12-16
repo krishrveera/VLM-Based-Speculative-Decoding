@@ -1,0 +1,8 @@
+# Setting A: MMSpec research code on one NVIDIA L4 (also used for Setting C4 on the A100).
+# Install MMSpec's own requirements.txt at commit 290486861eabd746075ca776adb66175636c1fc0 first
+# (gcp/3_vm_bootstrap.sh does both). These are the versions recorded in runs/*/run_logs/env.txt.
+torch==2.7.0
+torchvision==0.22.0
+transformers==4.51.3
+accelerate==1.6.0
+qwen-vl-utils==0.0.11

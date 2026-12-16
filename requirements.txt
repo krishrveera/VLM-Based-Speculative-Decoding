@@ -1,0 +1,5 @@
+# Rebuild the tables and figures from the raw outputs committed in this repository (CPU only).
+# The table scripts use only the Python standard library; the figure scripts need these two packages.
+# Tested with Python 3.12.7, December 2026. GPU runs use the per-setting files listed in README.md.
+matplotlib==3.11.2
+numpy==2.5.5

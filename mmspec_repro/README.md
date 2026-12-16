@@ -84,7 +84,8 @@ gcloud compute firewall-rules create allow-iap-ssh --network=default --direction
 gcloud compute ssh <vm-name> --zone <zone> --tunnel-through-iap
 
 # 2. MMSpec at the pinned commit, with these tools next to it
-git clone https://github.com/Senmo996/MMSpec.git MMSpec && cd MMSpec && git checkout 2904868
+git clone https://github.com/killthefullmoon/MMSpec.git MMSpec && cd MMSpec && git checkout 2904868
+pip install -r requirements.txt -r /path/to/mmspec_repro/requirements.txt
 cp -r /path/to/mmspec_repro/tools ./tools
 # Medusa's evaluator expects a local folder, so download the released checkpoint first
 huggingface-cli download ping69852/Medusa-Qwen2.5-VL-7B-Instruct --local-dir ~/ckpt/medusa

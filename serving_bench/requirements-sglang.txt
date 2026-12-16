@@ -1,0 +1,5 @@
+# Setting C, SGLang environment (~/venv-sgl on the VM). Apply ../engine_smoke/patch_sglang_eagle1.py
+# for EAGLE-1 with image inputs. Versions recorded in results_a100/environment.txt: Python 3.12, CUDA 13.0.
+sglang==1.0.0
+torch==2.14.1
+transformers==5.19.0
