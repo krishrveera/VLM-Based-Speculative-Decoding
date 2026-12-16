@@ -1,0 +1,76 @@
+{
+  "checked_utc": "2026-12-16T06:55:03.929495+00:00",
+  "source": "modal billing report --for today --show-resources --json",
+  "scope": "Metered app resources only. Volume storage, allowances and credits excluded. Metering may lag.",
+  "apps": {
+    "ap-0LyWCvcxk9y6OrJYIfg20p": {
+      "metered_usd": {
+        "Memory": 0.00027987,
+        "CPU": 0.00165471
+      }
+    },
+    "ap-PKrTr6ptg5LWWmbFjZu2HD": {
+      "metered_usd": {
+        "Memory": 0.00032382,
+        "CPU": 0.00191457
+      }
+    },
+    "ap-nuAQIbzU9D308Qq4QQyyp8": {
+      "metered_usd": {
+        "Network Egress": 0.0054144,
+        "Memory": 0.00199058,
+        "CPU": 0.00468874
+      },
+      "state": "stopped",
+      "created_at": "2026-12-16 01:21:38-05:00",
+      "stopped_at": "2026-12-16 01:23:54-05:00"
+    },
+    "ap-5uBxieow7QzCYa51fKVg7f": {
+      "metered_usd": {
+        "Memory": 0.00162468,
+        "CPU": 0.00370962
+      },
+      "state": "stopped",
+      "created_at": "2026-12-16 01:21:48-05:00",
+      "stopped_at": "2026-12-16 01:29:09-05:00"
+    },
+    "ap-tiWhoKPPCbhjnb8BkMOnd2": {
+      "metered_usd": {
+        "Memory": 0.0058988,
+        "A100-80GB": 0.10675902,
+        "CPU": 0.00621621
+      },
+      "state": "stopped",
+      "created_at": "2026-12-16 01:29:16-05:00",
+      "stopped_at": "2026-12-16 01:33:03-05:00"
+    },
+    "ap-JTKcQuBjA65sldXrQHWC7D": {
+      "metered_usd": {
+        "Memory": 0.00098907,
+        "CPU": 0.00146197
+      },
+      "state": "stopped",
+      "created_at": "2026-12-16 01:34:16-05:00",
+      "stopped_at": "2026-12-16 01:39:39-05:00"
+    },
+    "ap-huVGVhEn9SEgjBhoiUPIY8": {
+      "metered_usd": {
+        "Memory": 0.00067556,
+        "CPU": 0.00099857
+      },
+      "state": "stopped",
+      "created_at": "2026-12-16 01:40:26-05:00",
+      "stopped_at": "2026-12-16 01:44:25-05:00"
+    },
+    "ap-7KZzYnOfulQTTm08LZ0UE6": {
+      "metered_usd": {
+        "Memory": 0.00103959,
+        "CPU": 0.00153664
+      },
+      "state": "stopped",
+      "created_at": "2026-12-16 01:45:10-05:00",
+      "stopped_at": "2026-12-16 01:54:36-05:00"
+    }
+  },
+  "metered_usd": 0.14717642
+}

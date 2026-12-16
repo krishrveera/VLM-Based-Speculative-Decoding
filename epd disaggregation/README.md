@@ -1,6 +1,6 @@
 # SpecEPD caption pilot
 
-See [the pilot report](REPORT.md) for the outcome. The runnable comparisons are A (greedy) and B (local EAGLE‑3). The D admission rule is a CPU reference only.
+See [the pilot report](REPORT.md) for the outcome. The launcher implements A (greedy) and B (local EAGLE‑3). Neither reached generation. The D admission rule is a CPU reference only.
 
 ## Reproduce
 
@@ -19,7 +19,7 @@ modal container list
 
 The sampler fetches the test metadata and only the selected images at the pinned MMSpec commit. Use `python workload.py --root /path/to/MMSpec/dataset/MMSpec/test` with an existing complete split. The frozen order, dimensions and hashes live in [manifest.json](manifest.json). Generated PNGs and request text stay under ignored `data/`.
 
-Check available compute credits in the workspace's **Usage & billing** view before using Modal. The CLI summary shows credit consumption. The commands below use the verified conservative starting amount for this session. Adjust `--credits` down for a smaller available balance. Keep the same starting budget across attempts. The launcher caps the pilot at $15 and reserves less than $8 at the checked rates.
+Check available compute credits in the workspace's **Usage & billing** view before using Modal. The CLI summary shows credit consumption. The commands below use the verified conservative starting amount for this session. Supply your own verified amount for an independent run. Keep the same starting budget across attempts. The launcher caps the pilot at $15 and reserves less than $8 at the checked rates. The GPU commands assume a fresh pilot ledger. This session has closed, so use the fetch and analysis commands at the end to reproduce its tables.
 
 ```sh
 modal run --detach stage.py --credits 20
@@ -27,7 +27,11 @@ modal run --detach modal_pilot.py --run-id specepd-1216 --credits 20 --preflight
 modal run --detach modal_pilot.py --run-id specepd-1216 --credits 20
 ```
 
-CPU staging checks six safetensors files and commits the pinned target, drafter and workload to `specepd-assets-v1`. The CPU preflight renders requests offline and checks CLI arguments inside the same digest-pinned CUDA image as the GPU job. The full command repeats this check before allocating GPUs. Each mode includes two solo captions and the same pair concurrently before any timed traces. For a smoke-only session add `--smoke` to the full command. This uses a GPU reservation. Skip it when running the pilot.
+CPU staging checks six safetensors files and commits the pinned target, drafter and workload to `specepd-assets-v1`. The CPU preflight renders requests offline and checks CLI arguments inside the same digest-pinned CUDA image as the GPU job. The full command repeats this check before allocating GPUs. Each mode includes two solo captions and the same pair concurrently before any timed traces. A separate smoke-only session uses a GPU reservation. Skip it when running the pilot.
+
+```sh
+modal run --detach modal_pilot.py --run-id smoke-only --credits 20 --smoke
+```
 
 ## Recovery and limits
 
@@ -49,11 +53,11 @@ modal run --detach modal_pilot.py --run-id specepd-1216l --credits 20 --retry-fi
 modal run --detach modal_pilot.py --run-id specepd-1216l --credits 20 --retry-fix "Record unavailable NVML topology and verify CUDA peer access" --unassigned-call fc-01M9YSAD6288QYB3AVWJK4MHKK
 ```
 
-Retrieve and analyze the compact checkpoint without starting a GPU.
+Retrieve and analyze the only GPU checkpoint without starting a GPU. The unassigned requests have [call records](runs/calls.json) and no checkpoint.
 
 ```sh
-modal run modal_pilot.py --run-id specepd-1216l --fetch
-python summarize.py runs/specepd-1216l
+modal run modal_pilot.py --run-id specepd-1216 --fetch
+python summarize.py runs/specepd-1216
 ```
 
 The loader preserves the [serving workload](../serving_bench/prep_workload.py) image grid and [client](../serving_bench/client.py) system message. The chain follows [the team's SGLang smoke config](../engine_smoke/run_sgl.py). No engine files are modified. [hooks.py](hooks.py) wraps Python calls inside worker processes and collects asynchronous CUDA events. [pilot.py](pilot.py) commits each cell after streaming finishes and exports only compact records. [summarize.py](summarize.py) withholds ratios for incomplete, mismatched or unverified runs.
