@@ -311,11 +311,16 @@ python serving_bench/report_tables.py ~/bench/results serving_bench/report/table
 
 ## 8. AI tool use
 
-*To be completed by the team: one row per tool, saying what it was used for, where, and how we checked it. The same statement goes in the paper.*
+We used Claude and Claude Code (Anthropic) throughout the project, at every stage below. The same statement is in the paper.
 
 | Tool | What we used it for | Where | How we checked it |
 | --- | --- | --- | --- |
-| | | | |
+| Claude, Claude Code | Reading the literature and organizing it into the map of the field and the literature comparison | Sections 1 and 2 of this README; paper Sections I to IV | Cited claims and reported numbers checked against the papers |
+| Claude Code | Building the experiment pipeline (benchmark clients, engine patches, job and VM scripts) and launching and monitoring the GPU runs | `mmspec_repro/`, `full_batch runs/`, `serving_bench/`, `engine_smoke/`, `load_adaptive_caption/`, `epd disaggregation/` | Code reviewed by the member who ran it; every run's logs, configs and versions are committed with it |
+| Claude, Claude Code | Navigating the run logs and evaluating the results: aggregation, statistics, output checks, tables and figures | The analysis and report scripts in each setting's folder | Every table and figure regenerates from the committed logs with the commands in Section 7 |
+| Claude, Claude Code | Drafting and editing the paper, this README and the slides | `paper/`, `README.md`, `deliverables/` | Every number traces to a log or script output in this repository; we revised the text ourselves |
+
+All three of us reviewed what these tools produced, can explain the methods and results, and take responsibility for everything submitted.
 
 ## 9. License and citation
 
