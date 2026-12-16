@@ -5,7 +5,7 @@ from custom_schedule import admit, commit_tokens
 
 class Scheduler(unittest.TestCase):
     def test_transition(self):
-        self.assertEqual([admit("D", n) for n in (0, 1, 3, 0)], [True, False, False, True])
+        self.assertEqual([admit("D", n) for n in (0, 1, 2, 3, 1)], [True, True, False, False, True])
         self.assertTrue(all(admit("C", n) for n in (0, 1, 3, 0)))
         self.assertFalse(admit("greedy", 0))
 

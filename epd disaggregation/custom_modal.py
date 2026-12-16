@@ -56,7 +56,7 @@ def measure(params):
     import custom_model
     start = time.monotonic()
     slot = params["attempt"]
-    if time.time() > params["queue_until"] or ledger.get(str(slot)) != params or not ledger.put(
+    if time.time() > params["queue_until"] or ledger.get(params["reservation_key"]) != params or not ledger.put(
             f"started-{slot}", True, skip_if_exists=True):
         raise RuntimeError("Expired or invalid reservation")
     root = Path("/runs") / params["run_id"]
@@ -67,7 +67,7 @@ def measure(params):
     state = dict(run_id=params["run_id"], attempts=[attempt], config_hash=params["config_hash"],
                  assets=params["assets"], started_cells=[], cells={}, warmups={}, topology="custom EPD",
                  placement=dict(encode=0, draft=0, prefill=1, decode=2), proposals=1,
-                 T_s=params["T_s"], burst_reference="specepd-1216-r3")
+                 T_s=params["T_s"], burst_reference="specepd-1216-r3", skip_at_images=2)
     deadline = start + params["deadline_s"]
 
     def save(status):
@@ -139,6 +139,20 @@ def main(run_id: str, credits: float = 0, fetch: bool = False, preflight: bool =
             digest.update((stage.HERE / (name + ".py")).read_bytes())
         params["config_hash"] = digest.hexdigest()
         previous = base.reservations()
+        key = str(len(previous) + 1)
+        if previous and not ledger.get("started-" + str(len(previous))):
+            pending = previous[-1]
+            original = str(len(previous))
+            call_id = ledger.get("call-" + original)
+            old, = modal.FunctionCall.from_id(call_id).get_call_graph()
+            apps = json.loads(subprocess.check_output(["modal", "app", "list", "--json"]))
+            if (old.status.name != "TERMINATED" or old.task_id or
+                    not any(r["app_id"] == pending["app_id"] and r["state"] == "stopped"
+                            for r in apps)):
+                raise ValueError("Previous GPU request still pending or assigned")
+            key = original + "-auto"
+            params["unassigned"] = dict(app_id=pending["app_id"], call_id=call_id)
+            previous.pop()
         if any(p["run_id"] == run_id for p in previous):
             raise ValueError("Existing run. Retrieve via --fetch")
         apps, used = base.prior_usage(previous, run_id)
@@ -156,11 +170,12 @@ def main(run_id: str, credits: float = 0, fetch: bool = False, preflight: bool =
         slot = len(previous) + 1
         params.update(reserve, attempt=slot, app_id=app.app_id, T_s=t, other_cells=used,
                       queue_until=time.time() + base.QUEUE_S)
-        if not ledger.put(str(slot), params, skip_if_exists=True):
+        params["reservation_key"] = key
+        if not ledger.put(key, params, skip_if_exists=True):
             raise ValueError("Concurrent pilot")
         call = measure.spawn(params)
         print("GPU call", call.object_id, flush=True)
-        ledger.put(f"call-{slot}", call.object_id)
+        ledger.put("call-" + key, call.object_id)
         try:
             state = call.get(timeout=base.QUEUE_S)
         except TimeoutError:

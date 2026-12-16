@@ -20,7 +20,7 @@ def admit(mode, pending_images):
         return False
     if mode not in ("C", "D"):
         raise ValueError(mode)
-    return mode == "C" or pending_images == 0
+    return mode == "C" or pending_images < 2
 
 
 def run(model, mode, items, offsets, deadline, concurrency=None):
@@ -120,6 +120,8 @@ def run(model, mode, items, offsets, deadline, concurrency=None):
                    tokens_s=tokens/elapsed, drafts=len(draft), skips=len(skipped),
                    accepted=sum(d["accepted"] for d in draft),
                    image_backlog=sum(d["images"] > 0 for d in decisions),
+                   at_threshold=sum(d["images"] >= 2 for d in decisions),
+                   one_pending_drafts=sum(d["images"] == 1 for d in draft),
                    draft_queue_ms=sum(d["queue_ms"] for d in draft),
                    draft_compute_ms=sum(d["draft_ms"] for d in draft))
     skipped_prefixes = set()
