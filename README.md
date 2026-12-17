@@ -1,10 +1,10 @@
-# SLLM Final Project: Speculative Decoding for Vision-Language Models Under Realistic Serving
+# SLLM Final Project: When Does Speculative Decoding Pay Off in Vision–Language Model Serving?
 
 > **Course:** COMS E6998 008 Scaling LLMs: Systems, Optimization, and Emerging Paradigms, Columbia University
 > **Semester:** Fall 2026
 > **Instructor:** Dr. Kaoutar El Maghraoui
 
-Published speedups for speculative decoding (SD) on vision-language models (VLMs) are measured one request at a time against slow research baselines. We survey VLM SD and measure it on Qwen2.5-VL-7B-Instruct with the MMSpec workload: at batch size 1, in a batched research engine, and in vLLM and SGLang under load. We then test two ideas for getting the speedup back under load.
+Speculative decoding (SD) speeds up generation by using spare GPU capacity to check several drafted tokens at once. A busy server uses the same capacity to batch other users' requests. We survey SD for vision-language models (VLMs) and measure how these two demands interact on Qwen2.5-VL-7B-Instruct with the MMSpec workload: one request at a time, in a batched research engine, and in vLLM and SGLang under load. Our central finding is that the value of an accepted token changes with load. We then test two ways to relieve the decoder: shrinking draft trees and drafting on the vision-encoder GPU.
 
 ---
 
@@ -28,7 +28,7 @@ Published speedups for speculative decoding (SD) on vision-language models (VLMs
 | Item | Link |
 | --- | --- |
 | Repository | https://github.com/krishrveera/vlm-speculative-decoding-under-load |
-| Final paper | [`deliverables/T13_SLLM_Final_Paper.pdf`](deliverables/) (LaTeX source in [`paper/`](paper/)) |
+| Final paper | [`deliverables/T13_SLLM_Final_Paper.pdf`](deliverables/) (LaTeX source in [`paper/`](paper/); build notes and the source of every table and figure in [`paper/README.md`](paper/README.md)) |
 | Final presentation | [`deliverables/T13_SLLM_Final_Presentation.pptx`](deliverables/) (also as `.pdf`) |
 | Experiment tracking | Raw outputs and logs in each setting's folder; Setting C's full event log is [`serving_bench/RUN_LOG.md`](serving_bench/RUN_LOG.md) |
 
@@ -36,7 +36,7 @@ Published speedups for speculative decoding (SD) on vision-language models (VLMs
 
 ## 1. Theme and questions
 
-Speculative decoding lets a cheap drafter propose several tokens that the target model verifies in one forward pass. It pays off when decoding leaves GPU compute idle, which is true for one request but not for a loaded server. VLMs add hundreds to thousands of visual tokens per image, which lengthen prefill and leave less of each request to speed up. We ask:
+Speculative decoding lets a cheap drafter propose several tokens that the target model verifies in one forward pass. It pays off when decoding leaves GPU compute idle, which is true for one request but not for a loaded server, where batching uses the same capacity. VLMs add hundreds to thousands of visual tokens per image, which lengthen prefill and leave less of each request to speed up. The paper asks how much of the single-user speedup survives when the server is already batching requests. We split that into three questions (the slides use the same labels):
 
 - **Q1.** How do acceptance and speedup change as load grows from 1 to 32 requests, and does MMSpec's finding that vision-aware drafters stay stable under batching hold?
 - **Q2.** How does image resolution change the speedup?
@@ -48,7 +48,7 @@ Speculative decoding lets a cheap drafter propose several tokens that the target
 - As the proposal's fallback planned, ViSpec, EAGLE-2 and MSD ran in MMSpec's research code (Settings A and C4) and in a batched research engine (Setting B), never under continuous batching.
 - We used three GPU types (L4, RTX A6000, A100-40GB) instead of one A100. Each setting is reported on its own, and speedups are never ranked across settings.
 - We added an audit of MMSpec's batch-1 claims after finding that its baseline is not pure greedy and that three methods corrupt answers.
-- We added Q3 and its two tests after Q1 showed the speedup disappears under load.
+- We added Q3 and its two tests after Q1 showed the speedup shrinking under load.
 - We dropped the LLaVA-1.5-7B check for lack of time. Peak memory is reported only as Setting B's out-of-memory limit.
 - Roles shifted from the proposal: Krish ran the production-engine study (Q1, Q2), and Srikar ran the batched research engine and the EPD pilot.
 
@@ -57,25 +57,28 @@ Speculative decoding lets a cheap drafter propose several tokens that the target
 | Category | Problem it addresses | Core papers |
 | --- | --- | --- |
 | Draft-then-verify and SD under load | Decoding is memory-bound at small batch; gains shrink as batches grow | Leviathan et al. 2023; Liu et al. 2025 ("Performance or Illusion?") |
-| Vision-agnostic trained drafters | Cheap drafts from the target's text behavior | EAGLE-1/2/3, Medusa, text-only draft model (Gagrani et al.) |
-| Vision-aware trained drafters | Answers that depend on the image | ViSpec, MSD; recent: HiViS, TIGER, HAWK, DREAM, MASSV, Spec-LLaVA |
-| Training-free, copy-based drafting | No extra model or training | Prompt lookup (PLD), Lookahead, SAM, SuffixDecoding, Token Recycling |
+| Heads on target features | Cheap drafts from the target's hidden states; the drafter sees the image only through them | EAGLE-1/2/3, Medusa |
+| Heads with image tokens (vision-aware) | Answers that depend on image detail | ViSpec; recent: HiViS, TIGER, HAWK, DREAM |
+| Separate draft models | A small model drafts on its own: text-only, or a small VLM (vision-aware) | Text-only draft model (Gagrani et al.), MSD; recent: MASSV, Spec-LLaVA |
+| Lookup and reuse (copy-based, no training) | No extra model or training | Prompt lookup (PLD), Lookahead, SAM, SuffixDecoding, Token Recycling |
 | Load-aware speculation | Speculation wastes compute when the server is busy | SmartSpec, Uni-LaSpec |
 | Disaggregated serving | Stages of a request interfere on one GPU | DistServe, EPD disaggregation (Singh et al.) |
 | VLM SD benchmarks | Methods measured with different code and timers | MMSpec, SpecVLM |
+
+The paper's Table I compares these families on design choice, assumptions, reported results and limitations (paper Section II). The slides group the same methods by what the drafter sees: text-only, vision-aware and copy-based.
 
 ## 3. Methods and setup
 
 | Method | Category | Why we chose it | Implementation and version |
 | --- | --- | --- | --- |
 | Baseline: greedy, no speculation | n/a | Reference in every setting, same engine and load | MMSpec copy with `repetition_penalty=1.0`; vLLM 0.35.0; SGLang 1.0.0; Setting B engine |
-| EAGLE-1, EAGLE-2 | Vision-agnostic head | Most widely used heads; MMSpec reports 2.11x and 2.02x | MMSpec `2904868`; SGLang 1.0.0 (EAGLE-1, image patch); Setting B engine |
-| EAGLE-3 | Vision-agnostic head | Only EAGLE variant vLLM runs for this VLM | vLLM 0.35.0 and SGLang 1.0.0 (community head `Rayzl/qwen2.5-vl-7b-eagle3-sgl`); MMSpec |
-| Medusa | Vision-agnostic heads | Parallel heads, a different drafting design | MMSpec; Setting B engine |
-| Text-only draft model | Separate small model | First VLM SD approach; tests whether the drafter must see the image | vLLM 0.35.0, Qwen2.5-0.5B-Instruct |
-| ViSpec, MSD | Vision-aware | MMSpec reports they stay stable as batches grow | MMSpec; Setting B engine |
-| PLD / n-gram, Lookahead, SAM, Recycling, suffix decoding | Training-free | Test whether copying helps when answers live in the image | MMSpec; vLLM; SGLang; Setting B engine |
-| Uni-LaSpec tree rule | Load-aware | Shrinks draft trees as the batch grows | Our implementation in the Setting B engine (`load_adaptive_caption/`) |
+| EAGLE-1, EAGLE-2 | Head on target features | Most widely used heads; MMSpec reports 2.11x and 2.02x | MMSpec `2904868`; SGLang 1.0.0 (EAGLE-1, image patch); Setting B engine |
+| EAGLE-3 | Head on target features | Only EAGLE variant vLLM runs for this VLM | vLLM 0.35.0 and SGLang 1.0.0 (community head `Rayzl/qwen2.5-vl-7b-eagle3-sgl`); MMSpec |
+| Medusa | Heads on target features | Parallel heads, a different drafting design | MMSpec; Setting B engine |
+| Text-only draft model | Separate draft model | First VLM SD approach; tests whether the drafter must see the image | vLLM 0.35.0, Qwen2.5-0.5B-Instruct |
+| ViSpec, MSD | Vision-aware (head with image tokens; separate VLM drafter) | MMSpec reports they stay stable as batches grow | MMSpec; Setting B engine |
+| PLD / n-gram, Lookahead, SAM, Recycling, suffix decoding | Lookup and reuse | Test whether copying helps when answers live in the image | MMSpec; vLLM; SGLang; Setting B engine |
+| Uni-LaSpec tree rule | Load-aware speculation | Shrinks draft trees as the batch grows | Our implementation in the Setting B engine (`load_adaptive_caption/`) |
 | Drafting on the encoder GPU | Disaggregated serving | Tests whether an idle encoder GPU can host the drafter | SGLang 1.0.0 E/P/D and a PyTorch prototype (`epd disaggregation/`) |
 
 Every method and its baseline share one setup within a setting:
@@ -84,13 +87,13 @@ Every method and its baseline share one setup within a setting:
 - **Data:** MMSpec test split, 600 questions over six tasks (GQA, TextVQA, COCO captioning, CharXiv charts, MMMU-Pro reasoning, multi-turn conversation; 723 turns). The load-adaptive test uses its 90 captioning questions outside `testmini`. The EPD pilot uses 32 captions plus 2 warm-ups (seed 42).
 - **Settings:**
 
-  | Setting | Folder | Engine | Hardware | Load |
-  | --- | --- | --- | --- | --- |
-  | A | `mmspec_repro/` | MMSpec code `2904868`, torch 2.7.0, transformers 4.51.3 | 1x L4 24 GB (GCP) | batch 1 |
-  | B | `full_batch runs/` | Batched research engine (Hugging Face target, sequential drafting) | 1x RTX A6000 48 GB (Insomnia) | static batches 1-16 |
-  | C | `serving_bench/` | vLLM 0.35.0, SGLang 1.0.0; C4: MMSpec code | 1x A100-SXM4 40 GB (GCP) | 1-32 users; Poisson 0.5-8 req/s |
-  | Load-adaptive | `load_adaptive_caption/` | Setting B engine with a tree-size policy | 1x L4 24 GB (GCP) | static batches 1-16 |
-  | EPD pilot | `epd disaggregation/` | SGLang 1.0.0 E/P/D; PyTorch prototype | 3x A100-SXM4 80 GB (Modal) | light, busy, burst traces |
+  | Setting | Folder | Engine | Hardware | Load | In the paper |
+  | --- | --- | --- | --- | --- | --- |
+  | A | `mmspec_repro/` | MMSpec code `2904868`, torch 2.7.0, transformers 4.51.3 | 1x L4 24 GB (GCP) | batch 1 | Section VI, Table VI |
+  | B | `full_batch runs/` | Batched research engine (Hugging Face target, sequential drafting) | 1x RTX A6000 48 GB (Insomnia) | static batches 1-16 | Section VII, Figure 5, Table VII |
+  | C | `serving_bench/` | vLLM 0.35.0, SGLang 1.0.0; C4: MMSpec code | 1x A100-SXM4 40 GB (GCP) | 1-32 users; Poisson 0.5-8 req/s | Sections IV-V, Figures 1, 3, 4, Tables III-V |
+  | Load-adaptive | `load_adaptive_caption/` | Setting B engine with a tree-size policy | 1x L4 24 GB (GCP) | static batches 1-16 | Section VIII, Table VIII |
+  | EPD pilot | `epd disaggregation/` | SGLang 1.0.0 E/P/D; PyTorch prototype | 3x A100-SXM4 80 GB (Modal) | light, busy, burst traces | Section IX, Figures 6-7, Tables IX-X |
 
 - **Samples and seeds:** Decoding is greedy, so there is no sampling seed. Fixed seeds:
   - Arrival times and question order (`client.py`): 0
@@ -152,9 +155,10 @@ Full commit hashes are the revisions pinned in our run records. Short hashes are
 
 **Load and arrivals (Setting C).**
 
-- Acceptance per step stays flat as users are added, while every speedup falls.
-- Under Poisson arrivals, speculation lowers p95 latency below saturation. At 8 requests/s the baseline serves 5.95 requests/s within the SLO; EAGLE-3 4.49, the text-only drafter 1.79, n-gram 0.85 and suffix decoding 0.54.
-- Larger images shrink every speedup. At 32 users, EAGLE-3 goes from 1.12x at about 245 visual tokens to 0.93x at about 4,159.
+- Acceptance per step stays flat as users are added, while every speedup falls: the best gain drops from 1.40x at one user to 1.07x at 32.
+- Under Poisson arrivals, speculation lowers p95 latency below saturation (7.68 s to 5.22 s with the text-only drafter at 0.5 requests/s). At 8 requests/s the baseline serves 5.95 requests/s within the SLO; EAGLE-3 4.49, the text-only drafter 1.79, n-gram 0.85 and suffix decoding 0.54.
+- Most misses start with a late first token. With the text-only drafter, 258 of the 287 requests that miss the SLO at 8 requests/s wait more than 2 s for their first token, so removing every per-token violation would rescue only 29. No speculation ranks first under all nine combinations of TTFT limits (1, 2, 4 s) and TPOT limits (40, 60, 80 ms).
+- Larger images shrink every speedup and can reverse it. At 32 users, EAGLE-3 and the text-only drafter go from 1.12x and 1.16x at about 245 visual tokens to 0.93x at about 4,159.
 
 **Why the research engine loses its gain (Setting B, EAGLE-1).** The engine drafts one request at a time.
 
@@ -163,7 +167,7 @@ Full commit hashes are the revisions pinned in our run records. Short hashes are
 | 1 | 586 s | 1,312 s | 475 s | 2,374 s | 4,399 s |
 | 16 | 587 s | 444 s | 1,019 s | 2,050 s | 2,010 s |
 
-From batch 1 to 16, drafting time does not move, verification gets 3x faster and the rest doubles. Even with free verification, EAGLE-1 at batch 16 could not beat greedy by more than 1.25x.
+From batch 1 to 16, drafting time does not move, verification gets 3x faster and the rest doubles. Even with free verification, EAGLE-1 at batch 16 could not beat greedy by more than 1.25x. To break even with greedy at batch 16, EAGLE-1 would need to cut its drafting time by only 8.0% (ViSpec 9.6%, MSD 50.8%), though batching proposals would also change memory and packing costs.
 
 **Q3: two attempts to win the speedup back.**
 
@@ -171,7 +175,7 @@ From batch 1 to 16, drafting time does not move, verification gets 3x faster and
 | --- | --- | --- | --- |
 | Uni-LaSpec's load-adaptive tree rule (EAGLE-1, 90 captions) | 1x L4 | Never faster than the fixed tree. Batch 16: 0.62x adaptive vs 0.75x fixed vs greedy. A smaller tree adds 67 s of drafting and saves 12 s of verification. | [`load_adaptive_caption/README.md`](load_adaptive_caption/README.md) |
 | SGLang E/P/D, greedy vs local EAGLE-3 (32 captions) | 3x A100 80 GB | Encoder GPU busy only 0.5-5.9% of the time. SGLang cannot draft there, because the drafter needs the target's hidden states. | [`epd disaggregation/REPORT.md`](epd%20disaggregation/REPORT.md) |
-| Draft on the encoder GPU, skip when 2+ images wait (prototype C vs D) | 3x A100 80 GB | About 80 tok/s either way; burst median TTFT rose from 254 to 462 ms. | [`epd disaggregation/CUSTOM.md`](epd%20disaggregation/CUSTOM.md) |
+| Draft on the encoder GPU: always draft, or skip while 2+ images are queued or encoding (C vs D in CUSTOM.md) | 3x A100 80 GB | About 80 tok/s either way. In the burst, skipping cut total draft queue wait by 78% (1,043 to 229 ms) but raised median TTFT by 82% (254 to 462 ms). | [`epd disaggregation/CUSTOM.md`](epd%20disaggregation/CUSTOM.md) |
 
 **How we measured:**
 
@@ -181,7 +185,7 @@ From batch 1 to 16, drafting time does not move, verification gets 3x faster and
 
 **Quality check:**
 
-- **Corruption:** In A and C4, we classified every answer against greedy, separating mid-answer corruption from junk appended after a finished answer. SAM (55.3%), Recycling (61.3%) and MSD (14.0%) corrupt answers; the other methods corrupt at most 0.5%. In Setting C, at most 0.75% of turns are flagged.
+- **Corruption:** In A and C4, we classified every answer against greedy, separating mid-answer corruption from junk appended after a finished answer. SAM (55.3%), Recycling (61.3%) and MSD (14.0%) corrupt answers; the other methods corrupt at most 0.5%. In Setting C, at most 0.28% of turns are flagged at default resolution, and at most 0.75% across image sizes.
 - **Exact match:** It is not a test of losslessness in BF16, because the baseline disagrees with itself.
   - In Setting C, the baseline at 4 to 32 users matches its own one-user answers only 38-41% of the time.
   - In the Setting B engine, greedy at batch 2 matches greedy at batch 1 on 0 of 90 captions.
@@ -198,7 +202,7 @@ From batch 1 to 16, drafting time does not move, verification gets 3x faster and
 | Uni-LaSpec: beats autoregressive decoding at all six load levels | adapts verification to load | Its tree rule never beat a fixed tree; speculation fell below greedy from batch 8 | Our engine is limited by sequential drafting, not by verification |
 | EPD disaggregation (Singh et al.) | lower TTFT, better SLO attainment | Encoder GPU idle 94-99% | The spare GPU exists, but the drafter needs the target's state to use it |
 
-**Main finding:** On Qwen2.5-VL-7B, single-request speedups of 1.4-2.2x fall to at most 1.07x at 32 concurrent users in vLLM and SGLang. Past saturation, every speculative method lowers goodput (5.95 requests/s without speculation, 0.54-4.49 with). In a research engine, sequential drafting caps the gain. A load-adaptive draft tree did not win it back, and we could not yet turn the idle encoder GPU of an EPD deployment into a gain.
+**Main finding:** The value of an accepted token changes with load. On Qwen2.5-VL-7B, drafters accept about as many tokens per step at 32 concurrent users as at one, yet single-request speedups of 1.4-2.2x fall to at most 1.07x in vLLM and SGLang, because batching makes the baseline faster. Past saturation, every speculative method lowers goodput (5.95 requests/s without speculation, 0.54-4.49 with), and most misses begin with a late first token. Larger images can reverse a gain even at fixed load. In a research engine, sequential drafting caps the gain. A load-adaptive draft tree saved verification time but cost more drafting, and drafting on the idle encoder GPU traded a 78% cut in draft queue wait for an 82% rise in median TTFT.
 
 ## 5. Discussion
 
@@ -207,15 +211,20 @@ Speculation stops paying under load for two different reasons:
 - **Production engines** batch the drafting. There, verification competes with useful batched work, so methods that propose many low-acceptance tokens (suffix decoding, n-gram, a 24-token EAGLE-3 tree) fall furthest.
 - **Research engines** draft one request at a time. There, drafting and per-request work do not batch at all, which is why Uni-LaSpec's verification-side rule could not help.
 
-The encoder GPU in an EPD deployment is mostly idle, but drafting there needs the target's hidden states, which SGLang 1.0.0 does not pass across GPUs. Our prototype passes them, but it has no greedy control yet, so whether drafting there beats plain decoding is still open.
+The encoder GPU in an EPD deployment is mostly idle, but drafting there needs the target's hidden states, which SGLang 1.0.0 does not pass across GPUs. Our prototype passes them and can pause and resume drafting without replaying the prompt, but it has no same-engine greedy control yet, so whether drafting there beats plain decoding is still open.
+
+What a scheduler should take from this (paper Section XI):
+
+- **Watch requests that are still waiting, not only active ones.** Most overload misses are late first tokens, so a policy driven only by the decode rate of running requests misses the harm to new ones. Queue age and visual tokens awaiting prefill belong next to recent acceptance.
+- **Charge for deferred work.** A narrower tree needs more proposal rounds, and a skipped draft leaves state to transfer later.
 
 **Limitations:**
 
-- One target model.
-- Different GPUs per setting.
+- One target model, one benchmark and greedy decoding only.
+- Different GPUs per setting, so we never rank across settings.
 - ViSpec and MSD never ran under continuous batching.
-- One run per cell in B, the load-adaptive test and the EPD pilot.
-- Setting B's generated text is not in this repository, so its outputs were not checked for corruption.
+- One run per cell in B, the load-adaptive test and the EPD pilot, and one Poisson replay per arrival rate, at default resolution.
+- Setting B's generated text is not in this repository, so its outputs were not checked for corruption. Output disagreement and incomplete quality checks limit claims of lossless acceleration.
 
 ![Setting C: throughput and speedup versus concurrent users](serving_bench/figures/q1_throughput_speedup.png)
 
@@ -230,7 +239,7 @@ The encoder GPU in an EPD deployment is mostly idle, but drafting there needs th
 ├── engine_smoke/            # Setting C engine smoke test and the SGLang EAGLE-1 image patch
 ├── load_adaptive_caption/   # Q3: Uni-LaSpec tree rule in the Setting B engine (L4)
 ├── epd disaggregation/      # Q3: encode-prefill-decode pilot and remote-drafting prototype (3x A100)
-├── paper/                   # IEEEtran LaTeX source, figures and bibliography
+├── paper/                   # IEEEtran LaTeX source, bibliography, figures and the scripts that draw them (paper/README.md)
 ├── deliverables/            # T13 final paper PDF and slides
 └── midpoint_figures.zip     # figures from the midpoint check-in
 ```
@@ -272,10 +281,14 @@ cd ..
 # EPD prototype summary
 cd "epd disaggregation" && python custom_summary.py runs/specepd-custom-two && cd ..
 
+# Paper: derived measurements and figures (paper/README.md maps every table and figure to its source)
+python paper/measurements.py
+python paper/figures.py
+
 git status    # tables unchanged (Windows may show line endings only); figures differ in bytes only
 ```
 
-Setting B's numbers are in `full_batch runs/campaigns/insomnia-20261130/verified-results-20261201T200033Z.csv`, which includes drafting and verification times. The load-adaptive results are in `load_adaptive_caption/runs/summary.json`.
+Setting B's numbers are in `full_batch runs/campaigns/insomnia-20261130/verified-results-20261201T200033Z.csv`, which includes drafting and verification times. The load-adaptive results are in `load_adaptive_caption/runs/summary.json`. To rebuild the paper PDF, run `cd paper && tectonic main.tex` (Tectonic 0.17.0).
 
 **Requirements for GPU reruns:**
 
@@ -311,14 +324,15 @@ python serving_bench/report_tables.py ~/bench/results serving_bench/report/table
 
 ## 8. AI tool use
 
-We used Claude and Claude Code (Anthropic) throughout the project, at every stage below. The same statement is in the paper.
+We used Claude and Claude Code (Anthropic) throughout the project, at every stage below, and OpenAI Codex for implementation, trace analysis, figures and revising the paper. The paper's AI statement summarizes this table.
 
 | Tool | What we used it for | Where | How we checked it |
 | --- | --- | --- | --- |
-| Claude, Claude Code | Reading the literature and organizing it into the map of the field and the literature comparison | Sections 1 and 2 of this README; paper Sections I to IV | Cited claims and reported numbers checked against the papers |
+| Claude, Claude Code | Reading the literature and organizing it into the map of the field and the literature comparison | Sections 1 and 2 of this README; paper Sections II and X | Cited claims and reported numbers checked against the papers |
 | Claude Code | Building the experiment pipeline (benchmark clients, engine patches, job and VM scripts) and launching and monitoring the GPU runs | `mmspec_repro/`, `full_batch runs/`, `serving_bench/`, `engine_smoke/`, `load_adaptive_caption/`, `epd disaggregation/` | Code reviewed by the member who ran it; every run's logs, configs and versions are committed with it |
 | Claude, Claude Code | Navigating the run logs and evaluating the results: aggregation, statistics, output checks, tables and figures | The analysis and report scripts in each setting's folder | Every number traces to a committed log or result file; the Setting A and C tables rebuild byte for byte with the commands in Section 7 |
 | Claude, Claude Code | Drafting and editing the paper, this README and the slides | `paper/`, `README.md`, `deliverables/` | Every number traces to a log or script output in this repository; we revised the text ourselves |
+| OpenAI Codex | Implementation, trace analysis, the paper's figures and revising the paper into its final form | `paper/` (`main.tex`, `figures.py`, `measurements.py`) and parts of the experiment code | `paper/measurements.py` recomputes the derived numbers from committed records and checks that every method received the same scheduled requests; the figures rebuild from committed data |
 
 All three of us reviewed what these tools produced, can explain the methods and results, and take responsibility for everything submitted.
 
@@ -332,7 +346,7 @@ Released under the MIT License. See [`LICENSE`](LICENSE).
 
 ```bibtex
 @misc{t13sllm2026,
-  title  = {Speculative Decoding for Vision-Language Models: A Survey and Experimental Comparison Under Realistic Serving},
+  title  = {When Does Speculative Decoding Pay Off in Vision--Language Model Serving?},
   author = {Thakare, Smit Sameer and Veera, Krish and Kovvuri, Srikar},
   year   = {2026},
   note   = {SLLM Fall 2026 Final Project, Columbia University},

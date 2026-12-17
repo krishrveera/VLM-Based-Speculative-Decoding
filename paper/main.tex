@@ -3,6 +3,7 @@
 \documentclass[conference]{IEEEtran}
 \usepackage{cite}
 \usepackage{graphicx,booktabs,amsmath,url,array}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
 \graphicspath{{figures/}}
 \IfFileExists{pcrr7t.tfm}{}{\renewcommand{\ttdefault}{cmtt}}
 \newcommand{\gain}[1]{\ensuremath{#1\!\times}}
@@ -23,7 +24,7 @@
 
 \begin{abstract}
 Speculative decoding accelerates generation by using spare GPU capacity to verify several candidate tokens at once. A busy server can use that same capacity to batch requests from different users. We investigate how these competing demands affect vision--language model serving on six multimodal tasks with Qwen2.5-VL-7B-Instruct in vLLM and SGLang. At the default image resolution, the best throughput gain falls from \gain{1.40} with one user to \gain{1.07} with 32, even as the number of accepted tokens per step changes little. Larger images further reduce the gain. In vLLM, the configuration with the lowest light-load tail latency serves 1.79 requests per second within budget under overload, compared with 5.95 without speculation.
-To isolate the costs of speculation, we audit ten research implementations and build a batched verifier. Shrinking draft trees saves verification time but forces our engine to spend more time proposing tokens. We also build a three-GPU inference engine that places the drafter on the vision GPU and lets the decoder skip and resume speculation as images arrive. In a preliminary burst experiment, cumulative draft queue wait falls by 78\% while median time to first token rises by 82\%. These results motivate scheduling decisions that account for both token generation costs and delays to incoming requests.
+To isolate the costs of speculation, we audit ten research implementations and build a batched verifier. Shrinking draft trees saves verification time but forces our engine to spend more time proposing tokens. We also build a three-GPU inference engine that places the drafter on the vision GPU and lets the decoder skip and resume speculation as images arrive. In a preliminary burst experiment, cumulative draft queue wait falls by 78\% while median time to first token rises by 82\%. These results motivate scheduling decisions that account for both token generation costs and delays to incoming requests. Code and data: \url{https://github.com/krishrveera/vlm-speculative-decoding-under-load}.
 \end{abstract}
 
 \begin{IEEEkeywords}
@@ -52,6 +53,9 @@ To understand why, we replay arrivals and trace delays to individual requests. W
 
 Which costs can a scheduler reduce? We audit ten research implementations and build a batched verifier to separate the cost of proposing tokens from the cost of checking them. We test two ways to relieve the decoder. One limits candidates per request. The other exploits the gap between encoding an image and finishing its caption. Our three-GPU prototype drafts on the vision GPU during that gap and can pause for new images, then resume without replaying the prompt.
 
+\para{Changes since the proposal}
+The proposal planned to run every method vLLM supports on one A100. vLLM's EAGLE-1 rejects image inputs, so we added SGLang with a small image-input patch. Neither engine runs EAGLE-2, ViSpec or MSD on this target. As the proposal's fallback planned, these ran in research code: the MMSpec audit, the static-batch engine and the A100 runs in Table~\ref{tab:vision}. We used three GPU types and compare methods only within one setup. We added the audit after finding that MMSpec's reference is not pure greedy and that three methods corrupt answers, and the two scheduling experiments after the serving runs showed the gain shrinking with load. We dropped the LLaVA-1.5-7B check and report peak memory only as the static-batch engine's out-of-memory limit.
+
 \section{What a speculative round costs}
 \label{sec:cost}
 \subsection{Competing uses of a target pass}
@@ -74,8 +78,8 @@ For a synchronous implementation, $T_{\rm round}$ includes proposals, verificati
 \subsection{Why visual inputs matter}
 A request first encodes the image, then processes the visual embeddings and text together in a target prefill pass. Prefill emits the first token and initializes the key--value (KV) cache. Decoding produces the rest. For an isolated request whose decoding fraction is $f$, a decode-only acceleration $s$ gives an end-to-end speedup of $1/(1-f+f/s)$ if everything else stays fixed. Increasing the visual prefix can lower $f$ and enlarge the cache read by later steps~\cite{huang2025specvlm}. Under load, prefill can also delay unrelated decodes. We vary the image budget separately from concurrency to expose this interaction.
 
-\subsection{How drafters use the image}
-We distinguish three paths by the work they add to a round and the information available to the drafter.
+\subsection{Taxonomy: how drafters use the image}
+We distinguish three paths by the work they add to a round and the information available to the drafter. We call drafters that receive image information directly, such as MSD and ViSpec, vision-aware.
 
 \para{Separate models}
 A small language model can propose text without running a second vision encoder~\cite{gagrani2024multimodal}. It must infer what is in an image from the text prefix. A multimodal drafter such as MSD~\cite{lin2025msd} can use image information directly, at the cost of additional input processing. The choice matters most when the answer is short enough that this cost is hard to amortize.
@@ -85,6 +89,33 @@ EAGLE predicts features from previous target states, EAGLE-2 prunes its tree by 
 
 \para{Lookup and reuse}
 Prompt lookup matches recent text against earlier context~\cite{saxena2023pld}. Suffix decoding can reuse continuations across requests~\cite{oliaro2025suffix}. SAM maintains a suffix automaton, Lookahead uses candidates from parallel Jacobi steps, and token recycling reuses candidates from prior rounds~\cite{hu2024sam,fu2024lookahead,luo2025recycling}. These schemes avoid a separately trained drafter. They still require verification, and cross-request reuse makes experimental order consequential.
+
+\para{Serving-side control}
+Two further lines of work change when and where drafting runs rather than what it proposes. Load-aware speculation adapts the amount of speculation to load~\cite{liu2024smartspec,nie2026unilaspec}. Disaggregated serving places prefill, decoding and vision encoding on separate GPUs~\cite{zhong2024distserve,singh2025epd}. We test one idea from each (Sections~\ref{sec:tree} and~\ref{sec:remote}).
+
+\subsection{Comparing the published methods}
+\label{sec:literature}
+\begin{table*}[t]
+\centering
+\caption{Published methods by family: design choice, what each assumes, what the papers report, and the limitation we observe. Reported VLM speedups are MMSpec's measurements on Qwen2.5-VL-7B, one A100, one request at a time~\cite{shen2026mmspec}.}
+\label{tab:literature}
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}L{0.11\textwidth}L{0.15\textwidth}L{0.17\textwidth}L{0.15\textwidth}L{0.17\textwidth}L{0.19\textwidth}@{}}
+\toprule
+Family & Methods & Design choice & Assumes & Reported & Limitation we observe\\
+\midrule
+Heads on target features & EAGLE-1/2/3~\cite{li2024eagle,li2024eagle2,li2025eagle3}, Medusa~\cite{cai2024medusa} & Light head on the target's hidden states; fixed, dynamic or multi-layer trees & Spare compute at small batch; one head trained per target & 2.11, 2.02, 0.96, 1.49$\times$ & Sees the image only through target features; every speedup shrinks with load\\
+Heads with image tokens (vision-aware) & ViSpec~\cite{kang2025vispec}; HiViS, TIGER, HAWK, DREAM & Head plus a compressed set of image tokens & Answers depend on image detail & 1.51$\times$; stable as batches grow & Not in vLLM or SGLang; declines like EAGLE-1 under batching\\
+Separate draft models & Text-only LM~\cite{gagrani2024multimodal}, MSD~\cite{lin2025msd} & Small LM, or small VLM with separate visual and text paths & Shared tokenizer; drafter much cheaper than the target & MSD 2.58$\times$ & Text-only needs a padded vocabulary; MSD's timer skips the vision encoder and 14\% of its answers are corrupted\\
+Lookup and reuse (copy-based) & PLD, Lookahead, SAM, SuffixDecoding, Recycling & Propose text already in the prompt or history & Outputs repeat earlier text & 1.05, 1.07, 2.17, n/a, 1.04$\times$ & Little to copy when the answer is in the image; SAM and Recycling corrupt answers; suffix decoding collapses past saturation\\
+Load-aware speculation & SmartSpec~\cite{liu2024smartspec}, Uni-LaSpec~\cite{nie2026unilaspec} & Speculation length or verification structure chosen per request and load & Verification dominates a step; drafting is batched & SmartSpec: up to 3.2$\times$ lower mean latency (text LLMs). Uni-LaSpec: beats autoregressive decoding at six load levels & A smaller tree did not help in an engine that drafts one request at a time\\
+Disaggregated serving & DistServe~\cite{zhong2024distserve}, EPD~\cite{singh2025epd} & Encode, prefill and decode on separate GPUs & Co-located stages interfere and raise latency & Lower TTFT, higher SLO attainment than co-located serving & Not combined with SD; the vision GPU sat idle 94--99\% of the time in our runs\\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+Table~\ref{tab:literature} compares the families on design, assumptions, reported results and the limitations we observe. Three patterns stand out. First, the VLM methods report one request at a time against research-code baselines. MMSpec's batch option only reorders samples (Section~\ref{sec:audit}). Second, the work that studies load targets text models~\cite{liu2025illusion,liu2024smartspec} or does not speculate~\cite{zhong2024distserve,singh2025epd}. Uni-LaSpec is the only VLM method we found that reports several load levels, and it uses its own drafter and engine. Third, every family assumes that the extra positions in a round cost little, so that Eq.~\eqref{eq:round} holds, and that verification, not drafting, dominates a round. Sections~\ref{sec:serving}--\ref{sec:vision} test the first assumption under load, and Sections~\ref{sec:batch}--\ref{sec:remote} test the second.
 
 \section{Measurement design}
 \label{sec:methods}
@@ -100,12 +131,13 @@ The full test split contains 600 questions and 723 turns, with 100 questions eac
 \toprule
 Experiment & Hardware & Workload per run\\
 \midrule
-Serving, closed loop & A100 40\,GB & 600 questions\\
-Serving, Poisson & A100 40\,GB & 400 requests\\
-Image budget sweep & A100 40\,GB & 300 questions\\
-MMSpec audit & L4 24\,GB & 600 questions\\
-Static batches & RTX A6000 48\,GB & 600 questions\\
-Tree sizing & L4 24\,GB & 90 captions\\
+Serving, closed loop & $1\times$ A100 40\,GB & 600 questions\\
+Serving, Poisson & $1\times$ A100 40\,GB & 400 requests\\
+Image budget sweep & $1\times$ A100 40\,GB & 300 questions\\
+Visual input to heads & $1\times$ A100 40\,GB & 300 questions\\
+MMSpec audit & $1\times$ L4 24\,GB & 600 questions\\
+Static batches & $1\times$ RTX A6000 48\,GB & 600 questions\\
+Tree sizing & $1\times$ L4 24\,GB & 90 captions\\
 GPU placement & $3\times$ A100 80\,GB & 8, 32, 16 captions\\
 \bottomrule
 \end{tabular*}
@@ -151,7 +183,7 @@ $n$-gram & 1.16 & 1.02 & 0.98 & 0.87 & 0.73 & 0.640--0.660\\
 \end{table}
 
 \para{Replication}
-Tables use the first run. Across three vLLM runs at 16 and 32 clients, throughput spreads are at most 1.6\%. Single-user 95\% confidence intervals use 2,000 paired bootstrap samples of questions. Arrival traces, static batches, and scheduling experiments have one run per configuration. We compare methods within each row of Table~\ref{tab:design}.
+Tables use the first run. Across three vLLM runs at 16 and 32 clients, throughput spreads are at most 1.6\%. Single-user 95\% confidence intervals use 2,000 paired bootstrap samples of questions. Arrival traces, static batches, and scheduling experiments have one run per configuration. We compare methods within each row of Table~\ref{tab:design}. The experiments used about 100 GPU-hours: about 35 for the L4 audit, 37.4 on the RTX A6000, about 25 on the A100-40GB, about 4 for tree sizing and about 1 on the three-GPU node.
 
 \section{Serving under load}
 \label{sec:serving}
@@ -476,6 +508,9 @@ At six arrivals/s the text drafter ties for the highest goodput. At eight, 258 r
 
 \para{Account for deferred work}
 Narrow trees require more proposal rounds. Skipping drafts leaves state to transfer later. A placement decision needs an estimate of the next usable gap, the pending state, and the delay a draft could impose on arriving images. Average device utilization supplies none of these quantities.
+
+\para{Agreement with published results}
+Our measurements agree with MMSpec on acceptance and, on the same GPU, roughly on the EAGLE speedups. They do not support SAM's and MSD's leads, which come from how speed was measured, or the stability of vision-aware drafters under batching. They extend to VLMs the finding that batching shrinks speculative gains in text-model engines~\cite{liu2025illusion}, and they support SmartSpec's premise that speculation must back off under load~\cite{liu2024smartspec}. We do not reproduce a benefit from Uni-LaSpec's tree rule~\cite{nie2026unilaspec}, but we tested it only with serial drafting and MMSpec's drafter. In an EPD deployment~\cite{singh2025epd} we find the vision GPU mostly idle, but using that time for drafting is not free.
 
 \para{Scope}
 We test one target, one benchmark, and greedy decoding. GPU and runtime differences preclude ranking across experiments. The open-loop results cover one finite vLLM replay per rate at default resolution. Rescoring those traces cannot establish variability across arrival patterns. ViSpec and MSD lack a fully batched proposal path in our experiments. The scheduling studies use single runs. Output disagreement and incomplete quality checks limit conclusions about lossless acceleration.
