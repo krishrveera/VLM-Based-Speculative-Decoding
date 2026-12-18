@@ -6,7 +6,7 @@ from matplotlib.patches import FancyArrowPatch, Rectangle
 from matplotlib.lines import Line2D
 import numpy as np
 
-from measurements import HERE, BATCHES, METHODS, RATES, arrivals, closed, epd, static
+from measurements import HERE, BATCHES, METHODS, RATES, arrivals, audit, closed, epd, static
 
 OUT = HERE / "figures"
 OUT.mkdir(exist_ok=True)
@@ -102,6 +102,42 @@ def resolution():
     legend(fig, METHODS[1:], ncols=2)
     fig.text(.54, .027, "Mean visual tokens per image", ha="center")
     save(fig, "images")
+
+
+def claims():
+    published, speed, flagged = audit()
+    rows = [("vispec", "ViSpec"), ("eagle", "EAGLE-1"), ("eagle2", "EAGLE-2"), ("msd_e2e*", "MSD"),
+            ("medusa", "Medusa"), ("pld", "Prompt lookup"), ("lookahead", "Lookahead"),
+            ("sam", "SAM"), ("recycling", "Recycling"), ("eagle3", "EAGLE-3")]
+    fig, ax = plt.subplots(figsize=(3.5, 2.0))
+    fig.subplots_adjust(left=.245, right=.975, top=.862, bottom=.198)
+    ax.set_xlim(.55, 2.72)
+    ax.set_ylim(len(rows) - .45, -.8)
+    ax.set_yticks(range(len(rows)), [name for _, name in rows], fontsize=7.6)
+    ax.set_xticks([1, 1.5, 2, 2.5], ["1.0×", "1.5×", "2.0×", "2.5×"])
+    ax.grid(axis="x")
+    ax.axvline(1, color=INK, lw=.85)
+    for y, (m, _) in enumerate(rows):
+        run = m.rstrip("*")
+        ours, lo, hi = speed[m]
+        c = ORANGE if flagged[run] >= .05 else BLUE
+        ax.plot([ours, published[run]], [y, y], color=LIGHT, lw=2.4, solid_capstyle="round", zorder=1)
+        ax.plot(published[run], y, "o", ms=4.2, mfc="white", mec=GREY, mew=.9, zorder=3)
+        ax.errorbar(ours, y, xerr=[[ours - lo], [hi - ours]], fmt="o", ms=3.0, color=c, mec="white",
+                    mew=.35, elinewidth=1.1, capsize=2.0, capthick=1.0, zorder=4)
+        if m == "msd_e2e*":
+            own, lo, hi = speed["msd_e2e"]
+            ax.errorbar(own, y - .4, xerr=[[own - lo], [hi - own]], fmt="D", ms=3.0, color=c,
+                        mfc="white", mew=.9, elinewidth=1.0, capsize=1.6, capthick=.9, zorder=4)
+            ax.text(own + .07, y - .4, "own timer", va="center", fontsize=6.8, color=GREY)
+    handles = [Line2D([], [], ls="", marker="o", ms=4.2, mfc="white", mec=GREY, mew=.9,
+                      label="Published (A100)"),
+               Line2D([], [], ls="", marker="o", ms=4, color=BLUE, label="Ours (L4), 95% CI"),
+               Line2D([], [], ls="", marker="o", ms=4, color=ORANGE, label="Ours, flagged")]
+    fig.legend(handles=handles, loc="upper center", bbox_to_anchor=(.5, 1), ncol=3, handlelength=1.0,
+               columnspacing=1.0, handletextpad=.3, borderaxespad=0)
+    fig.text(.61, .025, "Speedup over pure greedy decoding  (tokens/s)", ha="center")
+    save(fig, "claims")
 
 
 # Diagrams use printer's points with the origin at top left.
@@ -282,6 +318,7 @@ if __name__ == "__main__":
     reversal(data)
     open_loop(data)
     resolution()
+    claims()
     positions()
     batch()
     architecture()

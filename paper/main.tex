@@ -32,7 +32,7 @@ speculative decoding, vision--language models, inference serving, GPU scheduling
 \end{IEEEkeywords}
 
 \section{Introduction}
-A vision--language model (VLM) can spend seconds describing an image it encodes in milliseconds. Each new token depends on the preceding ones, so generating a caption requires repeated passes through the language model. For one request, reading the model weights from GPU memory can take longer than the arithmetic needed to produce a token. Much of the GPU's compute capacity then goes unused.
+A vision--language model (VLM) can spend seconds describing an image it encodes in milliseconds. Each new token needs another pass through the language model, and for one request, reading the weights from GPU memory can take longer than the arithmetic. Much of the GPU's compute then goes unused.
 
 Speculative decoding~\cite{leviathan2023fast} puts that capacity to work. A small model drafts several likely tokens, and the large model verifies them together. When the draft is accurate, the user gets several tokens for little more than the cost of one target pass. The large model still decides which tokens to emit.
 
@@ -51,20 +51,20 @@ We study this decision using Qwen2.5-VL-7B-Instruct~\cite{bai2025qwen25vl} on si
 
 To understand why, we replay arrivals and trace delays to individual requests. With the text drafter, 258 of the 287 requests that miss their latency budget are already late when the first token arrives. We then vary the size of the image while holding the questions fixed. At 32 users, increasing the visual input alone turns a throughput gain into a loss for both learned vLLM drafters.
 
-Which costs can a scheduler reduce? We audit ten research implementations and build a batched verifier to separate the cost of proposing tokens from the cost of checking them. We test two ways to relieve the decoder. One limits candidates per request. The other exploits the gap between encoding an image and finishing its caption. Our three-GPU prototype drafts on the vision GPU during that gap and can pause for new images, then resume without replaying the prompt.
+Which costs can a scheduler reduce? We audit ten research implementations and build a batched verifier to separate the cost of proposing tokens from the cost of checking them. We then test two ways to relieve the decoder: limiting candidates per request, and using the gap between encoding an image and finishing its caption. Our three-GPU prototype drafts on the vision GPU during that gap and can pause for new images, then resume without replaying the prompt.
 
 \para{Changes since the proposal}
-The proposal planned to run every method vLLM supports on one A100. vLLM's EAGLE-1 rejects image inputs, so we added SGLang with a small image-input patch. Neither engine runs EAGLE-2, ViSpec or MSD on this target. As the proposal's fallback planned, these ran in research code: the MMSpec audit, the static-batch engine and the A100 runs in Table~\ref{tab:vision}. We used three GPU types and compare methods only within one setup. We added the audit after finding that MMSpec's reference is not pure greedy and that three methods corrupt answers, and the two scheduling experiments after the serving runs showed the gain shrinking with load. We dropped the LLaVA-1.5-7B check and report peak memory only as the static-batch engine's out-of-memory limit.
+The proposal planned to run every method vLLM supports on one A100. vLLM's EAGLE-1 rejects image inputs, so we added SGLang with a small image-input patch. Neither engine runs EAGLE-2, ViSpec or MSD on this target. As the proposal's fallback planned, these ran in research code: the MMSpec audit, the static-batch engine and the A100 runs in Section~\ref{sec:vision}. We used three GPU types and compare methods only within one setup (Section~\ref{sec:methods}). We added the audit after finding that MMSpec's reference is not pure greedy and that three methods corrupt answers, and the two scheduling experiments after the serving runs showed the gain shrinking with load. We dropped the LLaVA-1.5-7B check and report peak memory only as the static-batch engine's out-of-memory limit.
 
 \section{What a speculative round costs}
 \label{sec:cost}
 \subsection{Competing uses of a target pass}
-Under greedy decoding the target chooses one token per sequence at each step. A speculative round instead scores a chain or tree of candidates in parallel. It commits the longest matching prefix followed by the target's correction or bonus token, subject to the stopping rule. In exact arithmetic, checking against the target's own argmax preserves greedy output. In a running system, different kernels and cache paths make this a property to test.
+Under greedy decoding the target chooses one token per sequence at each step. A speculative round instead scores a chain or tree of candidates in parallel and commits the longest matching prefix plus the target's correction or bonus token, subject to the stopping rule. In exact arithmetic, checking against the target's own argmax preserves greedy output; in a running system, different kernels and cache paths make this a property to test.
 
 \begin{figure}[t]
 \centering
 \includegraphics[width=\columnwidth]{positions.pdf}
-\caption{Work presented to the target in one pass. Letters identify requests and numbers identify draft positions within each chain. With four users, three proposals each expand four target positions to sixteen. Fewer positions may contribute to committed output. Position counts alone do not predict elapsed time.}
+\caption{Work presented to the target in one pass. Letters mark requests and numbers mark draft positions. With four users, three proposals each expand four target positions to sixteen, though fewer may be committed. Position counts alone do not predict elapsed time.}
 \label{fig:positions}
 \end{figure}
 
@@ -73,28 +73,11 @@ Consider a group of $b$ active requests. Let $A_i$ count the accepted candidates
 \frac{T_{\rm round}}{N} < \frac{T_g(b)}{b}.
 \label{eq:round}
 \end{equation}
-For a synchronous implementation, $T_{\rm round}$ includes proposals, verification, and state updates. With overlapping work it is the elapsed time on the critical path. As ordinary batching reduces $T_g(b)/b$, a drafter can accept just as many tokens and lose its advantage. Equation~\eqref{eq:round} is a local accounting rule. It excludes arrivals, prefill, and delays imposed on other requests.
+Here $T_{\rm round}$ covers proposals, verification, and state updates, or the critical path when they overlap. As ordinary batching reduces $T_g(b)/b$, a drafter can accept just as many tokens and lose its advantage. Equation~\eqref{eq:round} is a local accounting rule: it excludes arrivals, prefill, and delays imposed on other requests.
 
 \subsection{Why visual inputs matter}
-A request first encodes the image, then processes the visual embeddings and text together in a target prefill pass. Prefill emits the first token and initializes the key--value (KV) cache. Decoding produces the rest. For an isolated request whose decoding fraction is $f$, a decode-only acceleration $s$ gives an end-to-end speedup of $1/(1-f+f/s)$ if everything else stays fixed. Increasing the visual prefix can lower $f$ and enlarge the cache read by later steps~\cite{huang2025specvlm}. Under load, prefill can also delay unrelated decodes. We vary the image budget separately from concurrency to expose this interaction.
+A request first encodes the image, then runs the visual embeddings and text through a target prefill pass, which emits the first token and initializes the key--value (KV) cache. Decoding produces the rest. For an isolated request whose decoding fraction is $f$, a decode-only acceleration $s$ gives an end-to-end speedup of $1/(1-f+f/s)$ if everything else stays fixed. Increasing the visual prefix can lower $f$ and enlarge the cache read by later steps~\cite{huang2025specvlm}. Under load, prefill can also delay unrelated decodes. We vary the image budget separately from concurrency to expose this interaction.
 
-\subsection{Taxonomy: how drafters use the image}
-We distinguish three paths by the work they add to a round and the information available to the drafter. We call drafters that receive image information directly, such as MSD and ViSpec, vision-aware.
-
-\para{Separate models}
-A small language model can propose text without running a second vision encoder~\cite{gagrani2024multimodal}. It must infer what is in an image from the text prefix. A multimodal drafter such as MSD~\cite{lin2025msd} can use image information directly, at the cost of additional input processing. The choice matters most when the answer is short enough that this cost is hard to amortize.
-
-\para{Heads attached to the target}
-EAGLE predicts features from previous target states, EAGLE-2 prunes its tree by confidence, and EAGLE-3 combines features from multiple layers~\cite{li2024eagle,li2024eagle2,li2025eagle3}. Medusa uses parallel heads to predict several offsets~\cite{cai2024medusa}. These heads can receive visual information through target activations. ViSpec adds compressed visual tokens explicitly~\cite{kang2025vispec}. The distinction matters for placement. Moving a feature-based head to a different device requires moving more than token IDs.
-
-\para{Lookup and reuse}
-Prompt lookup matches recent text against earlier context~\cite{saxena2023pld}. Suffix decoding can reuse continuations across requests~\cite{oliaro2025suffix}. SAM maintains a suffix automaton, Lookahead uses candidates from parallel Jacobi steps, and token recycling reuses candidates from prior rounds~\cite{hu2024sam,fu2024lookahead,luo2025recycling}. These schemes avoid a separately trained drafter. They still require verification, and cross-request reuse makes experimental order consequential.
-
-\para{Serving-side control}
-Two further lines of work change when and where drafting runs rather than what it proposes. Load-aware speculation adapts the amount of speculation to load~\cite{liu2024smartspec,nie2026unilaspec}. Disaggregated serving places prefill, decoding and vision encoding on separate GPUs~\cite{zhong2024distserve,singh2025epd}. We test one idea from each (Sections~\ref{sec:tree} and~\ref{sec:remote}).
-
-\subsection{Comparing the published methods}
-\label{sec:literature}
 \begin{table*}[t]
 \centering
 \caption{Published methods by family: design choice, what each assumes, what the papers report, and the limitation we observe. Reported VLM speedups are MMSpec's measurements on Qwen2.5-VL-7B, one A100, one request at a time~\cite{shen2026mmspec}.}
@@ -115,12 +98,58 @@ Disaggregated serving & DistServe~\cite{zhong2024distserve}, EPD~\cite{singh2025
 \end{tabular}
 \end{table*}
 
-Table~\ref{tab:literature} compares the families on design, assumptions, reported results and the limitations we observe. Three patterns stand out. First, the VLM methods report one request at a time against research-code baselines. MMSpec's batch option only reorders samples (Section~\ref{sec:audit}). Second, the work that studies load targets text models~\cite{liu2025illusion,liu2024smartspec} or does not speculate~\cite{zhong2024distserve,singh2025epd}. Uni-LaSpec is the only VLM method we found that reports several load levels, and it uses its own drafter and engine. Third, every family assumes that the extra positions in a round cost little, so that Eq.~\eqref{eq:round} holds, and that verification, not drafting, dominates a round. Sections~\ref{sec:serving}--\ref{sec:vision} test the first assumption under load, and Sections~\ref{sec:batch}--\ref{sec:remote} test the second.
+\subsection{Taxonomy: how drafters use the image}
+We distinguish three paths by the work they add to a round and the information available to the drafter. We call drafters that receive image information directly, such as MSD and ViSpec, vision-aware. To cover each drafting family in Table~\ref{tab:literature}, we measure the methods in Table~\ref{tab:methods}: all ten in the MMSpec release, plus the heads, small draft model, and lookup methods that vLLM and SGLang run on this target.
+
+\begin{table}[t]
+\centering
+\caption{Methods we measure, by family. Sees: text only (T), target hidden states (H), or image features (I). Run in: L4 audit (A), RTX A6000 static batches (B), A100 research code (C4), vLLM (V), and SGLang (S).}
+\label{tab:methods}
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular*}{\columnwidth}{@{\extracolsep{\fill}}llll@{}}
+\toprule
+Method & Drafter & Sees & Run in\\
+\midrule
+EAGLE-1~\cite{li2024eagle} & feature head, fixed tree & H & A B C4 S\\
+EAGLE-2~\cite{li2024eagle2} & feature head, dynamic tree & H & A B C4\\
+EAGLE-3~\cite{li2025eagle3} & multi-layer feature head & H & A B V S\\
+Medusa~\cite{cai2024medusa} & parallel decoding heads & H & A B\\
+\midrule
+ViSpec~\cite{kang2025vispec} & head + compressed image & H, I & A B C4\\
+\midrule
+Text-only~\cite{gagrani2024multimodal} & small LM (Qwen2.5-0.5B) & T & V\\
+MSD~\cite{lin2025msd} & small VLM drafter & I & A B\\
+\midrule
+PLD / $n$-gram~\cite{saxena2023pld} & $n$-gram match in context & T & A B V S\\
+Lookahead~\cite{fu2024lookahead} & $n$-grams from Jacobi steps & T & A\\
+SAM~\cite{hu2024sam} & suffix automaton & T & A B\\
+Suffix dec.~\cite{oliaro2025suffix} & suffix tree, past outputs & T & V\\
+Recycling~\cite{luo2025recycling} & reuse rejected candidates & T & A B\\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+\para{Separate models}
+A small language model can propose text without a second vision encoder~\cite{gagrani2024multimodal}, but it must infer the image from the text prefix. A multimodal drafter such as MSD~\cite{lin2025msd} sees the image directly, at the cost of extra input processing that a short answer may not amortize.
+
+\para{Heads attached to the target}
+EAGLE predicts features from previous target states, EAGLE-2 prunes its tree by confidence, and EAGLE-3 combines features from multiple layers~\cite{li2024eagle,li2024eagle2,li2025eagle3}. Medusa uses parallel heads to predict several offsets~\cite{cai2024medusa}. These heads see the image only through target activations, while ViSpec adds compressed visual tokens~\cite{kang2025vispec}. The distinction matters for placement: moving a feature-based head to another device requires moving more than token IDs.
+
+\para{Lookup and reuse}
+Prompt lookup matches recent text against earlier context~\cite{saxena2023pld}, and suffix decoding reuses continuations across requests~\cite{oliaro2025suffix}. SAM maintains a suffix automaton, Lookahead uses candidates from parallel Jacobi steps, and token recycling reuses candidates from prior rounds~\cite{hu2024sam,fu2024lookahead,luo2025recycling}. These schemes need no trained drafter but still require verification, and cross-request reuse makes run order matter.
+
+\para{Serving-side control}
+Two further lines of work change when and where drafting runs rather than what it proposes. Load-aware speculation adapts the amount of speculation to load~\cite{liu2024smartspec,nie2026unilaspec}. Disaggregated serving places prefill, decoding and vision encoding on separate GPUs~\cite{zhong2024distserve,singh2025epd}. We test one idea from each (Sections~\ref{sec:tree} and~\ref{sec:remote}).
+
+\subsection{Comparing the published methods}
+\label{sec:literature}
+Table~\ref{tab:literature} compares the families. Three patterns stand out. First, the VLM methods report one request at a time against research-code baselines. MMSpec's batch option only reorders samples (Section~\ref{sec:audit}). Second, the work that studies load targets text models~\cite{liu2025illusion,liu2024smartspec} or does not speculate~\cite{zhong2024distserve,singh2025epd}. Uni-LaSpec is the only VLM method we found that reports several load levels, and it uses its own drafter and engine. Third, every family assumes that the extra positions in a round cost little, so that Eq.~\eqref{eq:round} holds, and that verification, not drafting, dominates a round. Sections~\ref{sec:serving}--\ref{sec:vision} test the first assumption under load, and Sections~\ref{sec:batch}--\ref{sec:remote} test the second.
 
 \section{Measurement design}
 \label{sec:methods}
 \para{Workload}
-The full test split contains 600 questions and 723 turns, with 100 questions each from GQA, TextVQA, COCO captioning, CharXiv charts, MMMU-Pro reasoning, and multi-turn conversation. We use BF16 inference and greedy generation with a limit of 1,024 new tokens per turn unless specified. The default image policy produces about 679 visual tokens on average. In serving experiments we resize each input once and replay the same conversation history across methods, using answers from the one-user baseline. This prevents an earlier response from changing a later prompt.
+The full test split contains 600 questions and 723 turns, with 100 questions each from GQA, TextVQA, COCO captioning, CharXiv charts, MMMU-Pro reasoning, and multi-turn conversation. We use BF16 inference and greedy generation with a limit of 1,024 new tokens per turn unless specified. The default image policy produces about 679 visual tokens on average. In serving experiments we resize each input once and replay the one-user baseline's answers as conversation history for every method, so an earlier response cannot change a later prompt.
 
 \begin{table}[t]
 \centering
@@ -143,20 +172,23 @@ GPU placement & $3\times$ A100 80\,GB & 8, 32, 16 captions\\
 \end{tabular*}
 \end{table}
 
+\para{Why several GPUs}
+Each experiment needs a different system (Table~\ref{tab:design}): the released research code for the audit, production engines for serving, our own engine for static batches, and three GPUs in one node for placement. We ran each where we had capacity: Google Cloud (L4, A100-40GB), Columbia's Insomnia cluster (RTX A6000), and Modal (three A100-80GB). Within an experiment, every method and its baseline share the GPU, software, and inputs, and we never rank results across experiments. The audit compares all ten research methods with greedy decoding in one setup, the static-batch engine nine.
+
 \para{Runtime configurations}
-We run vLLM 0.35.0~\cite{kwon2023vllm} and SGLang 1.0.0~\cite{zheng2023sglang} on a single A100-SXM4-40GB. In vLLM we test a three-token EAGLE-3 chain, a five-token Qwen2.5-0.5B-Instruct text drafter, five-token prompt lookup with $n$ from 2 to 4, and suffix decoding. We zero-pad the text drafter's embedding table from 151,936 to 152,064 rows for compatibility. A CPU check preserved greedy output. In SGLang we test EAGLE-1 with three steps and top-1 selection, an EAGLE-3 tree with 24 verification positions, and $n$-gram lookup. EAGLE-1 uses the MMSpec checkpoint with an image-input patch. The production EAGLE-3 head is the community Rayzl checkpoint. The tree and chain configurations have different verification costs.
+We run vLLM 0.35.0~\cite{kwon2023vllm} and SGLang 1.0.0~\cite{zheng2023sglang} on a single A100-SXM4-40GB. In vLLM we test a three-token EAGLE-3 chain, a five-token Qwen2.5-0.5B-Instruct text drafter, five-token prompt lookup with $n$ from 2 to 4, and suffix decoding. We zero-pad the text drafter's embedding table from 151,936 to 152,064 rows for compatibility. A CPU check preserved greedy output. In SGLang we test EAGLE-1 with three steps and top-1 selection, an EAGLE-3 tree with 24 verification positions, and $n$-gram lookup. EAGLE-1 uses the MMSpec checkpoint with an image-input patch. The production EAGLE-3 head is the community Rayzl checkpoint.
 
 \para{Load and state isolation}
-In the closed loop, each of 1, 4, 8, 16, or 32 clients sends the next question as soon as the previous one finishes. In the open loop, arrivals follow a Poisson process independent of completions. We replay the same 400 turns and scale the interarrival gaps across seven rates from 0.5 to 8 requests/s. We clear prefix caches and restart servers between runs for methods with persistent proposal state. In an early suffix-decoding run, the engine had seen all 723 answers in a preceding run. The apparent gain approached \gain{2}. We discarded the run and used a fresh process for each such measurement.
+In the closed loop, each of 1, 4, 8, 16, or 32 clients sends the next question as soon as the previous one finishes. In the open loop, arrivals follow a Poisson process independent of completions. We replay the same 400 turns and scale the interarrival gaps across seven rates from 0.5 to 8 requests/s. We clear prefix caches and restart servers between runs for methods with persistent proposal state. An early suffix-decoding run reused an engine that had already seen all 723 answers, and its apparent gain approached \gain{2}. We discarded it and used a fresh process for each such measurement.
 
 \para{Metrics}
-We divide emitted output tokens by elapsed workload time, including time to drain the last requests. Speedup is the ratio of this throughput to ordinary decoding at the same load, resolution, input subset, and engine. We report mean accepted draft tokens per verification step (MAT), excluding the target's own token. vLLM supplies acceptance counters. For SGLang we estimate MAT from emitted tokens per verification step minus one. For task-level breakdowns in vLLM we use streamed tokens per chunk minus one as a proxy. We compare these measures within the same instrumentation path.
+We divide emitted output tokens by elapsed workload time, including time to drain the last requests. Speedup is the ratio of this throughput to ordinary decoding at the same load, resolution, input subset, and engine. We report mean accepted draft tokens per verification step (MAT), excluding the target's own token. vLLM supplies acceptance counters. For SGLang we estimate MAT as emitted tokens per verification step minus one, and for vLLM task breakdowns we use streamed tokens per chunk minus one as a proxy. We compare these measures only within one instrumentation path.
 
 For each request, time to first token (TTFT) runs from submission to first output. Time per output token (TPOT) divides the remaining response time by the remaining token count. Following the goodput objective in disaggregated serving~\cite{zhong2024distserve}, we count requests that meet both latency targets (TTFT $\leq 2$\,s and TPOT $\leq 60$\,ms) and divide by elapsed seconds. For one-token responses only TTFT applies. We also report p95 end-to-end latency.
 
 \begin{table}[!b]
 \centering
-\caption{Throughput relative to ordinary decoding on the same engine. The last column gives the range of accepted draft tokens per step over all five loads. The baseline rows give absolute output tokens/s.}
+\caption{Throughput relative to ordinary decoding on the same engine; baseline rows give output tokens/s. MAT range spans all five loads.}
 \label{tab:serving}
 \footnotesize
 \setlength{\tabcolsep}{2.4pt}
@@ -183,7 +215,7 @@ $n$-gram & 1.16 & 1.02 & 0.98 & 0.87 & 0.73 & 0.640--0.660\\
 \end{table}
 
 \para{Replication}
-Tables use the first run. Across three vLLM runs at 16 and 32 clients, throughput spreads are at most 1.6\%. Single-user 95\% confidence intervals use 2,000 paired bootstrap samples of questions. Arrival traces, static batches, and scheduling experiments have one run per configuration. We compare methods within each row of Table~\ref{tab:design}. The experiments used about 100 GPU-hours: about 35 for the L4 audit, 37.4 on the RTX A6000, about 25 on the A100-40GB, about 4 for tree sizing and about 1 on the three-GPU node.
+Tables use the first run. Across three vLLM runs at 16 and 32 clients, throughput spreads are at most 1.6\%. Single-user 95\% confidence intervals use 2,000 paired bootstrap samples of questions. Arrival traces, static batches, and scheduling experiments have one run per configuration. The experiments used about 100 GPU-hours: about 35 for the L4 audit, 37.4 on the RTX A6000, about 25 on the A100-40GB, about 4 for tree sizing and about 1 on the three-GPU node.
 
 \section{Serving under load}
 \label{sec:serving}
@@ -191,7 +223,7 @@ Tables use the first run. Across three vLLM runs at 16 and 32 clients, throughpu
 \subsection{A faster baseline changes the value of a draft}
 We first fix the images and vary the client count. At one user, the text drafter improves vLLM throughput by \gain{1.40} (95\% CI 1.36--1.44) and EAGLE-1 improves SGLang throughput by \gain{1.38} (1.35--1.41). All seven configurations provide a gain. At 32 users, four fall below parity and the other three reach only \gain{1.01}--\gain{1.07} (Table~\ref{tab:serving}). The default vLLM baseline rises from 77 to 1,097 tokens/s, with a mean of 30.7 active requests at the highest concurrency. At that load, the text drafter still contributes about 1.68 accepted tokens per step, yet improves throughput by just 2\%.
 
-The SGLang comparison illustrates a cost hidden by acceptance. At 32 users the EAGLE-3 tree accepts about 1.26 tokens per step, more than EAGLE-1's 1.21. Yet it delivers only \gain{0.63} of baseline throughput, versus \gain{1.07} for EAGLE-1. The tree asks the target to score 24 positions per request, while EAGLE-1 scores four. The larger tree has little extra committed work to show for its width. Head design and kernels also differ, so this comparison does not isolate width alone.
+The SGLang comparison illustrates a cost hidden by acceptance. At 32 users the EAGLE-3 tree accepts about 1.26 tokens per step, more than EAGLE-1's 1.21. Yet it delivers only \gain{0.63} of baseline throughput, versus \gain{1.07} for EAGLE-1. The tree asks the target to score 24 positions per request, while EAGLE-1 scores four. Head design and kernels also differ, so this comparison does not isolate width alone.
 
 Throughput and the experience of an active user can also diverge. At 32 users in vLLM, the text drafter slightly improves aggregate throughput but increases median TPOT from 26.5 to 29.3\,ms. EAGLE-3 reaches a similar throughput and reduces TPOT to 24.1\,ms. An operator choosing between them needs a delay objective in addition to the token rate.
 
@@ -203,13 +235,13 @@ Throughput and the experience of an active user can also diverge. At 32 users in
 \end{figure*}
 
 \subsection{Which latency targets fail under overload?}
-A closed-loop client waits for its previous answer, so it slows its own arrival rate when responses take longer. Open-loop traffic removes this feedback. Fig.~\ref{fig:arrivals} shows what happens as new requests continue to arrive.
+A closed-loop client waits for its previous answer, so it sends less when responses slow down. Open-loop traffic removes this feedback (Fig.~\ref{fig:arrivals}).
 
 At 0.5 requests/s, p95 falls from 7.68\,s without speculation to 5.22\,s for the text drafter, 5.74\,s for suffix decoding, and 7.09\,s for EAGLE-3. At four arrivals per second all methods still deliver between 3.79 and 3.92 requests/s within budget. At six, the two learned drafters each achieve 5.41 requests/s, slightly above the baseline's 5.13. Suffix decoding has already dropped to 1.59. At eight, the baseline leads every method.
 
 \begin{table}[t]
 \centering
-\caption{Where requests miss the latency objectives at eight arrivals/s. The four count columns are disjoint and sum to 400 in each row. Goodput divides passes by the measured run duration, including the drain.}
+\caption{Where requests miss the latency objectives at eight arrivals/s. The four counts are disjoint and sum to 400 per row. Goodput divides passes by the run duration, including the drain.}
 \label{tab:slo}
 \footnotesize
 \begin{tabular*}{\columnwidth}{@{\extracolsep{\fill}}lrrrrr@{}}
@@ -228,10 +260,10 @@ Suffix & 43 & 109 & 79 & 169 & 0.54\\
 \end{table}
 
 \para{Most failures include a late first token}
-We decompose each miss using the client timestamps (Table~\ref{tab:slo}). With the text drafter, 258 requests wait longer than two seconds for their first token. Of these, 180 meet the subsequent-token budget. Even an intervention that eliminated every TPOT violation while leaving first-token times unchanged could rescue only 29 of the 287 failed requests. For EAGLE-3 the corresponding count is 11 of 115. A policy driven solely by the decoding rate of active sequences would miss much of the harm to incoming work.
+We decompose each miss using the client timestamps (Table~\ref{tab:slo}). With the text drafter, 258 requests wait longer than two seconds for their first token. Of these, 180 meet the subsequent-token budget. Eliminating every TPOT violation while leaving first-token times unchanged would rescue only 29 of the 287 failed requests. For EAGLE-3 the corresponding count is 11 of 115. A policy driven solely by the decoding rate of active sequences would miss much of the harm to incoming work.
 
 \para{Sensitivity to the latency budget}
-We rescore the eight-request/s traces under all nine combinations of TTFT limits of 1, 2, and 4\,s and TPOT limits of 40, 60, and 80\,ms. Ordinary decoding ranks first under all nine. At the strictest pair it achieves 2.19 requests/s versus 1.37 for the best speculative configuration, EAGLE-3. At the most permissive pair the rates are 6.61 and 5.50. This test changes the scoring rule for recorded requests. It does not simulate a scheduler that reacts to a different objective.
+We rescore the eight-request/s traces under all nine combinations of TTFT limits of 1, 2, and 4\,s and TPOT limits of 40, 60, and 80\,ms. Ordinary decoding ranks first under all nine. At the strictest pair it achieves 2.19 requests/s versus 1.37 for the best speculative configuration, EAGLE-3. At the most permissive pair the rates are 6.61 and 5.50. Rescoring recorded requests does not simulate a scheduler that reacts to a different objective.
 
 \section{How visual work changes the payoff}
 \label{sec:vision}
@@ -245,14 +277,14 @@ The first-token delays raise a question specific to multimodal serving. Can a la
 \label{fig:images}
 \end{figure}
 
-At one user, EAGLE-3 falls from \gain{1.39} to \gain{1.16} and the text drafter from \gain{1.46} to \gain{1.20}. At 32 users the same methods move from \gain{1.12} and \gain{1.16} to \gain{0.93} for both. The change is visible even in the baseline. Throughput at one user falls from 79 to 66 tokens/s, while at 32 users it falls from 1,242 to 363. A longer visual prefix adds work before generation and changes the size of the state carried through decoding. A policy based on user count alone would make the same decision on both sides of this crossover.
+At one user, EAGLE-3 falls from \gain{1.39} to \gain{1.16} and the text drafter from \gain{1.46} to \gain{1.20}. At 32 users the same methods move from \gain{1.12} and \gain{1.16} to \gain{0.93} for both. The baseline shows the change too: at one user it falls from 79 to 66 tokens/s, and at 32 users from 1,242 to 363. A longer visual prefix adds work before generation and changes the size of the state carried through decoding. A policy based on user count alone would make the same decision on both sides of this crossover.
 
 \subsection{Which requests benefit from visual information?}
 The text-only drafter leads in aggregate at one user but gains only \gain{1.05} on TextVQA and \gain{1.07} on captioning. On reasoning it reaches \gain{1.88}. EAGLE-3, which receives image-conditioned features, reaches \gain{1.70} on captioning and \gain{1.35} on reasoning. On captioning the two accept roughly one draft token per step (0.95 and 1.00 by the chunk proxy). The cost of producing those tokens differs. The small language model runs up to five sequential proposal steps, while EAGLE-3 uses a feature head. The aggregate ranking hides both the task mix and the proposal cost.
 
 \begin{table}[t]
 \centering
-\caption{Explicit visual input to a draft head. MMSpec on the A100, one user and the same 300 questions. Low and high use about 245 and 1,305 visual tokens. Brackets give 95\% paired bootstrap intervals for throughput speedup.}
+\caption{Explicit visual input to a draft head: MMSpec on the A100, one user, the same 300 questions. Low and high use about 245 and 1,305 visual tokens. Brackets give 95\% paired bootstrap intervals.}
 \label{tab:vision}
 \footnotesize
 \begin{tabular*}{\columnwidth}{@{\extracolsep{\fill}}llrrr@{}}
@@ -270,18 +302,18 @@ High & EAGLE-1 & 1.57 [1.51, 1.62] & 1.88 & 1.66\\
 \end{tabular*}
 \end{table}
 
-To examine explicit access to image tokens, we run the MMSpec implementations of ViSpec, EAGLE-1, and EAGLE-2 on the same A100 (Table~\ref{tab:vision}). The reference here is ordinary decoding in the research harness. ViSpec trails EAGLE-1 by 0.046 in speedup at low resolution and leads by 0.131 at high resolution. Multi-turn conversation is particularly revealing. ViSpec's acceptance changes from 2.19 to 2.17, while EAGLE-1 falls from 2.33 to 1.66. At high resolution their conversation speedups are \gain{1.81} and \gain{1.58}. On GQA, TextVQA, captioning, and chart questions the two methods remain within \gain{0.03} of one another. Explicit image access can help preserve useful proposals, even as the larger input reduces the end-to-end gain for both heads.
+To examine explicit access to image tokens, we run the MMSpec implementations of ViSpec, EAGLE-1, and EAGLE-2 on the same A100 (Table~\ref{tab:vision}). The reference here is ordinary decoding in the research harness. ViSpec trails EAGLE-1 by 0.046 in speedup at low resolution and leads by 0.131 at high resolution; paired 95\% intervals for both gaps exclude zero (0.025--0.068 and 0.063--0.203). Multi-turn conversation is particularly revealing. ViSpec's acceptance changes from 2.19 to 2.17, while EAGLE-1 falls from 2.33 to 1.66. At high resolution their conversation speedups are \gain{1.81} and \gain{1.58}. On GQA, TextVQA, captioning, and chart questions the two methods remain within \gain{0.03} of one another. Explicit image access can help preserve useful proposals, even as the larger input reduces the end-to-end gain for both heads.
 
 \section{Auditing the single-request baseline}
 \label{sec:audit}
-The resolution experiment also exposes a puzzle about the baseline. The same EAGLE-1 checkpoint yields a gain of \gain{2.24} in the low-resolution research run and \gain{1.38} in SGLang at default resolution. The inputs, baselines, and execution paths differ. To understand what a reported gain measures, we inspect the reference implementation, its timer, and its outputs separately.
+The resolution experiment also exposes a puzzle about the baseline. The same EAGLE-1 checkpoint yields a gain of \gain{2.24} in the low-resolution research run and \gain{1.38} in SGLang at default resolution. The inputs, baselines, and execution paths differ, so to understand what a reported gain measures, we inspect the reference implementation, its timer, and its outputs separately.
 
 \para{Aligning the decoding policy}
-We run the ten methods in MMSpec commit \texttt{2904868} on an L4 using PyTorch 2.7.0 and Transformers 4.51.3. Its reference model inherits a repetition penalty of 1.05, whereas the speculative paths use pure greedy decoding. Only 8\% of the reference answers match a run with the penalty set to 1.0. We use 1.0 for our research baselines. We also trace the released batch iterator. It changes the order in which samples reach the evaluator but yields one sample at a time. We therefore treat these measurements as single-request runs.
+We run the ten methods in MMSpec commit \texttt{2904868} on an L4 using PyTorch 2.7.0 and Transformers 4.51.3. Its reference model inherits a repetition penalty of 1.05, whereas the speculative paths use pure greedy decoding. Only 8\% of the reference answers match a run with the penalty set to 1.0. We use 1.0 for our research baselines. The released batch iterator only changes the order in which samples reach the evaluator and yields one at a time, so we treat these as single-request runs.
 
 \begin{table}[t]
 \centering
-\caption{MMSpec audit on the L4. MAT compares measured acceptance with the published value~\cite{shen2026mmspec}. Speedup includes image encoding. Length is the token count relative to pure greedy. Flags count answers with suspected mid-answer corruption.}
+\caption{MMSpec audit on the L4, with published MAT from~\cite{shen2026mmspec}. Speedup includes image encoding. Length: tokens relative to pure greedy. Flags: answers with suspected mid-answer corruption.}
 \label{tab:audit}
 \footnotesize
 \setlength{\tabcolsep}{2.7pt}
@@ -305,13 +337,20 @@ EAGLE-3 & 0.06 & 0.24 & 0.67 & 0.99 & 0.2\%\\
 \end{tabular*}
 \end{table}
 
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{claims.pdf}
+\caption{Published speedups~\cite{shen2026mmspec} and ours with 95\% paired bootstrap intervals over 600 questions; some are narrower than the marker. Orange: methods that corrupt answers. Diamond: MSD on its own timer. MMSpec measured on an A100 and we on an L4, so the gaps mix method and GPU; acceptance (Table~\ref{tab:audit}) is the like-for-like check.}
+\label{fig:claims}
+\end{figure}
+
 \para{Acceptance and timing}
-Most measured MAT values are close to the published figures (Table~\ref{tab:audit}). ViSpec is the largest absolute exception. Its measured 2.27 is closer to the 2.24 in the original ViSpec study~\cite{kang2025vispec}. EAGLE-3 falls from 0.24 to 0.06 and emits a model-type warning at load time. We retain the run and distinguish this checkpoint from the production head.
+Most measured MAT values are close to the published figures (Table~\ref{tab:audit}). ViSpec is the largest absolute exception: its measured 2.27 is closer to the 2.24 in the original ViSpec study~\cite{kang2025vispec}. EAGLE-3 falls from 0.24 to 0.06 and emits a model-type warning at load time; we retain the run and distinguish this checkpoint from the production head. Speedups agree less: every method except ViSpec falls short of its published value, and every published value lies outside our 95\% interval (Fig.~\ref{fig:claims}).
 
 A single change to the timing boundary changes the ranking. MSD starts its timer after vision encoding. Under that convention it reaches \gain{1.66} (95\% CI 1.62--1.70), ahead of EAGLE-1 at \gain{1.56} (1.52--1.60). Including vision encoding brings MSD to \gain{1.47} (1.43--1.52). On TextVQA, where the median vision pass costs 1.30\,s, its corrected speedup is \gain{0.93}. On reasoning, with a 0.17\,s vision pass, it retains \gain{1.65}. A timer that omits this stage changes which workloads appear to benefit.
 
 \para{Output length and integrity}
-SAM finishes the workload \gain{2.02} faster by elapsed time but generates only 48\% as many tokens. Its token throughput is \gain{0.97} of greedy. We scan answers for duplicated words, unexpected script changes, and stray tokens relative to the baseline. SAM and Recycling trigger mid-answer flags on more than half of the questions, and MSD on 14\%. We count trailing debris separately. Four other methods append an extraneous token after an apparently complete answer in 6.2--8.7\% of cases. The scan detects visible anomalies and cannot certify semantic accuracy or losslessness.
+SAM finishes the workload \gain{2.02} faster by elapsed time but generates only 48\% as many tokens, so its token throughput is \gain{0.97} of greedy. We scan answers for duplicated words, unexpected script changes, and stray tokens relative to the baseline. SAM and Recycling trigger mid-answer flags on more than half of the questions, and MSD on 14\%. We count trailing debris separately: four other methods append an extraneous token after an apparently complete answer in 6.2--8.7\% of cases. The scan detects visible anomalies and cannot certify semantic accuracy or losslessness.
 
 \para{A control for exact agreement}
 At default resolution, each production configuration flags at most 0.28\% of turns, yet only 33--42\% of outputs match the baseline exactly. Even ordinary decoding at 4--32 users matches its own one-user outputs only 38--41\% of the time. Batching alone can therefore coincide with substantial disagreement. Differences in numerical reduction order are plausible, but this control cannot exclude errors in speculative execution. We report performance and output checks separately.
@@ -324,22 +363,22 @@ The audit leaves a gap. The released evaluator handles one request at a time, an
 \begin{figure*}[t]
 \centering
 \includegraphics[width=\textwidth]{batch.pdf}
-\caption{Our static-batch engine on the RTX A6000. (a) Three requests propose in turn, share one target forward, and commit paths of different lengths. Squares on the right represent committed tokens. (b) Measured EAGLE-1 workload time. The residual includes prefill, vision processing, cache packing, and detokenization. Values are rounded independently.}
+\caption{Our static-batch engine on the RTX A6000. (a) Three requests propose in turn, share one target forward, and commit different-length paths. (b) Measured EAGLE-1 workload time; the residual includes prefill, vision processing, cache packing, and detokenization. Values are rounded independently.}
 \label{fig:batch}
 \end{figure*}
 
 \para{Packing a round}
-Each request owns its history, position coordinates, stopping state, and compact KV tensors. We share weights while isolating proposal state, including ViSpec's compressed image representation. Requests draft in turn. It left-pads prior caches and right-pads variable-length verification queries. For tree proposals, a request-specific attention mask allows a node to attend to the prefix and its ancestors while excluding sibling branches. The target processes all active rows in one forward pass (Fig.~\ref{fig:batch}).
+Each request owns its history, position coordinates, stopping state, and compact KV tensors. Weights are shared, but proposal state, including ViSpec's compressed image representation, is not. Requests draft in turn; the engine left-pads prior caches and right-pads variable-length verification queries. For trees, a per-request mask lets a node attend to the prefix and its ancestors but not its siblings. The target processes all active rows in one forward pass (Fig.~\ref{fig:batch}).
 
 \para{Committing a path}
-The verifier gathers only the selected path's cache entries and hidden states. Rows can advance by different amounts. We remove finished rows and let the remaining cohort drain before admitting new requests. At nominal batch size 16, EAGLE-1 averages only 5.45 active rows per decode forward and ViSpec averages 6.05. This distinction between the admission limit and actual occupancy matters when comparing static batching with a continuously replenished server.
+The verifier gathers only the selected path's cache entries and hidden states, so rows can advance by different amounts. We remove finished rows and let the remaining cohort drain before admitting new requests. At nominal batch size 16, EAGLE-1 averages only 5.45 active rows per decode forward and ViSpec averages 6.05. This gap between the admission limit and occupancy matters when comparing with a continuously replenished server.
 
 \para{Validation and coverage}
-We check small models against serial prefixes and run GPU smoke tests with method-specific checks. Full-run validation covers execution, workload completeness, and recorded token differences. We exclude Lookahead after replay exposed an ancestry violation in its verification path. The other nine methods and greedy complete all five batch sizes on the RTX A6000. Each runs out of memory at batch 32 on the fourth cohort during vision prefill. The failed allocation requests another 26.07\,GiB on a 47.40\,GiB device. We retain these failures in the run inventory.
+We check small models against serial prefixes and run GPU smoke tests with method-specific checks. Full-run validation covers execution, workload completeness, and recorded token differences. We exclude Lookahead after replay exposed an ancestry violation in its verification path. The other nine methods and greedy complete all five batch sizes on the RTX A6000. Each runs out of memory at batch 32 during vision prefill of the fourth cohort, requesting another 26.07\,GiB on a 47.40\,GiB device; the run inventory keeps these failures.
 
 \begin{table}[t]
 \centering
-\caption{Static batches on one RTX A6000. Speedup uses same-batch greedy throughput. The final column spans per-request acceptance across batch sizes. Each cell covers 600 questions once.}
+\caption{Static batches on one RTX A6000: speedup over same-batch greedy, one run of 600 questions per cell. MAT range spans batch sizes.}
 \label{tab:batch}
 \footnotesize
 \setlength{\tabcolsep}{2.5pt}
@@ -365,9 +404,9 @@ Greedy tok/s & 32.2 & 41.8 & 52.4 & 68.0 & 70.0 & ---\\
 \end{table}
 
 \subsection{Where the savings go}
-EAGLE-1 reduces the number of shared verification forwards from 44,209 at batch one to 8,018 at batch 16. Verification time falls from 1,312 to 444\,s. Drafting still takes about 587\,s over the workload. The remaining work grows from 475 to 1,019\,s, consuming more than half of the verification savings. We measure the residual by subtraction and cannot assign its increase to cache copying alone. Meanwhile greedy throughput more than doubles. The result is a fall from \gain{1.86} to \gain{0.98} even though EAGLE-1 itself produces more tokens per second.
+EAGLE-1 cuts shared verification forwards from 44,209 at batch one to 8,018 at batch 16, and verification time from 1,312 to 444\,s. Drafting still takes about 587\,s over the workload. The remaining work grows from 475 to 1,019\,s, consuming more than half of the verification savings. We measure the residual by subtraction and cannot assign its increase to cache copying alone. Meanwhile greedy throughput more than doubles. The result is a fall from \gain{1.86} to \gain{0.98} even though EAGLE-1 itself produces more tokens per second.
 
-Table~\ref{tab:batch} shows the same broad pattern for both vision-aware approaches. ViSpec maintains 2.24--2.26 accepted tokens per step and MSD maintains 2.89--2.92. Their final throughput ratios are \gain{0.97} and \gain{0.81}. EAGLE-2 retains a small \gain{1.01}. The lookup methods remain above parity, although the single-request audit gives reason for caution about the outputs of SAM and Recycling. We do not have full generated text for an equivalent static-batch quality audit.
+Table~\ref{tab:batch} shows the same broad pattern for both vision-aware approaches. ViSpec maintains 2.24--2.26 accepted tokens per step and MSD 2.89--2.92, yet their final throughput ratios are \gain{0.97} and \gain{0.81}. EAGLE-2 retains a small \gain{1.01}. The lookup methods remain above parity, although the single-request audit gives reason for caution about the outputs of SAM and Recycling. We do not have full generated text for an equivalent static-batch quality audit.
 
 \subsection{How much would batching the drafter need to save?}
 Let $T$ be the measured workload duration, $D$ the drafting component, and $S$ the measured throughput ratio to greedy. Holding the emitted token count and all other costs fixed, matching the baseline requires a new duration of $ST$. For $S<1$, the required fractional reduction in drafting time is
@@ -375,11 +414,11 @@ Let $T$ be the measured workload duration, $D$ the drafting component, and $S$ t
 r_{\rm draft}=\frac{T(1-S)}{D}.
 \label{eq:parity}
 \end{equation}
-This accounts for differences in output length across methods. At batch 16, EAGLE-1 needs to save 46.8 of 587\,s (8.0\%), ViSpec 57.0 of 597\,s (9.6\%), and MSD 475.4 of 936\,s (50.8\%). These thresholds use unrounded ratios. Modest savings could change the outcome for two methods. Batching proposals could also change memory use and packing costs, so the calculation cannot predict a fully batched result.
+This accounts for differences in output length across methods. At batch 16, EAGLE-1 needs to save 46.8 of 587\,s (8.0\%), ViSpec 57.0 of 597\,s (9.6\%), and MSD 475.4 of 936\,s (50.8\%). These thresholds use unrounded ratios. Modest savings could change the outcome for two methods, but batching proposals could also change memory use and packing costs, so the calculation cannot predict a fully batched result.
 
 \section{Scheduling fewer candidates}
 \label{sec:tree}
-Can a scheduler recover the lost time without changing the drafter? A natural first step is to shrink the draft tree as more requests become active. We implement the even-split tree rule from Uni-LaSpec~\cite{nie2026unilaspec} for EAGLE-1. This experiment isolates the tree rule in our engine. The original system also supports other proposal structures.
+Can a scheduler recover the lost time without changing the drafter? A natural first step is to shrink the draft tree as the batch grows. We implement the even-split tree rule from Uni-LaSpec~\cite{nie2026unilaspec} for EAGLE-1, isolating the rule in our engine; the original system also supports other proposal structures.
 
 We profile target forwards over 16 cached sequences of 1,024 random text tokens on an L4. Expanding the total width from 16 to 64 positions raises median verification time from 131.9 to 140.2\,ms over 20 repetitions. Width 128 takes 147.4\,ms, beyond our 10\% tolerance relative to 16. We set the budget to 64. With $n$ active requests, one position per request accounts for the preceding token, leaving
 \begin{equation}
@@ -404,18 +443,18 @@ Fixed, 3 nodes & 1.37 & 1.17 & 0.92 & 0.69 & 0.60\\
 \end{tabular*}
 \end{table}
 
-At batch 16 the rule uses 4.5 nodes per request on average as the cohort drains. Verification takes 68\,s instead of 80\,s, but acceptance drops from 2.34 to 1.37 tokens per round. Committing fewer tokens requires more rounds. Total drafting time rises from about 168 to 234\,s, overwhelming the 12\,s saved in verification. The throughput-calibrated policy selects the full tree for most loads and tracks the fixed policy (Table~\ref{tab:tree}). A controller must charge a smaller tree for the extra proposal rounds it induces.
+At batch 16 the rule uses 4.5 nodes per request on average as the cohort drains. Verification takes 68\,s instead of 80\,s, but acceptance drops from 2.34 to 1.37 tokens per round. Committing fewer tokens requires more rounds, so total drafting time rises from about 168 to 234\,s, overwhelming the 12\,s saved in verification. The throughput-calibrated policy picks the full tree at most loads and tracks the fixed policy (Table~\ref{tab:tree}). A controller must charge a smaller tree for the extra rounds it induces.
 
 \section{Moving the drafter to the vision GPU}
 \label{sec:remote}
-The smaller tree asks the drafter to work more often. Could a second GPU take on that work without adding hardware to an existing deployment? In encode--prefill--decode (EPD) disaggregation~\cite{singh2025epd}, an encoder processes an image once, while a decoder can spend seconds generating its caption. The two stages have different demand patterns. The question is whether the encoder can use the gaps between images to propose tokens without delaying the next image.
+The smaller tree asks the drafter to work more often. Could a second GPU take on that work without adding hardware to an existing deployment? In encode--prefill--decode (EPD) disaggregation~\cite{singh2025epd}, an encoder processes an image once, while a decoder can spend seconds generating its caption. The question is whether the encoder can use the gaps between images to propose tokens without delaying the next image.
 
 \subsection{Measuring the opportunity}
-We instrument SGLang on one node with three A100-SXM4-80GB GPUs. The encoder, prefill worker, and decoder each occupy one GPU. We replay three traces drawn from 32 MMSpec images with a fixed caption prompt and a 128-token cap. The light trace sends eight requests serially. The busy trace keeps up to eight of 32 requests outstanding. A burst sends 4, 8, and 4 images at 0, 1.03, and 2.68\,s. The last two times are fixed fractions of the light trace's median greedy response time. All 12 later arrivals overlap generation from earlier waves.
+We instrument SGLang on one node with three A100-SXM4-80GB GPUs, one each for the encoder, prefill worker, and decoder. We replay three traces drawn from 32 MMSpec images with a fixed caption prompt and a 128-token cap. The light trace sends eight requests serially, and the busy trace keeps up to eight of 32 outstanding. A burst sends 4, 8, and 4 images at 0, 1.03, and 2.68\,s. The last two times are fixed fractions of the light trace's median greedy response time. All 12 later arrivals overlap generation from earlier waves.
 
 \begin{table}[t]
 \centering
-\caption{SGLang with three GPUs. Each pair gives ordinary decoding followed by EAGLE-3 local to the decoder. Busy time counts vision forwards as a fraction of elapsed time. Gaps and token latencies are medians in ms.}
+\caption{SGLang with three GPUs: ordinary decoding / EAGLE-3 local to the decoder. Busy: vision forwards as a share of elapsed time. Gaps, TTFT, and TPOT are medians in ms.}
 \label{tab:gaps}
 \footnotesize
 \setlength{\tabcolsep}{2pt}
@@ -430,41 +469,36 @@ Burst & 4.8 / 5.1 & 14.9 / 15.7 & 508 / 721 & 30.7 / 23.0\\
 \end{tabular*}
 \end{table}
 
-Vision forwards occupy only 0.5--5.9\% of elapsed time (Table~\ref{tab:gaps}). That aggregate obscures when the gaps occur. With ordinary decoding, the median gap falls from 4.10\,s under light traffic to 14.9\,ms during bursts. Long gaps after an arrival wave cannot absorb a proposal that the decoder needs during the wave. For context, a local speculative round takes a median 40.17\,ms on the light trace. All seven light gaps and only three of fifteen burst gaps in the ordinary run exceed that duration. This comparison illustrates how the available windows change. A remote worker need only run the draft portion, and the instrumented forward intervals do not capture device-wide activity.
+Vision forwards occupy only 0.5--5.9\% of elapsed time (Table~\ref{tab:gaps}), but that aggregate hides when the gaps occur. With ordinary decoding, the median gap falls from 4.10\,s under light traffic to 14.9\,ms during bursts. Long gaps after an arrival wave cannot absorb a proposal that the decoder needs during the wave. A local speculative round takes a median 40.17\,ms on the light trace. All seven light gaps and only three of fifteen burst gaps in the ordinary run exceed that duration. A remote worker need only run the draft portion, and the instrumented forward intervals do not capture device-wide activity.
 
-In this SGLang version, the local EAGLE-3 worker initializes its cache using target features. The available request and token messages do not carry all the activations needed by a separate draft worker. An isolated transfer of four 10,752-element BF16 feature rows from GPU~2 to GPU~0 takes a median 23.05\,$\mu$s over ten copies. This probe excludes dispatch, waiting, cache updates, and the return path. To measure the complete interaction, we implement a separate PyTorch engine with explicit ownership of both caches.
+In this SGLang version, the local EAGLE-3 worker initializes its cache from target features, which the request and token messages do not carry to a separate draft worker. An isolated transfer of four 10,752-element BF16 feature rows from GPU~2 to GPU~0 takes a median 23.05\,$\mu$s over ten copies. This probe excludes dispatch, waiting, cache updates, and the return path. To measure the full interaction, we build a separate PyTorch engine that explicitly owns both caches.
 
 \begin{figure*}[t]
 \centering
 \includegraphics[width=\textwidth]{remote.pdf}
-\caption{Remote EAGLE-3 prototype on one three-GPU node. The top path runs once per request. The two lower paths run once per decode decision. Always-draft follows the solid proposal path. The threshold policy takes the dashed path while two or more images are queued or encoding. Both paths leave committed state for the next turn.}
+\caption{Remote EAGLE-3 prototype on one three-GPU node. The top path runs once per request, the lower two once per decode decision. Always-draft follows the solid proposal path; the threshold policy takes the dashed path while two or more images are queued or encoding.}
 \label{fig:remote}
 \end{figure*}
 
 \subsection{A stateful remote draft worker}
 \para{Placement}
-GPU~0 runs vision encoding and the EAGLE-3 head on a shared first-in, first-out worker (Fig.~\ref{fig:remote}). GPU~1 inserts the image embeddings into the prompt, prefills the target, selects the first token, and transfers target KV to GPU~2. GPU~2 holds a second copy of the language model and advances ready requests in round-robin order. Separate host threads handle arrivals and prefill. The dispatcher advances one sequence per turn and waits synchronously for an admitted proposal. A draft queued behind images can therefore delay other ready sequences.
+GPU~0 runs vision encoding and the EAGLE-3 head on a shared first-in, first-out worker (Fig.~\ref{fig:remote}). GPU~1 inserts the image embeddings into the prompt, prefills the target, selects the first token, and transfers target KV to GPU~2. GPU~2 holds a second copy of the language model. Its dispatcher advances ready requests round-robin, one sequence per turn, and waits synchronously for an admitted proposal, so a draft queued behind images can delay other ready sequences. Separate host threads handle arrivals and prefill.
 
 \para{State carried across GPUs}
-The prefill and decode workers capture the inputs to target layers 2, 14, and 25. For each committed position they retain the concatenated target features, the embedding of the following token, and multimodal rotary coordinates. Each request has a queue of these pending rows. The first draft consumes the prompt rows from prefill. Later calls transfer only rows accumulated since the last draft. GPU~0 projects the features, updates the request's draft KV cache, and uses the latest query to propose one token.
+The prefill and decode workers capture the inputs to target layers 2, 14, and 25. For each committed position they retain the concatenated target features, the embedding of the following token, and multimodal rotary coordinates. Each request queues these pending rows: the first draft consumes the prompt rows from prefill, and later calls transfer only rows accumulated since the last draft. GPU~0 projects the features, updates the request's draft KV cache, and uses the latest query to propose one token.
 
 \para{Verify or skip}
-With a proposal, GPU~2 checks its request ID and prefix length, then processes the previous token and candidate in a single causal forward pass. Agreement commits the proposal and, when permitted, a target bonus token. Disagreement commits the target correction and discards the rejected cache entry. With no proposal, GPU~2 instead processes one position and emits one greedy token. Both branches append only rows for committed work.
+With a proposal, GPU~2 checks its request ID and prefix length, then processes the previous token and candidate in a single causal forward pass. Agreement commits the proposal and, when permitted, a target bonus token; disagreement commits the target correction and discards the rejected cache entry. With no proposal, GPU~2 processes one position and emits one greedy token. Both branches append only rows for committed work.
 
 \para{Resuming without replaying the prompt}
-Let $p$ be the prompt length, $g$ the number of generated tokens, $d$ the number of rows already in draft KV, and $u$ the pending row count. Before each proposal, the worker checks
-\begin{equation}
-d+u=p+g-1.
-\label{eq:prefix}
-\end{equation}
-The last generated token has yet to enter the target as an input. For example, after a 100-token prompt produces its first token, the drafter consumes 100 rows. Suppose verification then commits two tokens and the next two turns skip drafting. The target now has five generated tokens, the draft cache still has 100 rows, and four rows are pending. GPU~0 ingests those four rows before predicting again. The check detects a stale prefix length. It cannot establish that the cached values themselves are correct.
+Let $p$ be the prompt length, $g$ the number of generated tokens, $d$ the number of rows already in draft KV, and $u$ the pending row count. Before each proposal, the worker checks that $d+u=p+g-1$, since the last generated token has yet to enter the target as an input. For example, after a 100-token prompt produces its first token, the drafter consumes 100 rows. If verification then commits two tokens and the next two turns skip drafting, the target has five generated tokens, the draft cache still has 100 rows, and four rows are pending, which GPU~0 ingests before predicting again. The check detects a stale prefix length but cannot establish that the cached values themselves are correct.
 
 \subsection{Does yielding to images improve response time?}
-We compare two policies in the same PyTorch engine. \emph{Always draft} asks GPU~0 for a proposal on every eligible turn. \emph{Skip at two} counts submitted images whose encoding has yet to finish, including the image in service. At two or more it takes a greedy step. At zero or one it resumes drafting. Completed encodes waiting for prefill leave the count. Running jobs finish uninterrupted.
+We compare two policies in the same PyTorch engine. \emph{Always draft} asks GPU~0 for a proposal on every eligible turn. \emph{Skip at two} counts submitted images whose encoding has yet to finish, including the image in service. At two or more it takes a greedy step; at zero or one it resumes drafting. Completed encodes waiting for prefill leave the count, and running jobs finish uninterrupted.
 
 \begin{table}[t]
 \centering
-\caption{Paired PyTorch runs. Entries give always-draft / skip-at-two. Skips count individual decode decisions. Matches require identical output tokens across the two policies.}
+\caption{Paired PyTorch runs, always-draft / skip-at-two. Skips count decode decisions; matches need identical outputs.}
 \label{tab:remote}
 \footnotesize
 \begin{tabular*}{\columnwidth}{@{\extracolsep{\fill}}lrrrr@{}}
@@ -481,39 +515,40 @@ Burst & 80.40 / 78.88 & 254 / 462 & 27 & 9/16\\
 \begin{figure}[t]
 \centering
 \includegraphics[width=\columnwidth]{burst.pdf}
-\caption{Time to first token for each of the eight images in the middle burst, in submission order. Each row starts at that image's arrival. The final segment covers the interval from encoder completion to first-token selection.}
+\caption{Time to first token for the eight middle-burst images in submission order, measured from each image's arrival. The last segment runs from encoder completion to first-token selection.}
 \label{fig:burst}
 \end{figure}
 
-The light trace never triggers the threshold (Table~\ref{tab:remote}). In the burst, 27 skipped turns reduce the sum of queue waits across all draft jobs from 1,043 to 229\,ms. Median request TTFT rises from 254 to 462\,ms. These metrics describe different populations. The first counts time that draft jobs wait for GPU~0. The second includes the path each arriving image takes to its first output.
+The light trace never triggers the threshold (Table~\ref{tab:remote}). In the burst, 27 skipped turns reduce the sum of queue waits across all draft jobs from 1,043 to 229\,ms, but median request TTFT rises from 254 to 462\,ms. The two metrics cover different populations: the first counts draft jobs' wait for GPU~0, the second each arriving image's path to its first output.
 
-Fig.~\ref{fig:burst} resolves that path for the eight-image middle wave, where median TTFT rises from 364 to 745\,ms. Across the full burst, median image queue time increases from 136 to 267\,ms, median encoding time from 68 to 140\,ms, and median delay after encoding from 42 to 95\,ms. We compute these medians independently. The observations locate delays on the image path but cannot distinguish host contention, transfer interference, or run order. Always-draft ran first.
+Fig.~\ref{fig:burst} resolves that path for the eight-image middle wave, where median TTFT rises from 364 to 745\,ms. Across the full burst, median image queue time increases from 136 to 267\,ms, median encoding time from 68 to 140\,ms, and median delay after encoding from 42 to 95\,ms. These independently computed medians locate delays on the image path but cannot distinguish host contention, transfer interference, or run order; always-draft ran first.
 
 \para{Correctness boundary}
-An audit of 8,788 decisions finds 40 skips and 19 returns to drafting, including 11 complete draft--skip--draft transitions. All 43 requests that never skipped agree across policies. Ten of the 13 requests with skips first differ in a later verification round. This deserves investigation even though both policies also differ from greedy on two held-out images without skips. In the separate SGLang experiment only 6 of 56 greedy and local-draft outputs match exactly. We therefore treat these timings as descriptive. The prototype uses one proposal at a time and has no measured same-engine greedy control over the three traces. Neither comparison establishes a speedup from remote placement.
+An audit of 8,788 decisions finds 40 skips and 19 returns to drafting, including 11 complete draft--skip--draft transitions. All 43 requests that never skipped agree across policies, but ten of the 13 with skips first differ in a later verification round. This deserves investigation even though both policies also differ from greedy on two held-out images without skips. In the separate SGLang experiment only 6 of 56 greedy and local-draft outputs match exactly, so we treat these timings as descriptive. The prototype uses one proposal at a time and has no measured same-engine greedy control over the three traces, so neither comparison establishes a speedup from remote placement. A controlled follow-up would force one skip at a fixed prefix and compare target logits, positions, and cache tensors across one- and two-position forwards; a placement comparison then needs the same verification width and policy on both devices.
 
-A controlled follow-up would force one skip at a fixed prefix and compare target logits, positions, and cache tensors across one- and two-position forwards. A placement comparison then needs the same verification width and policy on both devices.
+\para{An untested control}
+We did not compare the split with three full model replicas on the same GPUs, which would show whether specializing GPUs beats replicating the whole pipeline. With the vision GPU busy at most 5.9\% of the time, replicas may meet the latency targets for more requests here; the split should pay off only when encoding keeps a GPU busy.
 
 \section{Related work}
 \label{sec:related}
 \para{Multimodal drafting}
-MMSpec~\cite{shen2026mmspec} and SpecVLM~\cite{huang2025specvlm} examine how speculative decoding transfers to multimodal inputs. Designs differ in where visual information enters the draft path. HiViS passes information through the target, TIGER selects visual tokens using text, and HAWK uses compressed hidden states~\cite{xie2026hivis,vo2026tiger,yang2026hawk}. DREAM uses cross-attention to target features~\cite{hu2025dream}. MASSV adapts small language models to multimodal inputs, Spec-LLaVA uses a dynamic verification tree, and DREAM-S searches architectures for a hardware target~\cite{ganesan2025massv,huo2025specllava,liu2026dreams}. Our experiments vary the serving conditions faced by a fixed drafter. The observed resolution crossover suggests evaluating new heads across visual budgets at several concurrency levels.
+MMSpec~\cite{shen2026mmspec} and SpecVLM~\cite{huang2025specvlm} examine how speculative decoding transfers to multimodal inputs, and designs differ in where visual information enters the draft path. HiViS passes information through the target, TIGER selects visual tokens using text, and HAWK uses compressed hidden states~\cite{xie2026hivis,vo2026tiger,yang2026hawk}, and DREAM uses cross-attention to target features~\cite{hu2025dream}. MASSV adapts small language models to multimodal inputs, Spec-LLaVA uses a dynamic verification tree, and DREAM-S searches architectures for a hardware target~\cite{ganesan2025massv,huo2025specllava,liu2026dreams}. We instead vary the serving conditions a fixed drafter faces. The resolution crossover suggests evaluating new heads across visual budgets at several concurrency levels.
 
 \para{Scheduling and placement}
-Prior work studies how batching changes speculative decoding for text models~\cite{liu2025illusion}. SmartSpec chooses speculation length using predicted goodput~\cite{liu2024smartspec}, and Uni-LaSpec adapts the proposal structure to load~\cite{nie2026unilaspec}. Our tree experiment measures how a reduction in verification cost changes total proposal time when requests draft serially. DistServe separates prefill from decoding~\cite{zhong2024distserve}, and EPD assigns vision encoding to its own worker~\cite{singh2025epd}. We study a complementary placement decision in which the encoder and drafter share that worker. The decoder can make progress without the drafter, creating a need to reconcile draft state later.
+Prior work studies how batching changes speculative decoding for text models~\cite{liu2025illusion}; SmartSpec chooses speculation length using predicted goodput~\cite{liu2024smartspec}, and Uni-LaSpec adapts the proposal structure to load~\cite{nie2026unilaspec}. Our tree experiment measures the extra proposal time a smaller tree costs when requests draft serially. DistServe separates prefill from decoding~\cite{zhong2024distserve}, and EPD assigns vision encoding to its own worker~\cite{singh2025epd}. We study a complementary placement in which the encoder and drafter share that worker, so the decoder can progress without the drafter but must reconcile draft state later.
 
 \section{Implications and limitations}
 \para{Choose a policy for requests still waiting}
-At six arrivals/s the text drafter ties for the highest goodput. At eight, 258 requests miss the first-token budget. A controller could track queue age and the visual tokens awaiting prefill alongside recent proposal yield. Our data leave open the switching cost and the threshold at which to intervene.
+At six arrivals/s the text drafter ties for the highest goodput; at eight, 258 requests miss the first-token budget. A controller could track queue age and the visual tokens awaiting prefill alongside recent proposal yield. Our data leave open the switching cost and the threshold at which to intervene.
 
 \para{Account for deferred work}
-Narrow trees require more proposal rounds. Skipping drafts leaves state to transfer later. A placement decision needs an estimate of the next usable gap, the pending state, and the delay a draft could impose on arriving images. Average device utilization supplies none of these quantities.
+Narrow trees require more proposal rounds, and skipping drafts leaves state to transfer later. A placement decision needs an estimate of the next usable gap, the pending state, and the delay a draft could impose on arriving images. Average device utilization supplies none of these quantities.
 
 \para{Agreement with published results}
 Our measurements agree with MMSpec on acceptance and, on the same GPU, roughly on the EAGLE speedups. They do not support SAM's and MSD's leads, which come from how speed was measured, or the stability of vision-aware drafters under batching. They extend to VLMs the finding that batching shrinks speculative gains in text-model engines~\cite{liu2025illusion}, and they support SmartSpec's premise that speculation must back off under load~\cite{liu2024smartspec}. We do not reproduce a benefit from Uni-LaSpec's tree rule~\cite{nie2026unilaspec}, but we tested it only with serial drafting and MMSpec's drafter. In an EPD deployment~\cite{singh2025epd} we find the vision GPU mostly idle, but using that time for drafting is not free.
 
 \para{Scope}
-We test one target, one benchmark, and greedy decoding. GPU and runtime differences preclude ranking across experiments. The open-loop results cover one finite vLLM replay per rate at default resolution. Rescoring those traces cannot establish variability across arrival patterns. ViSpec and MSD lack a fully batched proposal path in our experiments. The scheduling studies use single runs. Output disagreement and incomplete quality checks limit conclusions about lossless acceleration.
+We test one target, one benchmark, and greedy decoding. GPU and runtime differences preclude ranking across experiments. The open-loop results cover one finite vLLM replay per rate at default resolution, and rescoring those traces cannot establish variability across arrival patterns. ViSpec and MSD lack a fully batched proposal path here, and the scheduling studies use single runs. Output disagreement and incomplete quality checks limit conclusions about lossless acceleration.
 
 \section{Conclusion}
 A drafter can keep predicting the same number of useful tokens while the value of those tokens changes. Under light traffic, the text-only drafter cuts tail latency by almost a third. Under overload, ordinary decoding delivers the highest goodput. Larger images can reverse a gain even at fixed concurrency. For a serving system, the relevant test is whether the next draft saves enough time to justify the work it delays, including the work of getting a first token to a new user.

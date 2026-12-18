@@ -46,7 +46,7 @@ Speculative decoding lets a cheap drafter propose several tokens that the target
 
 - We added SGLang next to vLLM. vLLM's EAGLE-1 rejects image inputs and neither engine runs EAGLE-2, ViSpec or MSD, so we ran EAGLE-1 in SGLang (with a small image-input patch) and EAGLE-3 in both engines.
 - As the proposal's fallback planned, ViSpec, EAGLE-2 and MSD ran in MMSpec's research code (Settings A and C4) and in a batched research engine (Setting B), never under continuous batching.
-- We used three GPU types (L4, RTX A6000, A100-40GB) instead of one A100. Each setting is reported on its own, and speedups are never ranked across settings.
+- We used three GPU types (L4, RTX A6000, A100) instead of one A100. Each setting is reported on its own, and speedups are never ranked across settings.
 - We added an audit of MMSpec's batch-1 claims after finding that its baseline is not pure greedy and that three methods corrupt answers.
 - We added Q3 and its two tests after Q1 showed the speedup shrinking under load.
 - We dropped the LLaVA-1.5-7B check for lack of time. Peak memory is reported only as Setting B's out-of-memory limit.
@@ -65,7 +65,7 @@ Speculative decoding lets a cheap drafter propose several tokens that the target
 | Disaggregated serving | Stages of a request interfere on one GPU | DistServe, EPD disaggregation (Singh et al.) |
 | VLM SD benchmarks | Methods measured with different code and timers | MMSpec, SpecVLM |
 
-The paper's Table I compares these families on design choice, assumptions, reported results and limitations (paper Section II). The slides group the same methods by what the drafter sees: text-only, vision-aware and copy-based.
+The paper's Table I compares these families on design choice, assumptions, reported results and limitations, and Table II lists the methods we measured in each family and the settings they ran in (paper Section II). The slides group the same methods by what the drafter sees: text-only, vision-aware and copy-based.
 
 ## 3. Methods and setup
 
@@ -89,11 +89,13 @@ Every method and its baseline share one setup within a setting:
 
   | Setting | Folder | Engine | Hardware | Load | In the paper |
   | --- | --- | --- | --- | --- | --- |
-  | A | `mmspec_repro/` | MMSpec code `2904868`, torch 2.7.0, transformers 4.51.3 | 1x L4 24 GB (GCP) | batch 1 | Section VI, Table VI |
-  | B | `full_batch runs/` | Batched research engine (Hugging Face target, sequential drafting) | 1x RTX A6000 48 GB (Insomnia) | static batches 1-16 | Section VII, Figure 5, Table VII |
-  | C | `serving_bench/` | vLLM 0.35.0, SGLang 1.0.0; C4: MMSpec code | 1x A100-SXM4 40 GB (GCP) | 1-32 users; Poisson 0.5-8 req/s | Sections IV-V, Figures 1, 3, 4, Tables III-V |
-  | Load-adaptive | `load_adaptive_caption/` | Setting B engine with a tree-size policy | 1x L4 24 GB (GCP) | static batches 1-16 | Section VIII, Table VIII |
-  | EPD pilot | `epd disaggregation/` | SGLang 1.0.0 E/P/D; PyTorch prototype | 3x A100-SXM4 80 GB (Modal) | light, busy, burst traces | Section IX, Figures 6-7, Tables IX-X |
+  | A | `mmspec_repro/` | MMSpec code `2904868`, torch 2.7.0, transformers 4.51.3 | 1x L4 24 GB (GCP) | batch 1 | Section VI, Table VII, Figure 5 |
+  | B | `full_batch runs/` | Batched research engine (Hugging Face target, sequential drafting) | 1x RTX A6000 48 GB (Insomnia) | static batches 1-16 | Section VII, Figure 6, Table VIII |
+  | C | `serving_bench/` | vLLM 0.35.0, SGLang 1.0.0; C4: MMSpec code | 1x A100-SXM4 40 GB (GCP) | 1-32 users; Poisson 0.5-8 req/s | Sections IV-V, Figures 1, 3, 4, Tables IV-VI |
+  | Load-adaptive | `load_adaptive_caption/` | Setting B engine with a tree-size policy | 1x L4 24 GB (GCP) | static batches 1-16 | Section VIII, Table IX |
+  | EPD pilot | `epd disaggregation/` | SGLang 1.0.0 E/P/D; PyTorch prototype | 3x A100-SXM4 80 GB (Modal) | light, busy, burst traces | Section IX, Figures 7-8, Tables X-XI |
+
+- **Why several GPUs:** each experiment needed a different system: MMSpec's released code for the audit (A), our own batched engine (B), production engines (C) and three GPUs in one node for the EPD pilot. We ran each where we had capacity (Google Cloud, Columbia's Insomnia cluster, Modal). Each method is compared only with the baseline of its own setting, on the same GPU, software and inputs.
 
 - **Samples and seeds:** Decoding is greedy, so there is no sampling seed. Fixed seeds:
   - Arrival times and question order (`client.py`): 0
@@ -194,7 +196,7 @@ From batch 1 to 16, drafting time does not move, verification gets 3x faster and
 
 | Claim | Paper reports | We measured | Why they agree or differ |
 | --- | --- | --- | --- |
-| MMSpec: EAGLE-1 on Qwen2.5-VL-7B, batch 1 | 2.11x (A100) | 1.56x (L4); 2.24x with the same code on an A100 | GPU memory bandwidth and a slow eager baseline; on an optimized engine EAGLE-1 gains 1.38x |
+| MMSpec: EAGLE-1 on Qwen2.5-VL-7B, batch 1 | 2.11x (A100) | 1.56x (L4); 2.24x with the same code on an A100 at low resolution | GPU memory bandwidth and a slow eager baseline; on an optimized engine EAGLE-1 gains 1.38x |
 | MMSpec: acceptance (MAT) | e.g. EAGLE-1 2.36 | 2.19; 8 of 10 methods match | ViSpec is higher (2.27 vs 1.29); EAGLE-3 is lower (0.06 vs 0.24; its config loads as the wrong type) |
 | MMSpec: SAM 2.17x, MSD 2.58x | fastest methods | SAM 0.97x per token; MSD 1.47x with vision encoding timed | SAM writes 0.48x as many tokens; MSD's timer starts after the vision encoder; both corrupt answers |
 | MMSpec: vision-aware drafters stay stable as batches grow | stable | ViSpec 1.84x -> 0.97x (B) | Declines like EAGLE-1 |
@@ -225,6 +227,7 @@ What a scheduler should take from this (paper Section XI):
 - ViSpec and MSD never ran under continuous batching.
 - One run per cell in B, the load-adaptive test and the EPD pilot, and one Poisson replay per arrival rate, at default resolution.
 - Setting B's generated text is not in this repository, so its outputs were not checked for corruption. Output disagreement and incomplete quality checks limit claims of lossless acceleration.
+- We did not compare the three-GPU split with three full replicas of the model on the same GPUs. With the encoder GPU busy at most 5.9% of the time, replicas may serve more requests within the SLO on this workload; the split should pay off only when image encoding keeps a GPU busy.
 
 ![Setting C: throughput and speedup versus concurrent users](serving_bench/figures/q1_throughput_speedup.png)
 
